@@ -47,11 +47,13 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "expo-sqlite",
       "expo-font",
       [
         "expo-audio",
         {
-          "microphonePermission": "학습 쉐도잉 및 발음 녹음을 위해 마이크 접근을 허용해주세요."
+          "microphonePermission": "어학 학습 쉐도잉 및 받아쓰기를 위해 마이크 접근을 허용해주세요.",
+          "enableBackgroundPlayback": true
         }
       ],
       "expo-asset",
@@ -62,13 +64,6 @@
         }
       ],
       "expo-sharing",
-      [
-        "expo-video",
-        {
-          "supportsBackgroundPlayback": true,
-          "supportsPictureInPicture": true
-        }
-      ],
       [
         "expo-splash-screen",
         {
@@ -82,7 +77,6 @@
           }
         }
       ],
-      "expo-speech-recognition",
       "expo-status-bar"
     ]
   }

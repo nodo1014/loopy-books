@@ -1,0 +1,7 @@
+{
+  "name": "speater-vad",
+  "version": "1.0.0",
+  "description": "Native iOS/Android VAD segmentation and waveform timeline view ported from xpeater_audio",
+  "main": "src/index.ts",
+  "private": true
+}

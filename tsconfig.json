@@ -4,5 +4,15 @@
     "strict": true,
     "incremental": true
   },
-  "exclude": ["web-dist", "dist", "node_modules"]
+  "exclude": [
+    "node_modules",
+    "worker",
+    "web-dist",
+    "dist",
+    "curation-dist",
+    "public",
+    "tests",
+    "android",
+    "ios"
+  ]
 }

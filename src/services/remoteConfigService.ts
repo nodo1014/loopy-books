@@ -6,9 +6,17 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BrowserHomeNotice } from '../types';
 import { AppReleaseNote } from '../constants/appVersion';
-import { StorageService } from './storage';
+
+export interface BrowserHomeNotice {
+  id: string;
+  type: 'tip' | 'update' | 'warning' | string;
+  title: string;
+  message: string;
+  badge?: string;
+  priority: number;
+  dismissible?: boolean;
+}
 
 const DEFAULT_NOTICES: BrowserHomeNotice[] = [
   {
@@ -39,6 +47,7 @@ const CACHE_KEYS = {
   NOTICES: '@loopy_books/remote_notices_cache_v1',
   VERSION: '@loopy_books/remote_version_cache_v1',
   LAST_FETCH_TIME: '@loopy_books/remote_last_fetch_time_v1',
+  DISMISSED_NOTICES: '@loopy_books/dismissed_notices_v1',
 };
 
 const FETCH_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -57,10 +66,11 @@ export const RemoteConfigService = {
    */
   async getActiveNotices(): Promise<BrowserHomeNotice[]> {
     try {
-      const [cachedRaw, dismissedIds] = await Promise.all([
+      const [cachedRaw, dismissedRaw] = await Promise.all([
         AsyncStorage.getItem(CACHE_KEYS.NOTICES),
-        StorageService.getDismissedNoticeIds(),
+        AsyncStorage.getItem(CACHE_KEYS.DISMISSED_NOTICES),
       ]);
+      const dismissedIds: string[] = dismissedRaw ? JSON.parse(dismissedRaw) : [];
 
       let notices = DEFAULT_NOTICES;
       if (cachedRaw) {
@@ -182,6 +192,15 @@ export const RemoteConfigService = {
    * 공지사항 닫기 처리
    */
   async dismissNotice(id: string): Promise<void> {
-    await StorageService.dismissNoticeId(id);
+    try {
+      const raw = await AsyncStorage.getItem(CACHE_KEYS.DISMISSED_NOTICES);
+      const ids: string[] = raw ? JSON.parse(raw) : [];
+      if (!ids.includes(id)) {
+        ids.push(id);
+        await AsyncStorage.setItem(CACHE_KEYS.DISMISSED_NOTICES, JSON.stringify(ids));
+      }
+    } catch {
+      // ignore
+    }
   },
 };

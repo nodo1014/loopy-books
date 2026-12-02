@@ -14,12 +14,25 @@
  */
 import { Buffer } from 'node:buffer';
 import { execFile, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { inflateRawSync } from 'node:zlib';
+import {
+  fetchGilbutBookPublicAudio,
+  fetchGilbutSearchListAllPages,
+  fetchNexusbookBookPublicZipAudio,
+  fetchNexusbookListAllPages,
+  fetchPublicZipAudio,
+  fetchRssAudioFeed,
+  isDirectZipUrl,
+  parseGilbutInput,
+  parseNexusbookInput,
+} from '../scripts/source-parsers.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -29,6 +42,64 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const CHANNEL_FEEDS_PATH = path.join(ROOT_DIR, 'src/data/channelFeeds.json');
 const CATALOG_JSON_PATH = path.join(ROOT_DIR, 'src/data/curatedCatalog.json');
 const SYNC_SCRIPT_PATH = path.join(ROOT_DIR, 'scripts/sync-source-feeds.mjs');
+const GILBUT_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/gilbut-cache.json');
+const NEXUS_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/nexus-cache.json');
+const ALLOWED_ZIP_HOSTS = new Set([
+  'www.nexusbook.com',
+  'nexusbook.com',
+  'www.gilbut.co.kr',
+  'gfile.gilbut.co.kr',
+]);
+
+function isPrivateOrLocalZipHost(hostname) {
+  const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    return true;
+  }
+  if (host === '::1' || host === '::' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80:')) {
+    return true;
+  }
+  if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host)) return true;
+  if (host.includes(':')) return true;
+  return false;
+}
+
+function isAllowedAdminZipHost(parsedZip) {
+  if (parsedZip.protocol !== 'https:' && parsedZip.protocol !== 'http:') return false;
+  const host = parsedZip.hostname.toLowerCase();
+  if (isPrivateOrLocalZipHost(host)) return false;
+  if (ALLOWED_ZIP_HOSTS.has(host)) return true;
+  try {
+    const doc = readChannelFeedsDoc();
+    for (const ch of doc?.channels || []) {
+      for (const pl of ch?.playlists || []) {
+        for (const field of ['zipUrl', 'nexusZipUrl']) {
+          const raw = pl?.[field];
+          if (typeof raw === 'string' && /^https?:\/\//i.test(raw)) {
+            try {
+              if (new URL(raw).hostname.toLowerCase() === host) return true;
+            } catch {}
+          }
+        }
+      }
+    }
+  } catch {}
+  return false;
+}
+
+const GILBUT_CATEGORY_LABELS = {
+  '012000000': '영어',
+  '013000000': '토익·오픽 등',
+  '014000000': '일본어',
+  '015000000': '중국어',
+  '016000000': '기타 외국어',
+};
 
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -57,6 +128,7 @@ const SUBCATEGORY_TO_PRIMARY = {
 const VALID_LANGUAGES = new Set(['en', 'ja', 'de']);
 const VALID_LEVELS = new Set(['LV1_STARTER', 'LV2_BASIC', 'LV3_INTERMEDIATE', 'LV4_ADVANCED']);
 const VALID_SHOW_TYPES = new Set(['course', 'snack', 'podcast']);
+const VALID_SOURCE_KINDS = new Set(['youtube', 'gilbut_book', 'rss_audio', 'nexus_zip', 'zip_audio']);
 
 let activeTask = null;
 
@@ -466,9 +538,555 @@ async function inspectChannelByInput(rawInput) {
   };
 }
 
-async function inspectYoutubeInput(rawInput) {
+function readDiskJsonCache(filePath, emptyDoc) {
+  try {
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      return { ...emptyDoc, ...parsed };
+    }
+  } catch {
+    // Corrupted cache falls back cleanly
+  }
+  return { ...emptyDoc };
+}
+
+function writeDiskJsonCache(filePath, data) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const next = { ...data, version: 1, updatedAt: new Date().toISOString() };
+  const tmpPath = `${filePath}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(next, null, 2) + '\n');
+  fs.renameSync(tmpPath, filePath);
+  return next;
+}
+
+function readGilbutCache() {
+  return readDiskJsonCache(GILBUT_CACHE_PATH, {
+    version: 1,
+    updatedAt: null,
+    categories: {},
+    booksByCode: {},
+  });
+}
+
+function writeGilbutCache(cache) {
+  return writeDiskJsonCache(GILBUT_CACHE_PATH, {
+    categories: cache.categories || {},
+    booksByCode: cache.booksByCode || {},
+  });
+}
+
+function readNexusCache() {
+  return readDiskJsonCache(NEXUS_CACHE_PATH, {
+    version: 1,
+    updatedAt: null,
+    lists: {},
+    booksById: {},
+  });
+}
+
+function writeNexusCache(cache) {
+  return writeDiskJsonCache(NEXUS_CACHE_PATH, {
+    lists: cache.lists || {},
+    booksById: cache.booksById || {},
+  });
+}
+
+function buildNexusBookInspectPayload(parsed) {
+  const sampleTitles = parsed.tracks.slice(0, 6).map((t) => t.title);
+  const suggestion = inferPlaylistSuggestion(parsed.title, sampleTitles);
+  if (parsed.languageHint === 'ja' || parsed.languageHint === 'de') {
+    suggestion.language = parsed.languageHint;
+  }
+  const playlistId = `nexus_${parsed.bookID}`;
+
+  const playlists = parsed.gatedOrEmpty
+    ? []
+    : [
+        {
+          playlistId,
+          sourceKind: 'nexus_zip',
+          nexusBookId: parsed.bookID,
+          nexusZipUrl: parsed.zipUrl,
+          coverImageUrl: parsed.coverImageUrl,
+          ...(parsed.publishedDate ? { publishedAt: parsed.publishedDate } : {}),
+          description: parsed.description,
+          title: parsed.title,
+          videoCount: parsed.trackCount,
+          sampleTitles,
+          groupSummary: `ZIP Range ${parsed.trackCount}트랙 (${Math.round((parsed.totalZipBytes || 0) / (1024 * 1024))}MB)`,
+          suggestedShowId: makeSlugId('show_nexus', parsed.bookID),
+          ...suggestion,
+          showType: suggestion.showType === 'snack' ? 'course' : suggestion.showType,
+        },
+      ];
+
+  return {
+    kind: 'nexus_book',
+    gatedOrEmpty: parsed.gatedOrEmpty,
+    gateReason: parsed.gateReason,
+    book: {
+      bookID: parsed.bookID,
+      bookUrl: parsed.bookUrl,
+      title: parsed.title,
+      author: parsed.author,
+      publishedDate: parsed.publishedDate || '',
+      categoryPath: parsed.categoryPath || '',
+      coverImageUrl: parsed.coverImageUrl,
+      zipUrl: parsed.zipUrl,
+      totalZipBytes: parsed.totalZipBytes || 0,
+      trackCount: parsed.trackCount,
+    },
+    channel: {
+      youtubeChannelId: 'nexus_books',
+      publisherName: '넥서스북 · MP3 ZIP',
+      suggestedPublisherId: 'pub_nexus_books',
+    },
+    playlists,
+  };
+}
+
+async function inspectNexusbookBook(bookID, { forceRefresh = false } = {}) {
+  const cleanId = String(bookID || '').replace(/^NX/i, '').trim();
+  const cache = readNexusCache();
+  const cached = cache.booksById[cleanId];
+  if (!forceRefresh && cached?.payload) {
+    return { ...cached.payload, fromCache: true, checkedAt: cached.checkedAt };
+  }
+
+  const parsed = await fetchNexusbookBookPublicZipAudio(cleanId);
+  const payload = buildNexusBookInspectPayload(parsed);
+  const checkedAt = new Date().toISOString();
+  cache.booksById[cleanId] = {
+    checkedAt,
+    gatedOrEmpty: payload.gatedOrEmpty,
+    gateReason: payload.gateReason,
+    publishedDate: payload.book.publishedDate,
+    zipUrl: payload.book.zipUrl,
+    totalZipBytes: payload.book.totalZipBytes,
+    trackCount: payload.book.trackCount,
+    payload,
+  };
+  writeNexusCache(cache);
+  return { ...payload, fromCache: false, checkedAt };
+}
+
+function buildNexusListResponse(listPrice, cache, fromCache = true) {
+  const listDoc = cache.lists[listPrice];
+  const rawBooks = listDoc?.books || [];
+  const books = rawBooks.map((bk) => {
+    const cached = cache.booksById[bk.bookID];
+    const rawItem = cached?.payload?.playlists?.[0] || null;
+    const mergedDate = cached?.publishedDate || rawItem?.publishedAt || '';
+    const primaryItem = rawItem
+      ? { ...rawItem, ...(mergedDate ? { publishedAt: mergedDate } : {}) }
+      : null;
+    return {
+      ...bk,
+      publishedDate: mergedDate,
+      zipUrl: cached?.zipUrl || '',
+      totalZipBytes: cached?.totalZipBytes || 0,
+      mp3CheckedAt: cached?.checkedAt || null,
+      gatedOrEmpty: cached ? Boolean(cached.gatedOrEmpty) : null,
+      gateReason: cached?.gateReason || '',
+      trackCount: cached?.trackCount || 0,
+      primaryItem,
+    };
+  });
+
+  return {
+    kind: 'nexus_list',
+    listPrice,
+    fetchedAt: listDoc?.fetchedAt || null,
+    fromCache: Boolean(fromCache && listDoc),
+    totalCount: books.length,
+    channel: {
+      youtubeChannelId: 'nexus_books',
+      publisherName: '넥서스북 · MP3 ZIP',
+      suggestedPublisherId: 'pub_nexus_books',
+    },
+    books,
+  };
+}
+
+async function getOrRefreshNexusCategory(listPrice = '2', { forceRefresh = false } = {}) {
+  const cleanPrice = String(listPrice || '2').trim();
+  const cache = readNexusCache();
+  if (!forceRefresh && cache.lists[cleanPrice]?.books?.length > 0) {
+    return buildNexusListResponse(cleanPrice, cache, true);
+  }
+
+  const listRes = await fetchNexusbookListAllPages({ listPrice: cleanPrice });
+  cache.lists[cleanPrice] = {
+    listPrice: cleanPrice,
+    fetchedAt: new Date().toISOString(),
+    books: listRes.items,
+  };
+  const saved = writeNexusCache(cache);
+  return buildNexusListResponse(cleanPrice, saved, false);
+}
+
+async function batchScanNexusCategory(
+  listPrice = '2',
+  { bookIds = null, force = false } = {}
+) {
+  const cleanPrice = String(listPrice || '2').trim();
+  await getOrRefreshNexusCategory(cleanPrice, { forceRefresh: false });
+  const cache = readNexusCache();
+  const books = cache.lists[cleanPrice]?.books || [];
+  const allowedIdSet =
+    Array.isArray(bookIds) && bookIds.length > 0 ? new Set(bookIds.map(String)) : null;
+
+  const targets = books.filter(
+    (bk) =>
+      (!allowedIdSet || allowedIdSet.has(bk.bookID)) &&
+      (force || !cache.booksById[bk.bookID]?.checkedAt)
+  );
+
+  let cursor = 0;
+  let scannedCount = 0;
+  const workerCount = Math.min(6, targets.length);
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (cursor < targets.length) {
+      const idx = cursor;
+      cursor += 1;
+      const bk = targets[idx];
+      try {
+        const parsed = await fetchNexusbookBookPublicZipAudio(bk.bookID);
+        const payload = buildNexusBookInspectPayload(parsed);
+        cache.booksById[bk.bookID] = {
+          checkedAt: new Date().toISOString(),
+          gatedOrEmpty: payload.gatedOrEmpty,
+          gateReason: payload.gateReason,
+          publishedDate: payload.book.publishedDate,
+          zipUrl: payload.book.zipUrl,
+          totalZipBytes: payload.book.totalZipBytes,
+          trackCount: payload.book.trackCount,
+          payload,
+        };
+        scannedCount += 1;
+      } catch {
+        // Ignore transient per-book failure
+      }
+    }
+  });
+  await Promise.all(workers);
+
+  const saved = writeNexusCache(cache);
+  return {
+    ...buildNexusListResponse(cleanPrice, saved, true),
+    scannedCount,
+  };
+}
+
+function buildGilbutBookInspectPayload(parsed, categoryCodeHint = '') {
+  const sampleTitles = parsed.tracks.slice(0, 6).map((t) => t.title);
+  const suggestion = inferPlaylistSuggestion(parsed.title, sampleTitles);
+  if (categoryCodeHint === '014000000') suggestion.language = 'ja';
+  const basePlaylistId = `gilbut_${parsed.bookcode}`;
+
+  const playlists = parsed.gatedOrEmpty
+    ? []
+    : [
+        {
+          playlistId: basePlaylistId,
+          sourceKind: 'gilbut_book',
+          gilbutBookCode: parsed.bookcode,
+          gilbutTypeName: '',
+          coverImageUrl: parsed.coverImageUrl,
+          ...(parsed.publishedDate ? { publishedAt: parsed.publishedDate } : {}),
+          description: parsed.description,
+          title: parsed.title,
+          videoCount: parsed.trackCount,
+          sampleTitles,
+          groupSummary: parsed.groups.map((g) => `${g.label} (${g.trackCount})`).join(', '),
+          suggestedShowId: makeSlugId('show_gilbut', parsed.bookcode),
+          ...suggestion,
+          showType: suggestion.showType === 'snack' ? 'course' : suggestion.showType,
+        },
+        ...(parsed.groups.length > 1
+          ? parsed.groups.map((grp) => ({
+              playlistId: `${basePlaylistId}_${grp.typename}`,
+              sourceKind: 'gilbut_book',
+              gilbutBookCode: parsed.bookcode,
+              gilbutTypeName: grp.typename,
+              coverImageUrl: parsed.coverImageUrl,
+              ...(parsed.publishedDate ? { publishedAt: parsed.publishedDate } : {}),
+              description: `${parsed.title} - ${grp.label}`,
+              title: `${parsed.title} (${grp.label})`,
+              videoCount: grp.trackCount,
+              sampleTitles,
+              groupSummary: `${grp.label} 단독 (${grp.trackCount}트랙)`,
+              suggestedShowId: makeSlugId('show_gilbut', `${parsed.bookcode}_${grp.typename.slice(-4)}`),
+              ...suggestion,
+              showType: suggestion.showType === 'snack' ? 'course' : suggestion.showType,
+              defaultChecked: false,
+            }))
+          : []),
+      ];
+
+  return {
+    kind: 'gilbut_book',
+    gatedOrEmpty: parsed.gatedOrEmpty,
+    gateReason: parsed.gateReason,
+    book: {
+      bookcode: parsed.bookcode,
+      bookUrl: parsed.bookUrl,
+      title: parsed.title,
+      description: parsed.description,
+      publishedDate: parsed.publishedDate || '',
+      coverImageUrl: parsed.coverImageUrl,
+      trackCount: parsed.trackCount,
+      groups: parsed.groups,
+    },
+    channel: {
+      youtubeChannelId: 'gilbut_books',
+      publisherName: '길벗 이지톡 · 길벗 MP3',
+      suggestedPublisherId: 'pub_gilbut_books',
+    },
+    playlists,
+  };
+}
+
+async function inspectGilbutBook(bookcode, { forceRefresh = false, categoryCodeHint = '' } = {}) {
+  const code = String(bookcode || '').trim().toUpperCase();
+  const cache = readGilbutCache();
+  const cached = cache.booksByCode[code];
+  if (!forceRefresh && cached?.payload) {
+    return { ...cached.payload, fromCache: true, checkedAt: cached.checkedAt };
+  }
+
+  const parsed = await fetchGilbutBookPublicAudio(code);
+  const payload = buildGilbutBookInspectPayload(parsed, categoryCodeHint);
+  const checkedAt = new Date().toISOString();
+  cache.booksByCode[code] = {
+    checkedAt,
+    gatedOrEmpty: payload.gatedOrEmpty,
+    gateReason: payload.gateReason,
+    trackCount: payload.book.trackCount,
+    groups: payload.book.groups,
+    payload,
+  };
+  writeGilbutCache(cache);
+  return { ...payload, fromCache: false, checkedAt };
+}
+
+function buildGilbutListResponse(code, cache, fromCache = true) {
+  const cat = cache.categories[code];
+  const rawBooks = cat?.books || [];
+  const books = rawBooks.map((bk) => {
+    const cached = cache.booksByCode[bk.bookcode];
+    const rawItem = cached?.payload?.playlists?.[0] || null;
+    const mergedDate = bk.publishedDate || rawItem?.publishedAt || '';
+    const primaryItem = rawItem
+      ? { ...rawItem, ...(mergedDate ? { publishedAt: mergedDate } : {}) }
+      : null;
+    return {
+      ...bk,
+      publishedDate: mergedDate,
+      mp3CheckedAt: cached?.checkedAt || null,
+      gatedOrEmpty: cached ? Boolean(cached.gatedOrEmpty) : null,
+      gateReason: cached?.gateReason || '',
+      trackCount: cached?.trackCount || 0,
+      groups: cached?.groups || [],
+      primaryItem,
+    };
+  });
+
+  return {
+    kind: 'gilbut_list',
+    code,
+    categoryLabel: GILBUT_CATEGORY_LABELS[code] || code,
+    fetchedAt: cat?.fetchedAt || null,
+    fromCache: Boolean(fromCache && cat),
+    totalCount: books.length,
+    params: { code, page: 'all', list_size: '100' },
+    channel: {
+      youtubeChannelId: 'gilbut_books',
+      publisherName: '길벗 이지톡 · 길벗 MP3',
+      suggestedPublisherId: 'pub_gilbut_books',
+    },
+    books,
+  };
+}
+
+async function getOrRefreshGilbutCategory(code = '012000000', { forceRefresh = false } = {}) {
+  const cleanCode = String(code || '012000000').trim() || '012000000';
+  const cache = readGilbutCache();
+  if (!forceRefresh && cache.categories[cleanCode]?.books?.length > 0) {
+    return buildGilbutListResponse(cleanCode, cache);
+  }
+
+  const listRes = await fetchGilbutSearchListAllPages({ code: cleanCode });
+  cache.categories[cleanCode] = {
+    code: cleanCode,
+    label: GILBUT_CATEGORY_LABELS[cleanCode] || cleanCode,
+    fetchedAt: new Date().toISOString(),
+    books: listRes.items,
+  };
+  const saved = writeGilbutCache(cache);
+  return buildGilbutListResponse(cleanCode, saved, false);
+}
+
+async function batchScanGilbutCategory(code = '012000000', { force = false, onlyMp3Badge = true } = {}) {
+  const cleanCode = String(code || '012000000').trim() || '012000000';
+  await getOrRefreshGilbutCategory(cleanCode, { forceRefresh: false });
+  const cache = readGilbutCache();
+  const cat = cache.categories[cleanCode];
+  const books = cat?.books || [];
+  const targets = books.filter(
+    (bk) =>
+      (!onlyMp3Badge || bk.hasMp3Badge) &&
+      (force || !cache.booksByCode[bk.bookcode]?.checkedAt)
+  );
+
+  let cursor = 0;
+  let scannedCount = 0;
+  const workerCount = Math.min(6, targets.length);
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (cursor < targets.length) {
+      const idx = cursor;
+      cursor += 1;
+      const bk = targets[idx];
+      try {
+        const parsed = await fetchGilbutBookPublicAudio(bk.bookcode);
+        const payload = buildGilbutBookInspectPayload(parsed, cleanCode);
+        cache.booksByCode[bk.bookcode] = {
+          checkedAt: new Date().toISOString(),
+          gatedOrEmpty: payload.gatedOrEmpty,
+          gateReason: payload.gateReason,
+          trackCount: payload.book.trackCount,
+          groups: payload.book.groups,
+          payload,
+        };
+        scannedCount += 1;
+      } catch {
+        // Skip transient book errors without failing batch
+      }
+    }
+  });
+  await Promise.all(workers);
+
+  const saved = writeGilbutCache(cache);
+  return {
+    ...buildGilbutListResponse(cleanCode, saved),
+    scannedCount,
+  };
+}
+
+async function inspectRssAudio(rssUrl) {
+  const parsed = await fetchRssAudioFeed(rssUrl);
+  if (parsed.tracks.length === 0) {
+    throw new Error('재생 가능한 오디오(MP3/M4A) enclosure 항목이 없는 RSS 피드입니다.');
+  }
+  const urlHash = createHash('sha1').update(parsed.rssUrl).digest('hex').slice(0, 10);
+  const playlistId = `rss_${urlHash}`;
+  const sampleTitles = parsed.tracks.slice(0, 6).map((t) => t.title);
+  const suggestion = inferPlaylistSuggestion(parsed.title, sampleTitles);
+  if (['en', 'ja', 'de'].includes(parsed.languageHint) && suggestion.language === 'en') {
+    suggestion.language = parsed.languageHint;
+  }
+
+  return {
+    kind: 'rss_audio',
+    channel: {
+      youtubeChannelId: 'podcast_rss',
+      publisherName: parsed.title,
+      suggestedPublisherId: makeSlugId('pub_rss', parsed.title || urlHash),
+    },
+    playlists: [
+      {
+        playlistId,
+        sourceKind: 'rss_audio',
+        rssUrl: parsed.rssUrl,
+        coverImageUrl: parsed.coverImageUrl,
+        description: parsed.description,
+        title: parsed.title,
+        videoCount: parsed.trackCount,
+        sampleTitles,
+        suggestedShowId: makeSlugId('show_rss', urlHash),
+        ...suggestion,
+        showType: 'podcast',
+      },
+    ],
+  };
+}
+
+async function inspectPublicZipAudio(rawZipUrl) {
+  const parsed = await fetchPublicZipAudio(rawZipUrl);
+  const parsedUrl = new URL(parsed.zipUrl);
+  const host = parsedUrl.hostname.toLowerCase();
+  const hostSlug = host.replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'public';
+  const urlHash = createHash('sha1').update(parsed.zipUrl).digest('hex').slice(0, 10);
+  const playlistId = `zip_${urlHash}`;
+  const sampleTitles = parsed.tracks.slice(0, 6).map((t) => t.title);
+  const suggestion = inferPlaylistSuggestion(parsed.title, sampleTitles);
+
+  return {
+    kind: 'zip_audio',
+    gatedOrEmpty: parsed.gatedOrEmpty,
+    gateReason: parsed.gateReason,
+    channel: {
+      youtubeChannelId: `zip_${hostSlug}`,
+      publisherName: `${host} · ZIP 오디오`,
+      suggestedPublisherId: makeSlugId('pub_zip', host),
+    },
+    playlists: parsed.gatedOrEmpty
+      ? []
+      : [
+          {
+            playlistId,
+            sourceKind: 'zip_audio',
+            zipUrl: parsed.zipUrl,
+            description: parsed.description,
+            title: parsed.title,
+            videoCount: parsed.trackCount,
+            sampleTitles,
+            groupSummary: `ZIP Range ${parsed.trackCount}트랙 (${Math.round((parsed.totalZipBytes || 0) / (1024 * 1024))}MB)`,
+            suggestedShowId: makeSlugId('show_zip', urlHash),
+            ...suggestion,
+            showType: suggestion.showType === 'snack' ? 'course' : suggestion.showType,
+          },
+        ],
+  };
+}
+
+async function inspectSourceInput(rawInput, opts = {}) {
   const input = String(rawInput || '').trim();
-  if (!input) throw new Error('유튜브 URL, @핸들 또는 재생목록 ID를 입력해 주세요.');
+  if (!input) {
+    throw new Error('유튜브 URL/@핸들, 길벗 도서·목록 URL(또는 BN코드), 넥서스북(NX), 공개 .zip URL, 또는 RSS URL을 입력해 주세요.');
+  }
+
+  const gilbut = parseGilbutInput(input);
+  if (gilbut?.mode === 'gilbut_book') {
+    return inspectGilbutBook(gilbut.bookcode, {
+      forceRefresh: Boolean(opts.forceRefresh),
+      categoryCodeHint: opts.categoryCodeHint || '',
+    });
+  }
+  if (gilbut?.mode === 'gilbut_list') {
+    return getOrRefreshGilbutCategory(gilbut.params.code, {
+      forceRefresh: Boolean(opts.forceRefresh),
+    });
+  }
+
+  const nexus = parseNexusbookInput(input);
+  if (nexus?.mode === 'nexus_book') {
+    return inspectNexusbookBook(nexus.bookID, { forceRefresh: Boolean(opts.forceRefresh) });
+  }
+  if (nexus?.mode === 'nexus_list') {
+    return getOrRefreshNexusCategory(nexus.listPrice, { forceRefresh: Boolean(opts.forceRefresh) });
+  }
+
+  if (isDirectZipUrl(input)) {
+    return inspectPublicZipAudio(input);
+  }
+
+  if (
+    /^https?:\/\//i.test(input) &&
+    !/youtube\.com|youtu\.be|gilbut\.co\.kr|nexusbook\.com/i.test(input)
+  ) {
+    return inspectRssAudio(input);
+  }
 
   const listMatch = input.match(/[?&]list=([a-zA-Z0-9_-]+)/);
   if (listMatch) {
@@ -519,10 +1137,30 @@ function validateAndNormalizeChannels(channels) {
       const primaryCategory = SUBCATEGORY_TO_PRIMARY[subCategory];
       const level = VALID_LEVELS.has(pl.level) ? pl.level : 'LV2_BASIC';
       const showType = VALID_SHOW_TYPES.has(pl.showType) ? pl.showType : 'course';
+      const sourceKind = VALID_SOURCE_KINDS.has(pl.sourceKind)
+        ? pl.sourceKind
+        : pl.gilbutBookCode
+          ? 'gilbut_book'
+          : pl.nexusBookId || pl.nexusZipUrl
+            ? 'nexus_zip'
+            : pl.zipUrl
+              ? 'zip_audio'
+              : pl.rssUrl
+                ? 'rss_audio'
+                : 'youtube';
 
       const entry = {
         showId,
+        ...(sourceKind !== 'youtube' ? { sourceKind } : {}),
         playlistId,
+        ...(pl.gilbutBookCode ? { gilbutBookCode: String(pl.gilbutBookCode).trim().toUpperCase() } : {}),
+        ...(pl.gilbutTypeName ? { gilbutTypeName: String(pl.gilbutTypeName).trim() } : {}),
+        ...(pl.nexusBookId ? { nexusBookId: String(pl.nexusBookId).trim() } : {}),
+        ...(pl.nexusZipUrl ? { nexusZipUrl: String(pl.nexusZipUrl).trim() } : {}),
+        ...(pl.zipUrl ? { zipUrl: String(pl.zipUrl).trim() } : {}),
+        ...(pl.rssUrl ? { rssUrl: String(pl.rssUrl).trim() } : {}),
+        ...(pl.coverImageUrl ? { coverImageUrl: String(pl.coverImageUrl).trim() } : {}),
+        ...(pl.publishedAt ? { publishedAt: String(pl.publishedAt).trim() } : {}),
         title,
         description: String(pl.description || '').trim(),
         language,
@@ -539,6 +1177,18 @@ function validateAndNormalizeChannels(channels) {
         defaultWpm: Number(pl.defaultWpm) > 0 ? Number(pl.defaultWpm) : language === 'ja' ? 115 : 120,
         showType,
       };
+      if (sourceKind === 'gilbut_book' && !entry.gilbutBookCode) {
+        throw new Error(`길벗 MP3 항목(${showId})에는 gilbutBookCode가 필요합니다.`);
+      }
+      if (sourceKind === 'nexus_zip' && !entry.nexusBookId && !entry.nexusZipUrl) {
+        throw new Error(`넥서스 ZIP 항목(${showId})에는 nexusBookId 또는 nexusZipUrl이 필요합니다.`);
+      }
+      if (sourceKind === 'zip_audio' && !entry.zipUrl && !entry.nexusZipUrl) {
+        throw new Error(`ZIP 오디오 항목(${showId})에는 zipUrl이 필요합니다.`);
+      }
+      if (sourceKind === 'rss_audio' && !entry.rssUrl) {
+        throw new Error(`RSS MP3 항목(${showId})에는 rssUrl이 필요합니다.`);
+      }
       if (Array.isArray(pl.excludeTitlePatterns) && pl.excludeTitlePatterns.length > 0) {
         entry.excludeTitlePatterns = pl.excludeTitlePatterns;
       }
@@ -810,11 +1460,13 @@ const ADMIN_HTML = `<!doctype html>
         <span class="badge" id="channelCountBadge">0개</span>
       </div>
       <div class="panel" style="padding:10px">
-        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">채널(@핸들/URL) 또는 재생목록 URL 스캔</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">유튜브 · 길벗 MP3 · 넥서스 ZIP · 공개 ZIP · RSS 조회</div>
         <div class="row">
-          <input id="inspectInput" class="grow" placeholder="예: @ilmutta 또는 playlist?list=..." />
+          <input id="inspectInput" class="grow" placeholder="유튜브 @핸들/PL, 길벗(BN)/넥서스(NX), .zip, RSS" />
           <button id="inspectBtn" class="primary">조회</button>
         </div>
+        <button id="gilbutQuickBtn" style="width:100%;margin-top:8px;font-size:12px">길벗 영어 도서 MP3 탐색 (code=012000000)</button>
+        <button id="nexusQuickBtn" style="width:100%;margin-top:6px;font-size:12px">넥서스북 무료 MP3 ZIP 탐색</button>
       </div>
       <div id="channelList" style="display:flex;flex-direction:column;gap:8px"></div>
     </aside>
@@ -950,7 +1602,40 @@ const ADMIN_HTML = `<!doctype html>
 
       const rowsHtml = filteredPlaylists.map(({ pl, pIdx }) => {
         const cat = stats.showsById?.[pl.showId];
-        const epBadge = cat ? '<span class="badge">' + cat.episodeCount + '편' + (cat.shortsCount ? ' (Shorts ' + cat.shortsCount + ')' : '') + '</span>' : '<span class="badge">미동기화</span>';
+        const sourceKind = pl.sourceKind || (pl.gilbutBookCode ? 'gilbut_book' : (pl.nexusBookId || pl.nexusZipUrl) ? 'nexus_zip' : pl.zipUrl ? 'zip_audio' : pl.rssUrl ? 'rss_audio' : 'youtube');
+        const sourceBadge =
+          sourceKind === 'gilbut_book'
+            ? '<span class="badge" style="border-color:var(--green);color:var(--green)">길벗 MP3</span>'
+            : sourceKind === 'nexus_zip'
+              ? '<span class="badge" style="border-color:var(--accent);color:var(--accent)">넥서스 ZIP</span>'
+              : sourceKind === 'zip_audio'
+                ? '<span class="badge" style="border-color:var(--accent);color:var(--accent)">ZIP MP3</span>'
+                : sourceKind === 'rss_audio'
+                  ? '<span class="badge" style="border-color:var(--amber);color:var(--amber)">RSS MP3</span>'
+                  : '<span class="badge">YouTube</span>';
+        const epBadge = cat
+          ? '<span class="badge">' + cat.episodeCount + (sourceKind === 'youtube' ? '편' : '트랙') + (cat.shortsCount ? ' (Shorts ' + cat.shortsCount + ')' : '') + '</span>'
+          : '<span class="badge">미동기화</span>';
+        const sourceHref =
+          sourceKind === 'gilbut_book' && pl.gilbutBookCode
+            ? 'https://www.gilbut.co.kr/book/view?bookcode=' + encodeURIComponent(pl.gilbutBookCode) + '#MP3'
+            : sourceKind === 'nexus_zip' && pl.nexusBookId
+              ? 'https://www.nexusbook.com/innerFile/book/book_details.asp?bookID=' + encodeURIComponent(pl.nexusBookId)
+              : sourceKind === 'zip_audio' && (pl.zipUrl || pl.nexusZipUrl)
+                ? (pl.zipUrl || pl.nexusZipUrl)
+                : sourceKind === 'rss_audio' && pl.rssUrl
+                  ? pl.rssUrl
+                  : 'https://www.youtube.com/playlist?list=' + encodeURIComponent(pl.playlistId);
+        const sourceLinkLabel =
+          sourceKind === 'gilbut_book' && pl.gilbutBookCode
+            ? pl.gilbutBookCode + (pl.gilbutTypeName ? ':' + pl.gilbutTypeName : '')
+            : sourceKind === 'nexus_zip' && pl.nexusBookId
+              ? 'NX' + pl.nexusBookId
+              : sourceKind === 'zip_audio'
+                ? 'ZIP 아카이브'
+                : sourceKind === 'rss_audio'
+                  ? 'RSS 피드'
+                  : pl.playlistId;
         const makeOpts = (opts, cur) => opts.map(([val, lbl]) => '<option value="' + val + '"' + (val === cur ? ' selected' : '') + '>' + esc(lbl) + '</option>').join('');
         return '<tr>' +
           '<td style="width:44px;color:var(--muted)">' + (pIdx + 1) + '</td>' +
@@ -958,9 +1643,11 @@ const ADMIN_HTML = `<!doctype html>
             '<input class="pl-title-input" data-pidx="' + pIdx + '" data-field="title" value="' + esc(pl.title) + '" />' +
             '<input class="pl-desc-input" data-pidx="' + pIdx + '" data-field="description" value="' + esc(pl.description || '') + '" placeholder="설명 입력" />' +
             '<div class="pl-id-row">' +
+              sourceBadge +
               epBadge +
+              (pl.publishedAt ? '<span class="badge">출간 ' + esc(pl.publishedAt) + '</span>' : '') +
               '<span>showId: <code>' + esc(pl.showId) + '</code></span>' +
-              '<a href="https://www.youtube.com/playlist?list=' + esc(pl.playlistId) + '" target="_blank" rel="noreferrer">' + esc(pl.playlistId) + ' ↗</a>' +
+              '<a href="' + esc(sourceHref) + '" target="_blank" rel="noreferrer">' + esc(sourceLinkLabel) + ' ↗</a>' +
             '</div>' +
           '</td>' +
           '<td><select data-pidx="' + pIdx + '" data-field="language">' + makeOpts(LANG_OPTIONS, pl.language) + '</select></td>' +
@@ -975,22 +1662,27 @@ const ADMIN_HTML = `<!doctype html>
         '</tr>';
       }).join('');
 
+      const isYoutubeChannel = /^UC[\w-]+$/.test(ch.youtubeChannelId || '');
+      const channelSourceChip = isYoutubeChannel
+        ? '<a style="font-size:12px;color:var(--accent)" href="https://www.youtube.com/channel/' + esc(ch.youtubeChannelId) + '/playlists" target="_blank" rel="noreferrer">' + esc(ch.youtubeChannelId) + ' ↗</a>'
+        : '<span class="badge">' + esc(ch.youtubeChannelId) + '</span>';
+
       mainEl.innerHTML =
         '<div class="panel">' +
           '<div class="row" style="justify-content:space-between;margin-bottom:10px">' +
             '<div class="row">' +
               '<input id="channelNameInput" value="' + esc(ch.publisherName) + '" style="font-size:16px;font-weight:700;min-width:260px" />' +
               '<span class="badge">' + esc(ch.publisherId) + '</span>' +
-              '<a style="font-size:12px;color:var(--accent)" href="https://www.youtube.com/channel/' + esc(ch.youtubeChannelId) + '/playlists" target="_blank" rel="noreferrer">' + esc(ch.youtubeChannelId) + ' ↗</a>' +
+              channelSourceChip +
             '</div>' +
             '<div class="row">' +
-              '<button id="scanChBtn" class="primary">신규 재생목록 스캔</button>' +
+              '<button id="scanChBtn" class="primary">' + (ch.youtubeChannelId === 'gilbut_books' ? '길벗 도서 목록 열기' : ch.youtubeChannelId === 'nexus_books' ? '넥서스북 도서 목록 열기' : '신규 재생목록 스캔') + '</button>' +
               '<button id="delChBtn" class="danger">채널 삭제</button>' +
             '</div>' +
           '</div>' +
           '<div class="row" style="margin-bottom:8px">' +
-            '<input id="quickPlInput" class="grow" placeholder="이 채널에 재생목록 URL 또는 ID (PL...) 바로 추가" />' +
-            '<button id="quickPlBtn">재생목록 조회·추가</button>' +
+            '<input id="quickPlInput" class="grow" placeholder="재생목록 URL/PL..., 길벗(BN)/넥서스(NX), 공개 .zip URL, 또는 RSS URL 바로 추가" />' +
+            '<button id="quickPlBtn">조회·추가</button>' +
           '</div>' +
           '<div class="row">' +
             '<input id="plFilterInput" class="grow" value="' + esc(state.searchQuery) + '" placeholder="기존 재생목록 검색 (제목 / showId / playlistId)" />' +
@@ -1093,11 +1785,33 @@ const ADMIN_HTML = `<!doctype html>
     window.scanChannelForNew = async () => {
       const ch = state.channels[state.activeIdx];
       try {
+        if (ch.youtubeChannelId === 'gilbut_books') {
+          await openGilbutCachedBrowser('012000000');
+          return;
+        }
+        if (ch.youtubeChannelId === 'nexus_books') {
+          await openNexusCachedBrowser('2');
+          return;
+        }
         await runInspect(ch.youtubeChannelId);
       } catch (e) {
         alert(e.message);
       }
     };
+
+    async function openGilbutCachedBrowser(code) {
+      const res = await fetch('/api/gilbut/cache?code=' + encodeURIComponent(code || '012000000'));
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '길벗 캐시 조회 실패');
+      showGilbutListModal(data);
+    }
+
+    async function openNexusCachedBrowser(listPrice) {
+      const res = await fetch('/api/nexus/cache?listPrice=' + encodeURIComponent(listPrice || '2'));
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '넥서스북 캐시 조회 실패');
+      showNexusListModal(data);
+    }
     window.quickAddPlaylist = async () => {
       const val = document.getElementById('quickPlInput').value.trim();
       if (!val) return;
@@ -1108,11 +1822,783 @@ const ADMIN_HTML = `<!doctype html>
       }
     };
 
+    function appendPlaylistItemsToState(channelInfo, selectedItems) {
+      if (!selectedItems.length) return;
+      let targetIdx = state.channels.findIndex((c) => c.youtubeChannelId === channelInfo.youtubeChannelId);
+      if (targetIdx < 0) {
+        state.channels.push({
+          publisherId: channelInfo.suggestedPublisherId,
+          publisherName: channelInfo.publisherName,
+          youtubeChannelId: channelInfo.youtubeChannelId,
+          countryCode: 'kr',
+          playlists: [],
+        });
+        targetIdx = state.channels.length - 1;
+      }
+      const ch = state.channels[targetIdx];
+      const chPrefix = ch.publisherId.replace(/^pub_/, '');
+      const usedShowIds = new Set(state.channels.flatMap((c) => c.playlists.map((p) => p.showId)));
+      for (const item of selectedItems) {
+        let showId = item.suggestedShowId || ('show_' + chPrefix + '_' + item.playlistId.slice(-8).toLowerCase().replace(/[^a-z0-9]/g, '_'));
+        let n = 1;
+        while (usedShowIds.has(showId)) {
+          n += 1;
+          showId = 'show_' + chPrefix + '_' + item.playlistId.slice(-6).toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + n;
+        }
+        usedShowIds.add(showId);
+        const nextEntry = {
+          showId,
+          ...(item.sourceKind && item.sourceKind !== 'youtube' ? { sourceKind: item.sourceKind } : {}),
+          playlistId: item.playlistId,
+          ...(item.gilbutBookCode ? { gilbutBookCode: item.gilbutBookCode } : {}),
+          ...(item.gilbutTypeName ? { gilbutTypeName: item.gilbutTypeName } : {}),
+          ...(item.nexusBookId ? { nexusBookId: item.nexusBookId } : {}),
+          ...(item.nexusZipUrl ? { nexusZipUrl: item.nexusZipUrl } : {}),
+          ...(item.zipUrl ? { zipUrl: item.zipUrl } : {}),
+          ...(item.rssUrl ? { rssUrl: item.rssUrl } : {}),
+          ...(item.coverImageUrl ? { coverImageUrl: item.coverImageUrl } : {}),
+          ...(item.publishedAt ? { publishedAt: item.publishedAt } : {}),
+          title: item.title,
+          description: item.description || (item.title + ' 시리즈'),
+          language: item.language,
+          primaryCategory: item.primaryCategory,
+          subCategory: item.subCategory,
+          skills: item.skills,
+          level: item.level,
+          defaultWpm: item.language === 'ja' ? 115 : 120,
+          showType: item.showType,
+        };
+        ch.playlists.push(nextEntry);
+      }
+      state.activeIdx = targetIdx;
+      setDirty(true);
+      render();
+    }
+
+    function showGilbutListModal(initialResult) {
+      let curData = initialResult;
+      const selectedItemsByCode = new Map();
+      const hasAnyUnlocked = (initialResult.books || []).some((b) => b.mp3CheckedAt && !b.gatedOrEmpty && b.primaryItem);
+      let filterMode = hasAnyUnlocked ? 'unlocked' : 'all';
+      let sortMode = 'date_desc';
+      let searchText = '';
+
+      const CAT_OPTIONS = [
+        ['012000000', '영어'],
+        ['013000000', '토익·오픽 등'],
+        ['014000000', '일본어'],
+        ['015000000', '중국어'],
+        ['016000000', '기타 외국어'],
+      ];
+
+      const body = document.getElementById('scanModalBody');
+      const foot = document.getElementById('scanModalFoot');
+
+      function updateAddButtonLabel() {
+        const addBtn = document.getElementById('gbAddSelectedBtn');
+        if (addBtn) {
+          addBtn.textContent = selectedItemsByCode.size > 0
+            ? ('선택한 ' + selectedItemsByCode.size + '권 추가')
+            : '선택한 공개 MP3 도서 추가';
+        }
+      }
+
+      function renderGilbutModal() {
+        const existingIds = new Set(state.channels.flatMap((c) => (c.playlists || []).map((p) => p.playlistId)));
+        const books = curData.books || [];
+        const unlockedCount = books.filter((b) => b.mp3CheckedAt && !b.gatedOrEmpty && b.primaryItem).length;
+        const gatedCount = books.filter((b) => b.mp3CheckedAt && b.gatedOrEmpty).length;
+        const mp3BadgeCount = books.filter((b) => b.hasMp3Badge).length;
+        const uncheckedMp3Count = books.filter((b) => b.hasMp3Badge && !b.mp3CheckedAt).length;
+        const fetchedLabel = curData.fetchedAt ? new Date(curData.fetchedAt).toLocaleString('ko-KR') : '미수집';
+
+        document.getElementById('scanModalTitle').textContent =
+          '길벗 도서 전체 캐시 · ' + esc(curData.categoryLabel || curData.code) + ' (' + books.length + '권)';
+
+        body.innerHTML = '';
+
+        const topBar = document.createElement('div');
+        topBar.className = 'row';
+        topBar.style.justifyContent = 'space-between';
+        topBar.innerHTML =
+          '<div class="row">' +
+            '<select id="gbCatSelect">' +
+              CAT_OPTIONS.map(([val, lbl]) => '<option value="' + val + '"' + (val === curData.code ? ' selected' : '') + '>' + esc(lbl) + '</option>').join('') +
+            '</select>' +
+            '<button id="gbRefreshListBtn">목록 새로고침</button>' +
+            '<button id="gbBatchScanBtn" class="primary"' + (uncheckedMp3Count === 0 ? ' disabled' : '') + '>미확인 MP3 일괄 스캔 (' + uncheckedMp3Count + '권)</button>' +
+          '</div>' +
+          '<span class="badge">' + (curData.fromCache ? '로컬 캐시' : '방금 수집') + ' · ' + esc(fetchedLabel) + '</span>';
+        body.appendChild(topBar);
+
+        const filterBar = document.createElement('div');
+        filterBar.className = 'row';
+        filterBar.innerHTML =
+          '<input id="gbSearchInput" class="grow" value="' + esc(searchText) + '" placeholder="도서명 또는 도서코드(BN/BC...) 검색 (전체 ' + books.length + '권 즉시 필터)" />' +
+          '<select id="gbFilterSelect">' +
+            '<option value="unlocked"' + (filterMode === 'unlocked' ? ' selected' : '') + '>공개 MP3 가능 (' + unlockedCount + ')</option>' +
+            '<option value="unregistered"' + (filterMode === 'unregistered' ? ' selected' : '') + '>공개 가능 · 미등록만</option>' +
+            '<option value="gated"' + (filterMode === 'gated' ? ' selected' : '') + '>로그인 · 비공개 제외됨 (' + gatedCount + ')</option>' +
+            '<option value="unchecked"' + (filterMode === 'unchecked' ? ' selected' : '') + '>미스캔 #MP3 (' + uncheckedMp3Count + ')</option>' +
+            '<option value="mp3_badge"' + (filterMode === 'mp3_badge' ? ' selected' : '') + '>#MP3 표기 전체 (' + mp3BadgeCount + ')</option>' +
+            '<option value="all"' + (filterMode === 'all' ? ' selected' : '') + '>전체 (' + books.length + ')</option>' +
+          '</select>' +
+          '<select id="gbSortSelect">' +
+            '<option value="date_desc"' + (sortMode === 'date_desc' ? ' selected' : '') + '>출간일 최신순</option>' +
+            '<option value="date_asc"' + (sortMode === 'date_asc' ? ' selected' : '') + '>출간일 오래된순</option>' +
+            '<option value="tracks_desc"' + (sortMode === 'tracks_desc' ? ' selected' : '') + '>트랙 많은순</option>' +
+            '<option value="title_asc"' + (sortMode === 'title_asc' ? ' selected' : '') + '>도서명순</option>' +
+          '</select>';
+        body.appendChild(filterBar);
+
+        const noteEl = document.createElement('div');
+        noteEl.style.fontSize = '12px';
+        noteEl.style.color = 'var(--muted)';
+        noteEl.textContent = '※ 한 번 스캔한 결과는 로컬 캐시(tools/.cache/gilbut-cache.json)에 저장되어 다음부터 즉시 열립니다. 로그인·구매인증 자료는 우회하지 않습니다.';
+        body.appendChild(noteEl);
+
+        const q = searchText.trim().toLowerCase();
+        const filteredBooks = books.filter((bk) => {
+          const already = existingIds.has('gilbut_' + bk.bookcode);
+          const isUnlocked = Boolean(bk.mp3CheckedAt && !bk.gatedOrEmpty && bk.primaryItem);
+          const isGated = Boolean(bk.mp3CheckedAt && bk.gatedOrEmpty);
+          if (filterMode === 'unlocked' && !isUnlocked) return false;
+          if (filterMode === 'unregistered' && (!isUnlocked || already)) return false;
+          if (filterMode === 'gated' && !isGated) return false;
+          if (filterMode === 'mp3_badge' && !bk.hasMp3Badge) return false;
+          if (filterMode === 'unchecked' && !(bk.hasMp3Badge && !bk.mp3CheckedAt)) return false;
+          if (q) {
+            const hay = (bk.title + ' ' + bk.bookcode + ' ' + (bk.author || '') + ' ' + (bk.publishedDate || '') + ' ' + (bk.description || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        }).sort((a, b) => {
+          if (sortMode === 'date_desc') {
+            return (b.publishedDate || '').localeCompare(a.publishedDate || '');
+          }
+          if (sortMode === 'date_asc') {
+            return (a.publishedDate || '9999').localeCompare(b.publishedDate || '9999');
+          }
+          if (sortMode === 'tracks_desc') {
+            return (b.trackCount || 0) - (a.trackCount || 0);
+          }
+          return (a.title || '').localeCompare(b.title || '', 'ko');
+        });
+
+        const countInfo = document.createElement('div');
+        countInfo.id = 'gbCountInfo';
+        countInfo.style.fontSize = '12px';
+        countInfo.style.color = 'var(--muted)';
+        body.appendChild(countInfo);
+
+        function syncGilbutCountInfo() {
+          const el = document.getElementById('gbCountInfo');
+          if (!el) return;
+          const curUnlocked = books.filter((b) => b.mp3CheckedAt && !b.gatedOrEmpty && b.primaryItem).length;
+          el.textContent = '표시 중: ' + filteredBooks.length + ' / ' + books.length + '권 (공개 MP3 확인 ' + curUnlocked + '권)';
+        }
+        syncGilbutCountInfo();
+
+        const listWrap = document.createElement('div');
+        listWrap.style.display = 'flex';
+        listWrap.style.flexDirection = 'column';
+        listWrap.style.gap = '8px';
+
+        const rowByBookCode = new Map();
+
+        function applyGilbutRowState(row, bk, already) {
+          const cb = row.querySelector('input');
+          const statusEl = row.querySelector('.gb-status');
+          const checkBtn = row.querySelector('.gb-check-btn');
+          const isCheckedInCache = Boolean(bk.mp3CheckedAt);
+          const isUnlocked = isCheckedInCache && !bk.gatedOrEmpty && Boolean(bk.primaryItem);
+          const selected = selectedItemsByCode.has(bk.bookcode);
+
+          let statusColor = 'var(--muted)';
+          let statusText = already ? '이미 추가된 도서입니다.' : '미확인 (개별 확인 또는 일괄 스캔 클릭)';
+          if (isCheckedInCache) {
+            if (isUnlocked) {
+              statusColor = 'var(--green)';
+              const sampleNote = bk.primaryItem.sampleTitles?.length
+                ? ' · 예: ' + bk.primaryItem.sampleTitles.slice(0, 2).join(', ')
+                : '';
+              statusText = '공개 MP3 ' + bk.trackCount + '트랙 (' + (bk.primaryItem.groupSummary || '') + ')' + sampleNote;
+            } else {
+              statusColor = 'var(--amber)';
+              statusText = bk.gateReason || '공개 MP3 없음';
+            }
+          }
+
+          cb.disabled = already || !isUnlocked;
+          cb.checked = !cb.disabled && selected;
+          statusEl.style.color = statusColor;
+          statusEl.textContent = statusText;
+          checkBtn.disabled = false;
+          checkBtn.textContent = isCheckedInCache ? (isUnlocked ? (bk.trackCount + '트랙 재확인') : '재확인') : 'MP3 확인';
+        }
+
+        filteredBooks.forEach((bk) => {
+          const already = existingIds.has('gilbut_' + bk.bookcode);
+          const row = document.createElement('div');
+          row.className = 'scan-row';
+          row.innerHTML =
+            '<input type="checkbox" />' +
+            (bk.coverImageUrl ? '<img src="' + esc(bk.coverImageUrl) + '" alt="" style="width:40px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--border)" />' : '') +
+            '<div style="flex:1;min-width:0">' +
+              '<div style="font-weight:600">' + esc(bk.title) + (already ? ' <span class="badge">이미 등록됨</span>' : '') + '</div>' +
+              '<div style="font-size:12px;color:var(--muted)">' + esc(bk.bookcode) + (bk.publishedDate ? ' · 출간 ' + esc(bk.publishedDate) : ' · 출간일 미상') + (bk.author ? ' · ' + esc(bk.author) : '') + (bk.hasMp3Badge ? ' · #MP3' : '') + '</div>' +
+              '<div class="gb-status" style="font-size:12px;margin-top:2px"></div>' +
+            '</div>' +
+            '<button class="gb-check-btn"></button>';
+
+          applyGilbutRowState(row, bk, already);
+          rowByBookCode.set(bk.bookcode, { row, bk, already });
+
+          const cb = row.querySelector('input');
+          const checkBtn = row.querySelector('.gb-check-btn');
+          cb.onchange = () => {
+            if (cb.checked && bk.primaryItem) selectedItemsByCode.set(bk.bookcode, bk.primaryItem);
+            else selectedItemsByCode.delete(bk.bookcode);
+            updateAddButtonLabel();
+          };
+          checkBtn.onclick = async () => {
+            checkBtn.disabled = true;
+            checkBtn.textContent = '확인 중...';
+            try {
+              const res = await fetch('/api/inspect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ input: bk.bookcode, forceRefresh: true, categoryCode: curData.code }),
+              });
+              const detail = await res.json();
+              if (!res.ok) throw new Error(detail.error || '조회 실패');
+              bk.mp3CheckedAt = detail.checkedAt || new Date().toISOString();
+              bk.gatedOrEmpty = detail.gatedOrEmpty;
+              bk.gateReason = detail.gateReason || '';
+              bk.trackCount = detail.book?.trackCount || 0;
+              bk.primaryItem = detail.playlists?.[0] || null;
+              if (!already && !bk.gatedOrEmpty && bk.primaryItem) {
+                selectedItemsByCode.set(bk.bookcode, bk.primaryItem);
+              }
+              applyGilbutRowState(row, bk, already);
+          rowByBookCode.set(bk.bookcode, { row, bk, already });
+              syncGilbutCountInfo();
+              updateAddButtonLabel();
+            } catch (err) {
+              alert(err.message);
+              checkBtn.disabled = false;
+              checkBtn.textContent = '재시도';
+            }
+          };
+
+          listWrap.appendChild(row);
+        });
+        body.appendChild(listWrap);
+
+        document.getElementById('gbCatSelect').onchange = async (e) => {
+          const nextCode = e.target.value;
+          try {
+            const res = await fetch('/api/gilbut/cache?code=' + encodeURIComponent(nextCode));
+            const nextData = await res.json();
+            if (!res.ok) throw new Error(nextData.error || '조회 실패');
+            curData = nextData;
+            renderGilbutModal();
+          } catch (err) {
+            alert(err.message);
+          }
+        };
+
+        document.getElementById('gbRefreshListBtn').onclick = async () => {
+          const btn = document.getElementById('gbRefreshListBtn');
+          btn.disabled = true;
+          btn.textContent = '전체 페이지 수집 중...';
+          try {
+            const res = await fetch('/api/gilbut/refresh', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ code: curData.code }),
+            });
+            const nextData = await res.json();
+            if (!res.ok) throw new Error(nextData.error || '새로고침 실패');
+            curData = nextData;
+            renderGilbutModal();
+          } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+            btn.textContent = '목록 새로고침';
+          }
+        };
+
+        document.getElementById('gbBatchScanBtn').onclick = async () => {
+          const btn = document.getElementById('gbBatchScanBtn');
+          btn.disabled = true;
+          btn.textContent = '일괄 스캔 중 (잠시 대기)...';
+          try {
+            const res = await fetch('/api/gilbut/scan-all', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ code: curData.code }),
+            });
+            const nextData = await res.json();
+            if (!res.ok) throw new Error(nextData.error || '스캔 실패');
+            curData = nextData;
+            renderGilbutModal();
+          } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+            btn.textContent = '미확인 MP3 일괄 스캔';
+          }
+        };
+
+        const searchEl = document.getElementById('gbSearchInput');
+        searchEl.oninput = (e) => {
+          const pos = e.target.selectionStart;
+          searchText = e.target.value;
+          renderGilbutModal();
+          const nextSearch = document.getElementById('gbSearchInput');
+          if (nextSearch) {
+            nextSearch.focus();
+            if (typeof pos === 'number') nextSearch.setSelectionRange(pos, pos);
+          }
+        };
+        document.getElementById('gbFilterSelect').onchange = (e) => {
+          filterMode = e.target.value;
+          renderGilbutModal();
+        };
+        document.getElementById('gbSortSelect').onchange = (e) => {
+          sortMode = e.target.value;
+          renderGilbutModal();
+        };
+
+        foot.innerHTML = '';
+        const selectableVisibleCount = filteredBooks.filter(
+          (bk) => !existingIds.has('gilbut_' + bk.bookcode) && bk.mp3CheckedAt && !bk.gatedOrEmpty && bk.primaryItem
+        ).length;
+        const leftBtns = document.createElement('div');
+        leftBtns.className = 'row';
+        leftBtns.style.marginRight = 'auto';
+        const selectAllBtn = document.createElement('button');
+        selectAllBtn.id = 'gbSelectAllBtn';
+        selectAllBtn.textContent = '추가 가능 일괄 선택 (' + selectableVisibleCount + '권)';
+        selectAllBtn.disabled = selectableVisibleCount === 0;
+        selectAllBtn.onclick = () => {
+          filteredBooks.forEach((bk) => {
+            const already = existingIds.has('gilbut_' + bk.bookcode);
+            const isUnlocked = Boolean(bk.mp3CheckedAt && !bk.gatedOrEmpty && bk.primaryItem);
+            if (!already && isUnlocked) {
+              selectedItemsByCode.set(bk.bookcode, bk.primaryItem);
+              const entry = rowByBookCode.get(bk.bookcode);
+              if (entry) applyGilbutRowState(entry.row, entry.bk, entry.already);
+            }
+          });
+          updateAddButtonLabel();
+        };
+        const clearSelBtn = document.createElement('button');
+        clearSelBtn.id = 'gbClearSelBtn';
+        clearSelBtn.textContent = '선택 해제';
+        clearSelBtn.onclick = () => {
+          selectedItemsByCode.clear();
+          rowByBookCode.forEach((entry) => applyGilbutRowState(entry.row, entry.bk, entry.already));
+          updateAddButtonLabel();
+        };
+        leftBtns.appendChild(selectAllBtn);
+        leftBtns.appendChild(clearSelBtn);
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.textContent = '닫기';
+        cancelBtn.onclick = () => closeModal('scanModal');
+        const addBtn = document.createElement('button');
+        addBtn.id = 'gbAddSelectedBtn';
+        addBtn.className = 'primary';
+        addBtn.onclick = () => {
+          const selected = Array.from(selectedItemsByCode.values());
+          if (!selected.length) return closeModal('scanModal');
+          appendPlaylistItemsToState(curData.channel, selected);
+          closeModal('scanModal');
+        };
+        foot.appendChild(leftBtns);
+        foot.appendChild(cancelBtn);
+        foot.appendChild(addBtn);
+        updateAddButtonLabel();
+      }
+
+      renderGilbutModal();
+      openModal('scanModal');
+    }
+
+    function showNexusListModal(initialResult) {
+      let curData = initialResult;
+      const selectedItemsById = new Map();
+      let langFilter = 'en';
+      const hasAnyEnUnlocked = (initialResult.books || []).some(
+        (b) => (b.languageHint || 'en') === 'en' && b.mp3CheckedAt && !b.gatedOrEmpty && b.primaryItem
+      );
+      let filterMode = hasAnyEnUnlocked ? 'unlocked' : 'all';
+      let sortMode = 'date_desc';
+      let searchText = '';
+
+      const body = document.getElementById('scanModalBody');
+      const foot = document.getElementById('scanModalFoot');
+
+      function updateNexusAddBtn() {
+        const btn = document.getElementById('nxAddSelectedBtn');
+        if (btn) {
+          btn.textContent = selectedItemsById.size > 0
+            ? ('선택한 ' + selectedItemsById.size + '권 추가')
+            : '선택한 ZIP MP3 도서 추가';
+        }
+      }
+
+      function renderNexusModal() {
+        const existingIds = new Set(state.channels.flatMap((c) => (c.playlists || []).map((p) => p.playlistId)));
+        const books = curData.books || [];
+        const langScoped = langFilter === 'all' ? books : books.filter((b) => (b.languageHint || 'en') === langFilter);
+        const unlockedCount = langScoped.filter((b) => b.mp3CheckedAt && !b.gatedOrEmpty && b.primaryItem).length;
+        const gatedCount = langScoped.filter((b) => b.mp3CheckedAt && b.gatedOrEmpty).length;
+        const uncheckedCount = langScoped.filter((b) => !b.mp3CheckedAt).length;
+        const fetchedLabel = curData.fetchedAt ? new Date(curData.fetchedAt).toLocaleString('ko-KR') : '미수집';
+
+        document.getElementById('scanModalTitle').textContent =
+          '넥서스북 무료 MP3 ZIP 캐시 (' + books.length + '권 · 64KB Range 트랙 스트리밍)';
+
+        body.innerHTML = '';
+
+        const topBar = document.createElement('div');
+        topBar.className = 'row';
+        topBar.style.justifyContent = 'space-between';
+        topBar.innerHTML =
+          '<div class="row">' +
+            '<select id="nxLangSelect">' +
+              '<option value="en"' + (langFilter === 'en' ? ' selected' : '') + '>🇺🇸 영어</option>' +
+              '<option value="ja"' + (langFilter === 'ja' ? ' selected' : '') + '>🇯🇵 일본어</option>' +
+              '<option value="de"' + (langFilter === 'de' ? ' selected' : '') + '>🇩🇪 독일어</option>' +
+              '<option value="zh"' + (langFilter === 'zh' ? ' selected' : '') + '>중국어</option>' +
+              '<option value="all"' + (langFilter === 'all' ? ' selected' : '') + '>전체 언어 (' + books.length + '권)</option>' +
+            '</select>' +
+            '<button id="nxRefreshListBtn">목록 새로고침</button>' +
+            '<button id="nxBatchScanBtn" class="primary"' + (uncheckedCount === 0 ? ' disabled' : '') + '>현재 필터 미확인 스캔 (' + uncheckedCount + '권)</button>' +
+          '</div>' +
+          '<span class="badge">' + (curData.fromCache ? '로컬 캐시' : '방금 수집') + ' · ' + esc(fetchedLabel) + '</span>';
+        body.appendChild(topBar);
+
+        const filterBar = document.createElement('div');
+        filterBar.className = 'row';
+        filterBar.innerHTML =
+          '<input id="nxSearchInput" class="grow" value="' + esc(searchText) + '" placeholder="도서명, 저자, 분야 또는 bookID 검색" />' +
+          '<select id="nxFilterSelect">' +
+            '<option value="unlocked"' + (filterMode === 'unlocked' ? ' selected' : '') + '>공개 ZIP 가능 (' + unlockedCount + ')</option>' +
+            '<option value="unregistered"' + (filterMode === 'unregistered' ? ' selected' : '') + '>공개 가능 · 미등록만</option>' +
+            '<option value="gated"' + (filterMode === 'gated' ? ' selected' : '') + '>로그인 · 비공개 제외됨 (' + gatedCount + ')</option>' +
+            '<option value="unchecked"' + (filterMode === 'unchecked' ? ' selected' : '') + '>미스캔 (' + uncheckedCount + ')</option>' +
+            '<option value="all"' + (filterMode === 'all' ? ' selected' : '') + '>전체 (' + langScoped.length + ')</option>' +
+          '</select>' +
+          '<select id="nxSortSelect">' +
+            '<option value="date_desc"' + (sortMode === 'date_desc' ? ' selected' : '') + '>최신 발행/등록순</option>' +
+            '<option value="tracks_desc"' + (sortMode === 'tracks_desc' ? ' selected' : '') + '>트랙 많은순</option>' +
+            '<option value="title_asc"' + (sortMode === 'title_asc' ? ' selected' : '') + '>도서명순</option>' +
+          '</select>';
+        body.appendChild(filterBar);
+
+        const noteEl = document.createElement('div');
+        noteEl.style.fontSize = '12px';
+        noteEl.style.color = 'var(--muted)';
+        noteEl.textContent = '※ 300MB ZIP을 통째로 받지 않고 끝부분 64KB Range 요청으로 내부 트랙 오프셋만 캐시(tools/.cache/nexus-cache.json)합니다. 로그인 전용 도서는 제외됩니다.';
+        body.appendChild(noteEl);
+
+        const q = searchText.trim().toLowerCase();
+        const filteredBooks = langScoped.filter((bk) => {
+          const already = existingIds.has('nexus_' + bk.bookID);
+          const isUnlocked = Boolean(bk.mp3CheckedAt && !bk.gatedOrEmpty && bk.primaryItem);
+          const isGated = Boolean(bk.mp3CheckedAt && bk.gatedOrEmpty);
+          if (filterMode === 'unlocked' && !isUnlocked) return false;
+          if (filterMode === 'unregistered' && (!isUnlocked || already)) return false;
+          if (filterMode === 'gated' && !isGated) return false;
+          if (filterMode === 'unchecked' && bk.mp3CheckedAt) return false;
+          if (q) {
+            const hay = (bk.title + ' ' + bk.bookID + ' ' + (bk.author || '') + ' ' + (bk.categoryPath || '')).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        }).sort((a, b) => {
+          if (sortMode === 'date_desc') {
+            if (a.publishedDate && b.publishedDate && a.publishedDate !== b.publishedDate) {
+              return b.publishedDate.localeCompare(a.publishedDate);
+            }
+            return Number(b.bookID) - Number(a.bookID);
+          }
+          if (sortMode === 'tracks_desc') return (b.trackCount || 0) - (a.trackCount || 0);
+          return (a.title || '').localeCompare(b.title || '', 'ko');
+        });
+
+        const countInfo = document.createElement('div');
+        countInfo.id = 'nxCountInfo';
+        countInfo.style.fontSize = '12px';
+        countInfo.style.color = 'var(--muted)';
+        body.appendChild(countInfo);
+
+        function syncNexusCountInfo() {
+          const el = document.getElementById('nxCountInfo');
+          if (!el) return;
+          const curScoped = langFilter === 'all' ? books : books.filter((b) => (b.languageHint || 'en') === langFilter);
+          const curUnlocked = curScoped.filter((b) => b.mp3CheckedAt && !b.gatedOrEmpty && b.primaryItem).length;
+          const curUnchecked = curScoped.filter((b) => !b.mp3CheckedAt).length;
+          el.textContent = '표시 중: ' + filteredBooks.length + ' / ' + curScoped.length + '권 (공개 ZIP ' + curUnlocked + '권 · 미스캔 ' + curUnchecked + '권)';
+        }
+        syncNexusCountInfo();
+
+        const listWrap = document.createElement('div');
+        listWrap.style.display = 'flex';
+        listWrap.style.flexDirection = 'column';
+        listWrap.style.gap = '8px';
+
+        const rowByBookId = new Map();
+
+        function applyNexusRowState(row, bk, already) {
+          const cb = row.querySelector('input');
+          const metaEl = row.querySelector('.nx-meta');
+          const statusEl = row.querySelector('.gb-status');
+          const checkBtn = row.querySelector('.nx-check-btn');
+          const isCheckedInCache = Boolean(bk.mp3CheckedAt);
+          const isUnlocked = isCheckedInCache && !bk.gatedOrEmpty && Boolean(bk.primaryItem);
+          const selected = selectedItemsById.has(bk.bookID);
+
+          let statusColor = 'var(--muted)';
+          let statusText = already ? '이미 추가된 도서입니다.' : '미확인 (개별 확인 또는 현재 필터 일괄 스캔)';
+          if (isCheckedInCache) {
+            if (isUnlocked) {
+              statusColor = 'var(--green)';
+              const sampleNote = bk.primaryItem.sampleTitles?.length
+                ? ' · 예: ' + bk.primaryItem.sampleTitles.slice(0, 2).join(', ')
+                : '';
+              statusText = '공개 ZIP ' + bk.trackCount + '트랙 (' + Math.round((bk.totalZipBytes || 0) / (1024 * 1024)) + 'MB · Range 스트리밍)' + sampleNote;
+            } else {
+              statusColor = 'var(--amber)';
+              statusText = bk.gateReason || '공개 ZIP 없음';
+            }
+          }
+
+          cb.disabled = already || !isUnlocked;
+          cb.checked = !cb.disabled && selected;
+          metaEl.textContent = 'NX' + bk.bookID + (bk.publishedDate ? ' · 출간 ' + bk.publishedDate : '') + (bk.author ? ' · ' + bk.author : '') + (bk.categoryPath ? ' · ' + bk.categoryPath : '');
+          statusEl.style.color = statusColor;
+          statusEl.textContent = statusText;
+          checkBtn.disabled = false;
+          checkBtn.textContent = isCheckedInCache ? (isUnlocked ? (bk.trackCount + '트랙 재확인') : '재확인') : 'ZIP 목차 확인';
+        }
+
+        filteredBooks.forEach((bk) => {
+          const already = existingIds.has('nexus_' + bk.bookID);
+          const row = document.createElement('div');
+          row.className = 'scan-row';
+          row.innerHTML =
+            '<input type="checkbox" />' +
+            (bk.coverImageUrl ? '<img src="' + esc(bk.coverImageUrl) + '" alt="" style="width:40px;height:56px;object-fit:cover;border-radius:4px;border:1px solid var(--border)" />' : '') +
+            '<div style="flex:1;min-width:0">' +
+              '<div style="font-weight:600">' + esc(bk.title) + (already ? ' <span class="badge">이미 등록됨</span>' : '') + '</div>' +
+              '<div class="nx-meta" style="font-size:12px;color:var(--muted)"></div>' +
+              '<div class="gb-status" style="font-size:12px;margin-top:2px"></div>' +
+            '</div>' +
+            '<button class="nx-check-btn"></button>';
+
+          applyNexusRowState(row, bk, already);
+          rowByBookId.set(bk.bookID, { row, bk, already });
+
+          const cb = row.querySelector('input');
+          const checkBtn = row.querySelector('.nx-check-btn');
+          cb.onchange = () => {
+            if (cb.checked && bk.primaryItem) selectedItemsById.set(bk.bookID, bk.primaryItem);
+            else selectedItemsById.delete(bk.bookID);
+            updateNexusAddBtn();
+          };
+          checkBtn.onclick = async () => {
+            checkBtn.disabled = true;
+            checkBtn.textContent = '64KB 스캔 중...';
+            try {
+              const res = await fetch('/api/inspect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ input: 'NX' + bk.bookID, forceRefresh: true }),
+              });
+              const detail = await res.json();
+              if (!res.ok) throw new Error(detail.error || '조회 실패');
+              bk.mp3CheckedAt = detail.checkedAt || new Date().toISOString();
+              bk.gatedOrEmpty = detail.gatedOrEmpty;
+              bk.gateReason = detail.gateReason || '';
+              bk.publishedDate = detail.book?.publishedDate || bk.publishedDate || '';
+              bk.totalZipBytes = detail.book?.totalZipBytes || 0;
+              bk.trackCount = detail.book?.trackCount || 0;
+              bk.primaryItem = detail.playlists?.[0] || null;
+              if (!already && !bk.gatedOrEmpty && bk.primaryItem) {
+                selectedItemsById.set(bk.bookID, bk.primaryItem);
+              }
+              applyNexusRowState(row, bk, already);
+              syncNexusCountInfo();
+              updateNexusAddBtn();
+            } catch (err) {
+              alert(err.message);
+              checkBtn.disabled = false;
+              checkBtn.textContent = '재시도';
+            }
+          };
+
+          listWrap.appendChild(row);
+        });
+        body.appendChild(listWrap);
+
+        document.getElementById('nxLangSelect').onchange = (e) => {
+          langFilter = e.target.value;
+          renderNexusModal();
+        };
+        document.getElementById('nxRefreshListBtn').onclick = async () => {
+          const btn = document.getElementById('nxRefreshListBtn');
+          btn.disabled = true;
+          btn.textContent = '전체 목록 수집 중...';
+          try {
+            const res = await fetch('/api/nexus/refresh', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ listPrice: curData.listPrice || '2' }),
+            });
+            const nextData = await res.json();
+            if (!res.ok) throw new Error(nextData.error || '새로고침 실패');
+            curData = nextData;
+            renderNexusModal();
+          } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+            btn.textContent = '목록 새로고침';
+          }
+        };
+        document.getElementById('nxBatchScanBtn').onclick = async () => {
+          const btn = document.getElementById('nxBatchScanBtn');
+          const targetIds = filteredBooks.filter((b) => !b.mp3CheckedAt).map((b) => b.bookID);
+          if (!targetIds.length) return;
+          btn.disabled = true;
+          const CHUNK_SIZE = 12;
+          let processed = 0;
+          try {
+            for (let i = 0; i < targetIds.length; i += CHUNK_SIZE) {
+              if (!document.getElementById('scanModal').classList.contains('open')) break;
+              const chunk = targetIds.slice(i, i + CHUNK_SIZE);
+              btn.textContent = 'ZIP 목차 스캔 중 (' + processed + '/' + targetIds.length + ')...';
+              const res = await fetch('/api/nexus/scan-all', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ listPrice: curData.listPrice || '2', bookIds: chunk }),
+              });
+              const nextData = await res.json();
+              if (!res.ok) throw new Error(nextData.error || '스캔 실패');
+              const byId = new Map((nextData.books || []).map((b) => [b.bookID, b]));
+              for (const id of chunk) {
+                const updated = byId.get(id);
+                const entry = rowByBookId.get(id);
+                if (updated && entry) {
+                  Object.assign(entry.bk, updated);
+                  applyNexusRowState(entry.row, entry.bk, entry.already);
+                }
+              }
+              curData = nextData;
+              processed += chunk.length;
+              syncNexusCountInfo();
+            }
+            renderNexusModal();
+          } catch (err) {
+            alert(err.message);
+            btn.disabled = false;
+            btn.textContent = '현재 필터 미확인 스캔';
+          }
+        };
+
+        const searchEl = document.getElementById('nxSearchInput');
+        searchEl.oninput = (e) => {
+          const pos = e.target.selectionStart;
+          searchText = e.target.value;
+          renderNexusModal();
+          const nextSearch = document.getElementById('nxSearchInput');
+          if (nextSearch) {
+            nextSearch.focus();
+            if (typeof pos === 'number') nextSearch.setSelectionRange(pos, pos);
+          }
+        };
+        document.getElementById('nxFilterSelect').onchange = (e) => {
+          filterMode = e.target.value;
+          renderNexusModal();
+        };
+        document.getElementById('nxSortSelect').onchange = (e) => {
+          sortMode = e.target.value;
+          renderNexusModal();
+        };
+
+        foot.innerHTML = '';
+        const selectableNxCount = filteredBooks.filter(
+          (bk) => !existingIds.has('nexus_' + bk.bookID) && bk.mp3CheckedAt && !bk.gatedOrEmpty && bk.primaryItem
+        ).length;
+        const nxLeftBtns = document.createElement('div');
+        nxLeftBtns.className = 'row';
+        nxLeftBtns.style.marginRight = 'auto';
+        const nxSelectAllBtn = document.createElement('button');
+        nxSelectAllBtn.id = 'nxSelectAllBtn';
+        nxSelectAllBtn.textContent = '추가 가능 일괄 선택 (' + selectableNxCount + '권)';
+        nxSelectAllBtn.disabled = selectableNxCount === 0;
+        nxSelectAllBtn.onclick = () => {
+          filteredBooks.forEach((bk) => {
+            const already = existingIds.has('nexus_' + bk.bookID);
+            const isUnlocked = Boolean(bk.mp3CheckedAt && !bk.gatedOrEmpty && bk.primaryItem);
+            if (!already && isUnlocked) {
+              selectedItemsById.set(bk.bookID, bk.primaryItem);
+              const entry = rowByBookId.get(bk.bookID);
+              if (entry) applyNexusRowState(entry.row, entry.bk, entry.already);
+            }
+          });
+          updateNexusAddBtn();
+        };
+        const nxClearSelBtn = document.createElement('button');
+        nxClearSelBtn.id = 'nxClearSelBtn';
+        nxClearSelBtn.textContent = '선택 해제';
+        nxClearSelBtn.onclick = () => {
+          selectedItemsById.clear();
+          rowByBookId.forEach((entry) => applyNexusRowState(entry.row, entry.bk, entry.already));
+          updateNexusAddBtn();
+        };
+        nxLeftBtns.appendChild(nxSelectAllBtn);
+        nxLeftBtns.appendChild(nxClearSelBtn);
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.textContent = '닫기';
+        cancelBtn.onclick = () => closeModal('scanModal');
+        const addBtn = document.createElement('button');
+        addBtn.id = 'nxAddSelectedBtn';
+        addBtn.className = 'primary';
+        addBtn.onclick = () => {
+          const selected = Array.from(selectedItemsById.values());
+          if (!selected.length) return closeModal('scanModal');
+          appendPlaylistItemsToState(curData.channel, selected);
+          closeModal('scanModal');
+        };
+        foot.appendChild(nxLeftBtns);
+        foot.appendChild(cancelBtn);
+        foot.appendChild(addBtn);
+        updateNexusAddBtn();
+      }
+
+      renderNexusModal();
+      openModal('scanModal');
+    }
+
     function showInspectModal(result) {
+      if (result.kind === 'gilbut_list') {
+        showGilbutListModal(result);
+        return;
+      }
+      if (result.kind === 'nexus_list') {
+        showNexusListModal(result);
+        return;
+      }
       const existingIds = new Set(state.channels.flatMap((c) => (c.playlists || []).map((p) => p.playlistId)));
       const matchedChIdx = state.channels.findIndex((c) => c.youtubeChannelId === result.channel.youtubeChannelId);
+      const countLabel = result.kind === 'gilbut_book' ? '길벗 도서 MP3' : (result.playlists.length + '개 항목');
       document.getElementById('scanModalTitle').textContent =
-        result.channel.publisherName + ' (' + result.playlists.length + '개 재생목록)';
+        result.channel.publisherName + ' (' + countLabel + ')';
 
       const body = document.getElementById('scanModalBody');
       body.innerHTML = '';
@@ -1120,19 +2606,29 @@ const ADMIN_HTML = `<!doctype html>
       headerInfo.className = 'row';
       headerInfo.innerHTML =
         '<span class="badge">' + (matchedChIdx >= 0 ? '기존 등록 채널에 병합' : '신규 채널 생성: ' + esc(result.channel.publisherName)) + '</span>' +
-        '<span class="badge">' + esc(result.channel.youtubeChannelId || '채널 ID 미상') + '</span>';
+        '<span class="badge">' + esc(result.channel.youtubeChannelId || '소스 ID 미상') + '</span>';
       body.appendChild(headerInfo);
 
+      if (result.gatedOrEmpty) {
+        const warn = document.createElement('div');
+        warn.className = 'panel';
+        warn.style.borderColor = 'var(--amber)';
+        warn.innerHTML = '<strong style="color:var(--amber)">추가 불가</strong>: ' + esc(result.gateReason || '공개 MP3 트랙을 찾지 못했습니다.');
+        body.appendChild(warn);
+      }
+
       const checkboxes = [];
-      result.playlists.forEach((pl, i) => {
+      (result.playlists || []).forEach((pl, i) => {
         const already = existingIds.has(pl.playlistId);
+        const shouldCheck = !already && pl.defaultChecked !== false;
         const row = document.createElement('label');
         row.className = 'scan-row';
+        const unitLabel = pl.sourceKind && pl.sourceKind !== 'youtube' ? '트랙' : '편';
         row.innerHTML =
-          '<input type="checkbox" ' + (already ? 'disabled' : 'checked') + ' data-idx="' + i + '" />' +
+          '<input type="checkbox" ' + (already ? 'disabled' : (shouldCheck ? 'checked' : '')) + ' data-idx="' + i + '" />' +
           '<div style="flex:1">' +
             '<div style="font-weight:600">' + esc(pl.title) + (already ? ' <span class="badge">이미 등록됨</span>' : '') + '</div>' +
-            '<div style="font-size:12px;color:var(--muted)">' + esc(pl.playlistId) + ' · ' + (pl.videoCount || '?') + '편 · 추천: ' + esc(pl.language) + ' / ' + esc(pl.subCategory) + ' / ' + esc(pl.showType) + '</div>' +
+            '<div style="font-size:12px;color:var(--muted)">' + esc(pl.playlistId) + ' · ' + (pl.videoCount || '?') + unitLabel + (pl.groupSummary ? ' (' + esc(pl.groupSummary) + ')' : '') + ' · 추천: ' + esc(pl.language) + ' / ' + esc(pl.subCategory) + ' / ' + esc(pl.showType) + '</div>' +
           '</div>';
         checkboxes.push({ cb: row.querySelector('input'), pl });
         body.appendChild(row);
@@ -1140,60 +2636,75 @@ const ADMIN_HTML = `<!doctype html>
 
       const foot = document.getElementById('scanModalFoot');
       foot.innerHTML = '';
+      if (!result.gatedOrEmpty && checkboxes.length > 0) {
+        const leftBox = document.createElement('div');
+        leftBox.className = 'row';
+        leftBox.style.marginRight = 'auto';
+        const selAllBtn = document.createElement('button');
+        selAllBtn.textContent = '전체 선택';
+        selAllBtn.onclick = () => {
+          checkboxes.forEach((x) => {
+            if (!x.cb.disabled) x.cb.checked = true;
+          });
+        };
+        const clrAllBtn = document.createElement('button');
+        clrAllBtn.textContent = '선택 해제';
+        clrAllBtn.onclick = () => {
+          checkboxes.forEach((x) => {
+            if (!x.cb.disabled) x.cb.checked = false;
+          });
+        };
+        leftBox.appendChild(selAllBtn);
+        leftBox.appendChild(clrAllBtn);
+        foot.appendChild(leftBox);
+      }
       const cancelBtn = document.createElement('button');
-      cancelBtn.textContent = '취소';
+      cancelBtn.textContent = '닫기';
       cancelBtn.onclick = () => closeModal('scanModal');
-      const addBtn = document.createElement('button');
-      addBtn.className = 'primary';
-      addBtn.textContent = '선택 항목 추가';
-      addBtn.onclick = () => {
-        const selected = checkboxes.filter((x) => x.cb.checked).map((x) => x.pl);
-        if (!selected.length) return closeModal('scanModal');
-        let targetIdx = matchedChIdx;
-        if (targetIdx < 0) {
-          state.channels.push({
-            publisherId: result.channel.suggestedPublisherId,
-            publisherName: result.channel.publisherName,
-            youtubeChannelId: result.channel.youtubeChannelId,
-            countryCode: 'kr',
-            playlists: [],
-          });
-          targetIdx = state.channels.length - 1;
-        }
-        const ch = state.channels[targetIdx];
-        const chPrefix = ch.publisherId.replace(/^pub_/, '');
-        const usedShowIds = new Set(state.channels.flatMap((c) => c.playlists.map((p) => p.showId)));
-        for (const item of selected) {
-          let showId = 'show_' + chPrefix + '_' + item.playlistId.slice(-8).toLowerCase().replace(/[^a-z0-9]/g, '_');
-          let n = 1;
-          while (usedShowIds.has(showId)) {
-            n += 1;
-            showId = 'show_' + chPrefix + '_' + item.playlistId.slice(-6).toLowerCase() + '_' + n;
-          }
-          usedShowIds.add(showId);
-          ch.playlists.push({
-            showId,
-            playlistId: item.playlistId,
-            title: item.title,
-            description: item.title + ' 시리즈',
-            language: item.language,
-            primaryCategory: item.primaryCategory,
-            subCategory: item.subCategory,
-            skills: item.skills,
-            level: item.level,
-            defaultWpm: item.language === 'ja' ? 115 : 120,
-            showType: item.showType,
-          });
-        }
-        state.activeIdx = targetIdx;
-        setDirty(true);
-        closeModal('scanModal');
-        render();
-      };
       foot.appendChild(cancelBtn);
-      foot.appendChild(addBtn);
+
+      if (!result.gatedOrEmpty && checkboxes.length > 0) {
+        const addBtn = document.createElement('button');
+        addBtn.className = 'primary';
+        addBtn.textContent = '선택 항목 추가';
+        addBtn.onclick = () => {
+          const selected = checkboxes.filter((x) => x.cb.checked).map((x) => x.pl);
+          if (!selected.length) return closeModal('scanModal');
+          appendPlaylistItemsToState(result.channel, selected);
+          closeModal('scanModal');
+        };
+        foot.appendChild(addBtn);
+      }
       openModal('scanModal');
     }
+
+    document.getElementById('gilbutQuickBtn').onclick = async () => {
+      const btn = document.getElementById('gilbutQuickBtn');
+      btn.disabled = true;
+      btn.textContent = '길벗 전체 캐시 불러오는 중...';
+      try {
+        await openGilbutCachedBrowser('012000000');
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '길벗 영어 도서 MP3 탐색 (code=012000000)';
+      }
+    };
+
+    document.getElementById('nexusQuickBtn').onclick = async () => {
+      const btn = document.getElementById('nexusQuickBtn');
+      btn.disabled = true;
+      btn.textContent = '넥서스북 무료 MP3 캐시 불러오는 중...';
+      try {
+        await openNexusCachedBrowser('2');
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '넥서스북 무료 MP3 ZIP 탐색';
+      }
+    };
 
     document.getElementById('inspectBtn').onclick = async () => {
       const btn = document.getElementById('inspectBtn');
@@ -1301,10 +2812,113 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (req.method === 'POST' && urlPath === '/api/youtube/inspect') {
+    if (req.method === 'POST' && (urlPath === '/api/youtube/inspect' || urlPath === '/api/inspect')) {
       const body = await readRequestJson(req);
-      const result = await inspectYoutubeInput(body.input);
+      const result = await inspectSourceInput(body.input, {
+        forceRefresh: Boolean(body.forceRefresh),
+        categoryCodeHint: body.categoryCode || '',
+      });
       sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/gilbut/cache') {
+      const fullUrl = new URL(req.url || '/', 'http://localhost');
+      const code = fullUrl.searchParams.get('code') || '012000000';
+      const result = await getOrRefreshGilbutCategory(code, { forceRefresh: false });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/gilbut/refresh') {
+      const body = await readRequestJson(req);
+      const result = await getOrRefreshGilbutCategory(body.code || '012000000', { forceRefresh: true });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/gilbut/scan-all') {
+      const body = await readRequestJson(req);
+      const result = await batchScanGilbutCategory(body.code || '012000000', {
+        force: Boolean(body.force),
+        onlyMp3Badge: body.onlyMp3Badge !== false,
+      });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/nexus/cache') {
+      const fullUrl = new URL(req.url || '/', 'http://localhost');
+      const listPrice = fullUrl.searchParams.get('listPrice') || '2';
+      const result = await getOrRefreshNexusCategory(listPrice, { forceRefresh: false });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/nexus/refresh') {
+      const body = await readRequestJson(req);
+      const result = await getOrRefreshNexusCategory(body.listPrice || '2', { forceRefresh: true });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/nexus/scan-all') {
+      const body = await readRequestJson(req);
+      const result = await batchScanNexusCategory(body.listPrice || '2', {
+        bookIds: body.bookIds,
+        force: Boolean(body.force),
+      });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/zip-track') {
+      const fullUrl = new URL(req.url || '/', 'http://localhost');
+      const rawZipUrl = (fullUrl.searchParams.get('url') || '').trim();
+      const offset = Number(fullUrl.searchParams.get('offset'));
+      const csize = Number(fullUrl.searchParams.get('csize'));
+      const method = Number(fullUrl.searchParams.get('method') || '8');
+      const parsedZip = new URL(rawZipUrl);
+      if (!isAllowedAdminZipHost(parsedZip)) {
+        sendJson(res, 403, { error: 'Unsupported host' });
+        return;
+      }
+      if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(csize) || csize <= 0 || csize > 30_000_000) {
+        sendJson(res, 400, { error: 'Invalid range parameters' });
+        return;
+      }
+      const upstream = await fetch(parsedZip.toString(), {
+        headers: {
+          Range: `bytes=${offset}-${offset + 4096 + csize - 1}`,
+          Referer: `${parsedZip.origin}/`,
+          'User-Agent': USER_AGENT,
+        },
+      });
+      if (upstream.status !== 206 && upstream.status !== 200) {
+        sendJson(res, 502, { error: `Upstream HTTP ${upstream.status}` });
+        return;
+      }
+      const sliceBuf = Buffer.from(await upstream.arrayBuffer());
+      if (sliceBuf.length < 30 || sliceBuf.readUInt32LE(0) !== 0x04034b50) {
+        sendJson(res, 502, { error: 'Invalid ZIP local file header' });
+        return;
+      }
+      const fnLen = sliceBuf.readUInt16LE(26);
+      const exLen = sliceBuf.readUInt16LE(28);
+      const dataStart = 30 + fnLen + exLen;
+      if (dataStart + csize > sliceBuf.length) {
+        sendJson(res, 502, { error: 'Incomplete track slice' });
+        return;
+      }
+      const payload = sliceBuf.subarray(dataStart, dataStart + csize);
+      const mp3Buf = method === 8 ? inflateRawSync(payload) : payload;
+      res.writeHead(200, {
+        'Content-Type': 'audio/mpeg',
+        'Content-Length': String(mp3Buf.length),
+        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'public, max-age=86400',
+      });
+      res.end(mp3Buf);
       return;
     }
 

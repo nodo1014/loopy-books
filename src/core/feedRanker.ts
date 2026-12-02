@@ -485,6 +485,19 @@ export function explainShowScore(
     score -= 8;
   }
 
+  // 8. 도서 출간일 / 자료 등록일 최신성 보너스 (최대 +3점)
+  if (show.publishedAt) {
+    const pubMs = Date.parse(show.publishedAt);
+    if (Number.isFinite(pubMs)) {
+      const ageDays = (Date.now() - pubMs) / (1000 * 60 * 60 * 24);
+      if (ageDays <= 365) {
+        score += 3;
+      } else if (ageDays <= 365 * 3) {
+        score += 1.5;
+      }
+    }
+  }
+
   return {
     score: Math.max(1, Math.round(score * 10) / 10),
     completionRate,
@@ -782,7 +795,12 @@ export function buildHomeFeedSections(
         completionRate: breakdown.completionRate,
       };
     })
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => {
+      if (Math.abs(b.score - a.score) >= 0.01) return b.score - a.score;
+      const tsA = a.show.publishedAt ? Date.parse(a.show.publishedAt) : 0;
+      const tsB = b.show.publishedAt ? Date.parse(b.show.publishedAt) : 0;
+      return (Number.isFinite(tsB) ? tsB : 0) - (Number.isFinite(tsA) ? tsA : 0);
+    })
     .slice(0, goalLimit);
 
   if (goalMatches.length > 0) {
@@ -1030,7 +1048,12 @@ export function buildHomeFeedSections(
             completionRate: breakdown.completionRate,
           };
         })
-        .sort((a, b) => b.score - a.score)
+        .sort((a, b) => {
+      if (Math.abs(b.score - a.score) >= 0.01) return b.score - a.score;
+      const tsA = a.show.publishedAt ? Date.parse(a.show.publishedAt) : 0;
+      const tsB = b.show.publishedAt ? Date.parse(b.show.publishedAt) : 0;
+      return (Number.isFinite(tsB) ? tsB : 0) - (Number.isFinite(tsA) ? tsA : 0);
+    })
         .slice(0, maxItems);
 
       if (stepUpItems.length > 0) {

@@ -1,8 +1,8 @@
 import { Platform, useWindowDimensions } from 'react-native';
 
-export const DESKTOP_WEB_BREAKPOINT = 768;
+export const DESKTOP_WEB_BREAKPOINT = 960;
 export const DESKTOP_SIDEBAR_WIDTH = 228;
-export const DESKTOP_MAX_CONTENT_WIDTH = 1120;
+export const DESKTOP_MAX_CONTENT_WIDTH = 1200;
 
 export interface DesktopLayoutInfo {
   isDesktopWeb: boolean;
@@ -12,7 +12,7 @@ export interface DesktopLayoutInfo {
 }
 
 /**
- * 웹 데스크톱/태블릿 뷰포트에서는 하단 독 대신 좌측 사이드바 레이아웃을 사용합니다.
+ * Computes responsive desktop-web shell metrics while keeping mobile & native untouched.
  */
 export function useDesktopLayout(): DesktopLayoutInfo {
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();

@@ -54,6 +54,19 @@ if (fs.existsSync(DIST_DIR)) {
 
   const headersPath = path.join(DIST_DIR, '_headers');
   const headersContent = [
+    '/_expo/static/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/assets/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/vendor/*.wasm',
+    '  Content-Type: application/wasm',
+    '  Cache-Control: public, max-age=604800',
+    '',
+    '/index.html',
+    '  Cache-Control: no-cache',
+    '',
     '/curatedCatalog.json',
     '  Access-Control-Allow-Origin: *',
     '  Cache-Control: public, max-age=300',
@@ -65,4 +78,23 @@ if (fs.existsSync(DIST_DIR)) {
   ].join('\n');
   fs.writeFileSync(headersPath, headersContent, 'utf8');
   console.log('[post-web-build] Wrote web-dist/_headers');
+
+  const indexHtmlPath = path.join(DIST_DIR, 'index.html');
+  const compatSnippet = `<script>
+(function(){
+  try {
+    new Function('var o={a:1};return (o?.a??0)===1;')();
+  } catch (e) {
+    location.replace('/lite.html');
+  }
+})();
+</script>`;
+  if (fs.existsSync(indexHtmlPath)) {
+    let html = fs.readFileSync(indexHtmlPath, 'utf-8');
+    if (!html.includes('/lite.html')) {
+      html = html.replace('<head>', `<head>\n    ${compatSnippet}`);
+      fs.writeFileSync(indexHtmlPath, html, 'utf-8');
+      console.log('[post-web-build] Injected legacy Safari -> /lite.html fallback redirect.');
+    }
+  }
 }

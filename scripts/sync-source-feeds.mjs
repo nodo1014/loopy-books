@@ -16,6 +16,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import {
+  fetchGilbutBookPublicAudio,
+  fetchNexusbookBookPublicZipAudio,
+  fetchRssAudioFeed,
+  parseZipCentralDirectoryOverHttp,
+} from './source-parsers.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -753,6 +759,15 @@ function validatePayload(payload) {
     if (!ep.embeddable) {
       throw new Error(`Episode ${ep.episodeId} must be embeddable`);
     }
+    if (ep.sourceType === 'youtube' && !ep.youtubeId) {
+      throw new Error(`Episode ${ep.episodeId} missing youtubeId`);
+    }
+    if (
+      ep.sourceType === 'podcast_rss_mp3' &&
+      (!ep.audioUri || !/^https?:\/\//i.test(ep.audioUri))
+    ) {
+      throw new Error(`Episode ${ep.episodeId} requires valid http(s) audioUri`);
+    }
     if (
       'captionQuality' in ep ||
       'isManualCaption' in ep ||
@@ -779,30 +794,66 @@ function loadFeedsFromRegistry() {
     const doc = JSON.parse(fs.readFileSync(CHANNEL_FEEDS_JSON_PATH, 'utf8'));
     const channels = Array.isArray(doc?.channels) ? doc.channels : [];
     return channels.flatMap((ch) =>
-      (Array.isArray(ch.playlists) ? ch.playlists : []).map((seed) => ({
-        showId: seed.showId,
-        publisherId: ch.publisherId,
-        publisherName: ch.publisherName,
-        youtubeChannelId: ch.youtubeChannelId,
-        youtubePlaylistId: seed.playlistId,
-        playlistUrl: `https://www.youtube.com/playlist?list=${seed.playlistId}`,
-        title: seed.title,
-        description: seed.description || '',
-        language: seed.language || 'en',
-        countryCode: ch.countryCode || 'kr',
-        primaryCategory: seed.primaryCategory || 'SPEAKING',
-        subCategory: seed.subCategory || 'DAILY_CONVERSATION',
-        secondarySubCategories: seed.secondarySubCategories,
-        skills: Array.isArray(seed.skills) && seed.skills.length ? seed.skills : ['SPEAKING', 'LISTENING'],
-        level: seed.level || 'LV2_BASIC',
-        defaultWpm: seed.defaultWpm ?? (seed.language === 'ja' ? 115 : 120),
-        showType: seed.showType ?? 'course',
-        includeTitlePatterns: seed.includeTitlePatterns,
-        excludeTitlePatterns: seed.excludeTitlePatterns,
-        snackShowId: seed.snackShowId,
-        snackShowTitle: seed.snackShowTitle,
-        snackShowDescription: seed.snackShowDescription,
-      }))
+      (Array.isArray(ch.playlists) ? ch.playlists : []).map((seed) => {
+        const sourceKind =
+          seed.sourceKind ||
+          (seed.gilbutBookCode
+            ? 'gilbut_book'
+            : seed.nexusBookId || seed.nexusZipUrl
+              ? 'nexus_zip'
+              : seed.zipUrl
+                ? 'zip_audio'
+                : seed.rssUrl
+                  ? 'rss_audio'
+                  : 'youtube');
+        const playlistUrl =
+          sourceKind === 'gilbut_book' && seed.gilbutBookCode
+            ? `https://www.gilbut.co.kr/book/view?bookcode=${encodeURIComponent(seed.gilbutBookCode)}#MP3`
+            : sourceKind === 'nexus_zip' && seed.nexusBookId
+              ? `https://www.nexusbook.com/innerFile/book/book_details.asp?bookID=${encodeURIComponent(seed.nexusBookId)}`
+              : sourceKind === 'nexus_zip' && seed.nexusZipUrl
+                ? seed.nexusZipUrl
+                : sourceKind === 'zip_audio' && (seed.zipUrl || seed.nexusZipUrl)
+                  ? (seed.zipUrl || seed.nexusZipUrl)
+                  : sourceKind === 'rss_audio' && seed.rssUrl
+                    ? seed.rssUrl
+                    : `https://www.youtube.com/playlist?list=${seed.playlistId}`;
+
+        return {
+          showId: seed.showId,
+          publisherId: ch.publisherId,
+          publisherName: ch.publisherName,
+          youtubeChannelId: ch.youtubeChannelId,
+          sourceKind,
+          playlistId: seed.playlistId,
+          youtubePlaylistId: seed.playlistId,
+          playlistUrl,
+          gilbutBookCode: seed.gilbutBookCode,
+          gilbutTypeName: seed.gilbutTypeName,
+          nexusBookId: seed.nexusBookId,
+          nexusZipUrl: seed.nexusZipUrl,
+          zipUrl: seed.zipUrl,
+          rssUrl: seed.rssUrl,
+          coverImageUrl: seed.coverImageUrl,
+          publishedAt: seed.publishedAt,
+          title: seed.title,
+          description: seed.description || '',
+          language: seed.language || 'en',
+          countryCode: ch.countryCode || 'kr',
+          primaryCategory: seed.primaryCategory || 'SPEAKING',
+          subCategory: seed.subCategory || 'DAILY_CONVERSATION',
+          secondarySubCategories: seed.secondarySubCategories,
+          skills: Array.isArray(seed.skills) && seed.skills.length ? seed.skills : ['SPEAKING', 'LISTENING'],
+          level: seed.level || 'LV2_BASIC',
+          defaultWpm: seed.defaultWpm ?? (seed.language === 'ja' ? 115 : 120),
+          showType: seed.showType ?? 'course',
+          includeTitlePatterns: seed.includeTitlePatterns,
+          excludeTitlePatterns: seed.excludeTitlePatterns,
+          snackShowId: seed.snackShowId,
+          snackShowTitle: seed.snackShowTitle,
+          snackShowDescription: seed.snackShowDescription,
+        };
+      })
     );
   }
   return null;
@@ -818,9 +869,16 @@ async function main() {
   const nowIso = new Date(nowMs).toISOString();
   const cachedByVideoId = loadExistingCatalogCache();
 
+  const youtubeFeeds = feeds.filter((f) => (f.sourceKind || 'youtube') === 'youtube');
+  const audioFeeds = feeds.filter((f) => (f.sourceKind || 'youtube') !== 'youtube');
+
   // 0. 채널별 /videos + /shorts + 채널 Atom RSS로 실제 유튜브 업로드(등록) 순서 & 쇼츠 목록 수집
   const uniqueChannelIds = Array.from(
-    new Set(feeds.map((f) => f.youtubeChannelId).filter(Boolean))
+    new Set(
+      youtubeFeeds
+        .map((f) => f.youtubeChannelId)
+        .filter((id) => Boolean(id) && /^UC[\w-]+$/.test(id))
+    )
   );
   const channelVideoMetaMap = new Map();
 
@@ -865,10 +923,10 @@ async function main() {
     );
   });
 
-  // 1. 고유 플레이리스트별로 HTML + Atom RSS 수집
+  // 1. 고유 유튜브 플레이리스트별로 HTML + Atom RSS 수집
   const playlistCache = new Map();
   const uniquePlaylistIds = Array.from(
-    new Set(feeds.map((f) => f.youtubePlaylistId))
+    new Set(youtubeFeeds.map((f) => f.youtubePlaylistId).filter(Boolean))
   );
 
   for (const playlistId of uniquePlaylistIds) {
@@ -890,7 +948,7 @@ async function main() {
   const matchedVideosByFeed = new Map();
   const neededVideoIds = new Set();
 
-  for (const feed of feeds) {
+  for (const feed of youtubeFeeds) {
     const { videos } = playlistCache.get(feed.youtubePlaylistId);
     const matched = videos.filter((v) => matchesFeedFilters(v.title, feed));
     matchedVideosByFeed.set(feed.showId, matched);
@@ -972,6 +1030,104 @@ async function main() {
     });
   });
 
+  // 3B. 길벗 공개 MP3 & Podcast RSS 피드 수집
+  const audioTracksByFeed = new Map();
+  if (audioFeeds.length > 0) {
+    console.log(`Fetching ${audioFeeds.length} external MP3/RSS audio feeds...`);
+    await runPool(audioFeeds, 4, async (feed) => {
+      try {
+        if (feed.sourceKind === 'gilbut_book' && feed.gilbutBookCode) {
+          const parsed = await fetchGilbutBookPublicAudio(
+            feed.gilbutBookCode,
+            feed.gilbutTypeName || ''
+          );
+          if (parsed.gatedOrEmpty) {
+            console.warn(
+              `  ! Skipping ${feed.showId} (${feed.gilbutBookCode}): ${parsed.gateReason}`
+            );
+            return;
+          }
+          const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+          console.log(
+            `  -> [Gilbut] ${feed.showId} (${feed.gilbutBookCode}): ${filtered.length} tracks`
+          );
+          audioTracksByFeed.set(feed.showId, {
+            coverImageUrl: feed.coverImageUrl || parsed.coverImageUrl || '',
+            publishedDate: feed.publishedAt || parsed.publishedDate || '',
+            bookPurchaseUrl: parsed.bookUrl,
+            bookMeta: parsed.bookMeta,
+            tracks: filtered,
+          });
+        } else if (feed.sourceKind === 'nexus_zip' && (feed.nexusBookId || feed.nexusZipUrl)) {
+          if (feed.nexusBookId) {
+            const parsed = await fetchNexusbookBookPublicZipAudio(feed.nexusBookId);
+            if (parsed.gatedOrEmpty) {
+              console.warn(
+                `  ! Skipping ${feed.showId} (NX${feed.nexusBookId}): ${parsed.gateReason}`
+              );
+              return;
+            }
+            const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+            console.log(
+              `  -> [Nexus ZIP] ${feed.showId} (NX${feed.nexusBookId}): ${filtered.length} range tracks`
+            );
+            audioTracksByFeed.set(feed.showId, {
+              coverImageUrl: feed.coverImageUrl || parsed.coverImageUrl || '',
+              publishedDate: feed.publishedAt || parsed.publishedDate || '',
+              bookPurchaseUrl: parsed.bookUrl,
+              bookMeta: parsed.bookMeta,
+              tracks: filtered,
+            });
+          } else if (feed.nexusZipUrl || feed.zipUrl) {
+            const targetZipUrl = feed.nexusZipUrl || feed.zipUrl;
+            let referer = '';
+            try {
+              referer = `${new URL(targetZipUrl).origin}/`;
+            } catch {}
+            const parsed = await parseZipCentralDirectoryOverHttp(targetZipUrl, { referer });
+            const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+            console.log(
+              `  -> [Nexus ZIP] ${feed.showId}: ${filtered.length} range tracks`
+            );
+            audioTracksByFeed.set(feed.showId, {
+              coverImageUrl: feed.coverImageUrl || '',
+              publishedDate: feed.publishedAt || '',
+              tracks: filtered,
+            });
+          }
+        } else if (feed.sourceKind === 'zip_audio' && (feed.zipUrl || feed.nexusZipUrl)) {
+          const targetZipUrl = feed.zipUrl || feed.nexusZipUrl;
+          let referer = '';
+          try {
+            referer = `${new URL(targetZipUrl).origin}/`;
+          } catch {}
+          const parsed = await parseZipCentralDirectoryOverHttp(targetZipUrl, { referer });
+          const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+          console.log(
+            `  -> [Public ZIP] ${feed.showId}: ${filtered.length} range tracks`
+          );
+          audioTracksByFeed.set(feed.showId, {
+            coverImageUrl: feed.coverImageUrl || '',
+            publishedDate: feed.publishedAt || '',
+            tracks: filtered,
+          });
+        } else if (feed.sourceKind === 'rss_audio' && feed.rssUrl) {
+          const parsed = await fetchRssAudioFeed(feed.rssUrl);
+          const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+          console.log(
+            `  -> [RSS] ${feed.showId}: ${filtered.length} MP3 tracks`
+          );
+          audioTracksByFeed.set(feed.showId, {
+            coverImageUrl: feed.coverImageUrl || parsed.coverImageUrl || '',
+            tracks: filtered,
+          });
+        }
+      } catch (err) {
+        console.warn(`  ! Failed external audio feed ${feed.showId}: ${err?.message || err}`);
+      }
+    });
+  }
+
   // 4. Publishers, Shows, Episodes 조립 (1분 미만 쇼츠 스낵 쇼 분리 포함)
   const publishersMap = new Map();
   const showsMap = new Map();
@@ -1006,6 +1162,68 @@ async function main() {
 
   for (const feed of feeds) {
     ensurePublisher(feed);
+
+    if ((feed.sourceKind || 'youtube') !== 'youtube') {
+      const audioData = audioTracksByFeed.get(feed.showId);
+      if (!audioData || audioData.tracks.length === 0) {
+        console.warn(`  ! Skipping ${feed.showId}: 0 playable audio tracks`);
+        continue;
+      }
+
+      const coverImageUrl = audioData.coverImageUrl || feed.coverImageUrl || '';
+      const publishedAt = feed.publishedAt || audioData.publishedDate || undefined;
+      const meta = audioData.bookMeta || {};
+      showsMap.set(feed.showId, {
+        showId: feed.showId,
+        publisherId: feed.publisherId,
+        title: feed.title,
+        description: feed.description,
+        coverImageUrl,
+        showType: feed.showType ?? 'course',
+        primaryCategory: feed.primaryCategory,
+        subCategory: feed.subCategory,
+        secondarySubCategories: feed.secondarySubCategories,
+        skills: feed.skills,
+        level: feed.level,
+        language: feed.language,
+        countryCode: feed.countryCode,
+        ...(audioData.bookPurchaseUrl ? { bookPurchaseUrl: audioData.bookPurchaseUrl } : {}),
+        ...(meta.author ? { author: meta.author } : {}),
+        ...(meta.price ? { price: meta.price } : {}),
+        ...(meta.isbn ? { isbn: meta.isbn } : {}),
+        ...(meta.publicationDate ? { publicationDate: meta.publicationDate } : {}),
+        ...(meta.pageCount ? { pageCount: meta.pageCount } : {}),
+        ...(meta.bookLevelLabel ? { bookLevelLabel: meta.bookLevelLabel } : {}),
+        ...(meta.bookIntro ? { bookIntro: meta.bookIntro } : {}),
+        ...(meta.tableOfContents ? { tableOfContents: meta.tableOfContents } : {}),
+        ...(publishedAt ? { publishedAt } : {}),
+        episodeCount: 0,
+        updatedAt: nowIso,
+      });
+
+      audioData.tracks.forEach((track, idx) => {
+        appendEpisode(feed.showId, {
+          title: track.title || `${feed.title} #${idx + 1}`,
+          durationSeconds: track.durationSeconds || 180,
+          sourceType: 'podcast_rss_mp3',
+          audioUri: track.audioUri,
+          ...(track.thumbUrl || coverImageUrl
+            ? { thumbUrl: track.thumbUrl || coverImageUrl }
+            : {}),
+          embeddable: true,
+          isShort: false,
+          subCategory: feed.subCategory,
+          skills: feed.skills,
+          level: feed.level,
+          wpm: feed.defaultWpm,
+          ...(track.publishedAt ? { publishedAt: track.publishedAt } : {}),
+          channelOldestRank: idx + 1,
+          lastCheckedAt: nowIso,
+        });
+      });
+      continue;
+    }
+
     const matched = matchedVideosByFeed.get(feed.showId) || [];
     const embeddableEntries = matched
       .map((v) => ({ id: v.id, meta: videoMetaMap.get(v.id), fallbackTitle: v.title }))

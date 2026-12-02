@@ -92,6 +92,7 @@ export function isPlayableStreamUrl(url?: string | null): boolean {
   }
 
   return (
+    (pathOnly.endsWith('.zip') && clean.includes('#zip=')) ||
     pathOnly.endsWith('.m3u8') ||
     pathOnly.endsWith('.mp4') ||
     pathOnly.endsWith('.mov') ||

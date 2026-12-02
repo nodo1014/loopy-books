@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>팟냥이 Lite</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; height: 100%; background: #F5F6F8; color: #111827; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; }
+    .app { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; height: 100%; }
+    .header { background: #FFFFFF; border-bottom: 1px solid #E5E7EB; padding: 12px 16px; }
+    .header-top { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; margin-bottom: 10px; }
+    .brand { font-size: 20px; font-weight: 700; color: #111827; }
+    .brand span { color: #FF5A36; font-size: 13px; margin-left: 6px; font-weight: 600; }
+    .search-row { display: -webkit-flex; display: flex; }
+    .search-input { -webkit-flex: 1; flex: 1; height: 36px; border: 1px solid #D1D5DB; border-radius: 10px; padding: 0 12px; font-size: 15px; background: #F9FAFB; color: #111827; }
+    .search-btn { margin-left: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #FF5A36; color: #FFFFFF; font-size: 14px; font-weight: 600; }
+    .pills { overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; padding: 8px 16px; background: #FFFFFF; border-bottom: 1px solid #E5E7EB; }
+    .pill { display: inline-block; padding: 6px 12px; margin-right: 6px; border-radius: 999px; border: 1px solid #E5E7EB; background: #FFFFFF; color: #4B5563; font-size: 13px; font-weight: 600; }
+    .pill.active { background: #FF5A36; border-color: #FF5A36; color: #FFFFFF; }
+    .pill.alt.active { background: #111827; border-color: #111827; color: #FFFFFF; }
+    .main { -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px 24px; }
+    .status-bar { font-size: 12px; color: #6B7280; margin-bottom: 10px; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; }
+    .grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: -6px; }
+    .card-wrap { width: 50%; padding: 6px; }
+    @media (min-width: 720px) { .card-wrap { width: 33.3333%; } }
+    @media (min-width: 980px) { .card-wrap { width: 25%; } }
+    .card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 10px; height: 100%; }
+    .card-top { display: -webkit-flex; display: flex; }
+    .art { width: 64px; height: 64px; border-radius: 10px; background: #E5E7EB; object-fit: cover; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .meta { margin-left: 10px; -webkit-flex: 1; flex: 1; min-width: 0; }
+    .title { font-size: 14px; font-weight: 700; color: #111827; line-height: 1.3; max-height: 2.6em; overflow: hidden; }
+    .author { font-size: 12px; color: #6B7280; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tags { margin-top: 6px; }
+    .tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 6px; background: #FEF3C7; color: #92400E; margin-right: 4px; margin-bottom: 3px; font-weight: 600; }
+    .tag.blue { background: #E0F2FE; color: #075985; }
+    .desc { font-size: 12px; color: #4B5563; margin-top: 8px; line-height: 1.4; max-height: 2.8em; overflow: hidden; }
+    .show-head { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .show-head-top { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+    .show-art { width: 80px; height: 80px; border-radius: 12px; background: #E5E7EB; object-fit: cover; }
+    .show-info { margin-left: 12px; -webkit-flex: 1; flex: 1; }
+    .btn { display: inline-block; padding: 7px 12px; border-radius: 8px; border: 1px solid #D1D5DB; background: #FFFFFF; color: #111827; font-size: 13px; font-weight: 600; margin-right: 6px; margin-top: 8px; }
+    .btn.primary { background: #FF5A36; border-color: #FF5A36; color: #FFFFFF; }
+    .ep-list { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 14px; overflow: hidden; }
+    .ep-row { padding: 12px 14px; border-bottom: 1px solid #F3F4F6; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; }
+    .ep-row:last-child { border-bottom: 0; }
+    .ep-info { -webkit-flex: 1; flex: 1; min-width: 0; padding-right: 10px; }
+    .ep-title { font-size: 14px; font-weight: 600; color: #111827; }
+    .ep-sub { font-size: 12px; color: #6B7280; margin-top: 3px; }
+    .play-pill { padding: 7px 12px; border-radius: 999px; background: #F3F4F6; color: #111827; border: 1px solid #D1D5DB; font-size: 12px; font-weight: 600; display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; }
+    .play-pill svg { width: 13px; height: 13px; margin-right: 4px; }
+    .player { background: #111827; color: #FFFFFF; padding: 12px 18px 14px; border-top: 1px solid #262E3D; }
+    .player-inner { max-width: 680px; margin: 0 auto; }
+    .player-meta { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; margin-bottom: 6px; }
+    .player-title { font-size: 14px; font-weight: 600; color: #F9FAFB; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-flex: 1; flex: 1; margin-right: 12px; }
+    .player-time { font-size: 12px; color: #9CA3AF; font-variant-numeric: tabular-nums; white-space: nowrap; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .seek-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; max-width: 520px; margin: 0 auto 10px; }
+    .seek-slider { -webkit-flex: 1; flex: 1; min-width: 100px; height: 28px; -webkit-appearance: none; appearance: none; background: transparent; margin: 0; }
+    .seek-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #374151; }
+    .seek-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; margin-top: -7px; border: 0; }
+    .vol-slider { width: 84px; height: 28px; -webkit-appearance: none; appearance: none; background: transparent; margin: 0 0 0 14px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+    .vol-slider::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: #374151; }
+    .vol-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #D1D5DB; margin-top: -5.5px; border: 0; }
+    .player-controls { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+    .ctrl-btn { height: 56px; min-width: 56px; padding: 0 12px; margin-left: 10px; border: 0; border-radius: 16px; background: #1F2937; color: #E5E7EB; font-size: 16px; font-weight: 700; display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+    .ctrl-btn svg { width: 24px; height: 24px; display: block; }
+    .ctrl-btn.first { margin-left: 0; }
+    .ctrl-btn.play-main { width: 64px; height: 64px; min-width: 64px; padding: 0; border-radius: 32px; background: #FFFFFF; color: #111827; }
+    .ctrl-btn.play-main svg { width: 28px; height: 28px; }
+    .ctrl-btn.skip-sec { min-width: 68px; font-size: 16px; }
+    .ctrl-btn.skip-sec svg { width: 20px; height: 20px; margin-right: 4px; }
+    .ctrl-btn.skip-sec.fwd svg { margin-right: 0; margin-left: 4px; }
+    .ctrl-btn.rate { min-width: 64px; font-size: 15px; color: #D1D5DB; }
+    @media (max-width: 520px) {
+      .ctrl-btn { height: 46px; min-width: 42px; padding: 0 8px; margin-left: 6px; font-size: 14px; }
+      .ctrl-btn.play-main { width: 52px; height: 52px; min-width: 52px; border-radius: 26px; }
+      .ctrl-btn.skip-sec { min-width: 52px; font-size: 14px; }
+      .ctrl-btn.rate { min-width: 48px; font-size: 13px; }
+    }
+    .empty { text-align: center; padding: 40px 16px; color: #6B7280; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="brand">팟냥이 <span>Lite (iOS 12 호환)</span></div>
+      <div>
+        <button class="btn" style="margin-top:0" onclick="refreshCatalog()">카탈로그 갱신</button>
+      </div>
+    </div>
+    <div class="search-row">
+      <input id="searchInput" class="search-input" type="search" placeholder="팟캐스트 검색 (제목 / 진행자)">
+      <button class="search-btn" onclick="runSearch()">검색</button>
+    </div>
+  </div>
+
+  <div class="pills" id="countryBar"></div>
+  <div class="pills" id="tabBar"></div>
+
+  <div class="main" id="mainView">
+    <div class="empty">카탈로그 불러오는 중...</div>
+  </div>
+
+  <div class="player" id="playerBar" style="display:none">
+    <div class="player-inner">
+      <div class="player-meta">
+        <div class="player-title" id="nowPlayingTitle">재생 중</div>
+        <div class="player-time" id="playerTime">0:00 / 0:00</div>
+      </div>
+      <div class="seek-row">
+        <input id="seekBar" class="seek-slider" type="range" min="0" max="100" value="0">
+        <input id="volBar" class="vol-slider" type="range" min="0" max="100" value="100" style="display:none" aria-label="볼륨">
+      </div>
+      <div class="player-controls">
+        <button class="ctrl-btn first" onclick="playPrevEpisode()" title="이전 화" aria-label="이전 화">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+        </button>
+        <button class="ctrl-btn skip-sec" onclick="seekBy(-15)" title="15초 뒤로" aria-label="15초 뒤로">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>15</span>
+        </button>
+        <button class="ctrl-btn play-main" id="playPauseBtn" onclick="togglePlayPause()" aria-label="재생 또는 일시정지">
+          <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>
+        </button>
+        <button class="ctrl-btn skip-sec fwd" onclick="seekBy(30)" title="30초 앞으로" aria-label="30초 앞으로">
+          <span>30</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+        </button>
+        <button class="ctrl-btn" onclick="playNextEpisode()" title="다음 화" aria-label="다음 화">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
+        <button class="ctrl-btn rate" id="rateBtn" onclick="cycleRate()">1.0x</button>
+      </div>
+    </div>
+    <audio id="audioEl" preload="metadata" style="display:none"></audio>
+  </div>
+</div>
+
+<script>
+(function() {
+  var CATALOG_URL = 'https://raw.githubusercontent.com/nodo1014/podcast-config/main/curation/podcast-catalog.json';
+  var COUNTRIES = [
+    { id: 'kr', label: '한국' },
+    { id: 'us', label: '미국' },
+    { id: 'jp', label: '일본' },
+    { id: 'gb', label: '영국' },
+    { id: 'ambient', label: 'ASMR' }
+  ];
+  var TABS = [
+    { id: 'honey', label: '꿀보이스' },
+    { id: 'archival', label: '소장용' },
+    { id: 'charts', label: '실시간 차트' },
+    { id: 'subs', label: '즐겨찾기' }
+  ];
+
+  var state = {
+    country: 'kr',
+    tab: 'honey',
+    catalog: [],
+    charts: [],
+    searchResults: null,
+    selectedChannel: null,
+    episodes: [],
+    rawEpisodes: [],
+    sortOrder: 'newest',
+    loading: false,
+    rate: 1.0,
+    currentEpKey: '',
+    currentEpIdx: -1,
+    isSeeking: false
+  };
+
+  function byId(id) { return document.getElementById(id); }
+
+  function escHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getStoredJson(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function setStoredJson(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {}
+  }
+
+  function httpGet(url, cb) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.timeout = 15000;
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        cb(null, xhr.responseText);
+      } else {
+        cb(new Error('HTTP ' + xhr.status));
+      }
+    };
+    xhr.ontimeout = function() { cb(new Error('Timeout')); };
+    xhr.onerror = function() { cb(new Error('Network error')); };
+    xhr.send();
+  }
+
+  function fetchItunesJson(url, cb) {
+    httpGet(url, function(err, text) {
+      if (!err && text) {
+        cb(null, text);
+        return;
+      }
+      httpGet('/api/proxy/json?url=' + encodeURIComponent(url), cb);
+    });
+  }
+
+  function matchRegion(ch, region) {
+    var lang = String(ch.language || '').toLowerCase();
+    var ctry = String(ch.country || '').toLowerCase();
+    if (region === 'ambient') return lang === 'ambient';
+    if (lang === 'ambient') return false;
+    if (region === 'kr') return lang === 'ko' || ctry === 'kr';
+    if (region === 'jp') return lang === 'ja' || ctry === 'jp';
+    if (region === 'gb') return ctry === 'gb';
+    if (region === 'us') return ctry === 'us' || (lang === 'en' && !ctry);
+    return true;
+  }
+
+  function getSubs() {
+    return getStoredJson('podnyangi_lite_subs', []);
+  }
+
+  function isSubscribed(feedUrl) {
+    var subs = getSubs();
+    for (var i = 0; i < subs.length; i++) {
+      if (subs[i].feedUrl === feedUrl) return true;
+    }
+    return false;
+  }
+
+  window.toggleSub = function() {
+    var ch = state.selectedChannel;
+    if (!ch || !ch.feedUrl) return;
+    var subs = getSubs();
+    var next = [];
+    var removed = false;
+    for (var i = 0; i < subs.length; i++) {
+      if (subs[i].feedUrl === ch.feedUrl) {
+        removed = true;
+      } else {
+        next.push(subs[i]);
+      }
+    }
+    if (!removed) next.unshift(ch);
+    setStoredJson('podnyangi_lite_subs', next);
+    renderMain();
+  };
+
+  function renderBars() {
+    var cHtml = '';
+    for (var i = 0; i < COUNTRIES.length; i++) {
+      var c = COUNTRIES[i];
+      var cls = 'pill alt' + (state.country === c.id ? ' active' : '');
+      cHtml += '<button class="' + cls + '" onclick="selectCountry(\'' + c.id + '\')">' + c.label + '</button>';
+    }
+    byId('countryBar').innerHTML = cHtml;
+
+    var tHtml = '';
+    for (var j = 0; j < TABS.length; j++) {
+      var t = TABS[j];
+      var tCls = 'pill' + (state.tab === t.id ? ' active' : '');
+      tHtml += '<button class="' + tCls + '" onclick="selectTab(\'' + t.id + '\')">' + t.label + '</button>';
+    }
+    byId('tabBar').innerHTML = tHtml;
+  }
+
+  window.selectCountry = function(id) {
+    state.country = id;
+    state.selectedChannel = null;
+    state.searchResults = null;
+    if (id === 'ambient' && state.tab === 'charts') {
+      state.tab = 'honey';
+    }
+    renderBars();
+    if (state.tab === 'charts') loadCharts();
+    else renderMain();
+  };
+
+  window.selectTab = function(id) {
+    state.tab = id;
+    state.selectedChannel = null;
+    state.searchResults = null;
+    renderBars();
+    if (id === 'charts') loadCharts();
+    else renderMain();
+  };
+
+  function getActiveList() {
+    if (state.searchResults !== null) return state.searchResults;
+    if (state.tab === 'subs') return getSubs();
+    if (state.tab === 'charts') return state.charts;
+
+    var out = [];
+    for (var i = 0; i < state.catalog.length; i++) {
+      var ch = state.catalog[i];
+      if (!matchRegion(ch, state.country)) continue;
+      if (state.country === 'ambient') {
+        out.push(ch);
+      } else if (state.tab === 'honey' && ch.isHoneyVoice) {
+        out.push(ch);
+      } else if (state.tab === 'archival' && ch.isArchival) {
+        out.push(ch);
+      }
+    }
+    return out;
+  }
+
+  function renderMain() {
+    var root = byId('mainView');
+    if (state.selectedChannel) {
+      var ch = state.selectedChannel;
+      var subbed = isSubscribed(ch.feedUrl);
+      var html = '<div class="show-head">' +
+        '<div class="show-head-top">' +
+          '<img class="show-art" src="' + escHtml(ch.artworkUrl) + '">' +
+          '<div class="show-info">' +
+            '<div style="font-size:17px;font-weight:700">' + escHtml(ch.title) + '</div>' +
+            '<div style="font-size:13px;color:#6B7280;margin-top:3px">' + escHtml(ch.author) + '</div>' +
+            '<div>' +
+              '<button class="btn" onclick="backToList()">목록으로</button>' +
+              '<button class="btn ' + (subbed ? '' : 'primary') + '" onclick="toggleSub()">' + (subbed ? '즐겨찾기 해제' : '즐겨찾기 추가') + '</button>' +
+              '<button class="btn" onclick="toggleEpSort()">' + (state.sortOrder === 'oldest' ? '정주행 ▾' : '최신순 ▾') + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        (ch.voiceDescription ? '<div style="margin-top:10px;font-size:13px;color:#4B5563">' + escHtml(ch.voiceDescription) + '</div>' : '') +
+      '</div>';
+
+      if (state.loading) {
+        html += '<div class="empty">에피소드 불러오는 중...</div>';
+      } else if (state.episodes.length === 0) {
+        html += '<div class="empty">재생 가능한 에피소드를 찾지 못했습니다.</div>';
+      } else {
+        html += '<div class="ep-list">';
+        for (var i = 0; i < state.episodes.length; i++) {
+          var ep = state.episodes[i];
+          html += '<div class="ep-row">' +
+            '<div class="ep-info">' +
+              '<div class="ep-title">' + escHtml(ep.title) + '</div>' +
+              '<div class="ep-sub">' + escHtml(ep.pubDate) + (ep.duration ? ' · ' + escHtml(ep.duration) : '') + '</div>' +
+            '</div>' +
+            '<button class="play-pill" onclick="playEpisode(' + i + ')"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg><span>재생</span></button>' +
+          '</div>';
+        }
+        html += '</div>';
+      }
+      root.innerHTML = html;
+      return;
+    }
+
+    if (state.loading) {
+      root.innerHTML = '<div class="empty">불러오는 중...</div>';
+      return;
+    }
+
+    var list = getActiveList();
+    if (list.length === 0) {
+      root.innerHTML = '<div class="empty">표시할 팟캐스트가 없습니다.</div>';
+      return;
+    }
+
+    window.__LITE_VISIBLE_CHANNELS__ = list;
+    var statusText = state.searchResults !== null
+      ? '검색 결과 ' + list.length + '개'
+      : '총 ' + list.length + '개 채널';
+
+    var out = '<div class="status-bar"><span>' + statusText + '</span>' +
+      (state.searchResults !== null ? '<a href="javascript:void(0)" onclick="clearSearch()" style="color:#FF5A36;font-weight:600;text-decoration:none">검색 닫기</a>' : '') +
+      '</div><div class="grid">';
+
+    for (var j = 0; j < list.length; j++) {
+      var item = list[j];
+      var badges = '';
+      if (item.voiceGender) badges += '<span class="tag">' + escHtml(item.voiceGender) + '</span>';
+      if (item.hostFormat) badges += '<span class="tag blue">' + escHtml(item.hostFormat) + '</span>';
+      if (item.isEnded) badges += '<span class="tag blue">종영</span>';
+
+      out += '<div class="card-wrap">' +
+        '<div class="card" onclick="openChannel(' + j + ')">' +
+          '<div class="card-top">' +
+            '<img class="art" src="' + escHtml(item.artworkUrl) + '">' +
+            '<div class="meta">' +
+              '<div class="title">' + escHtml(item.title) + '</div>' +
+              '<div class="author">' + escHtml(item.author) + '</div>' +
+              '<div class="tags">' + badges + '</div>' +
+            '</div>' +
+          '</div>' +
+          (item.voiceDescription ? '<div class="desc">' + escHtml(item.voiceDescription) + '</div>' : '') +
+        '</div>' +
+      '</div>';
+    }
+    out += '</div>';
+    root.innerHTML = out;
+  }
+
+  window.backToList = function() {
+    state.selectedChannel = null;
+    renderMain();
+  };
+
+  window.clearSearch = function() {
+    state.searchResults = null;
+    byId('searchInput').value = '';
+    renderMain();
+  };
+
+  function findCatalogChannel(feedUrl) {
+    if (!feedUrl) return null;
+    for (var i = 0; i < state.catalog.length; i++) {
+      if (state.catalog[i].feedUrl === feedUrl) return state.catalog[i];
+    }
+    return null;
+  }
+
+  function isOldestDefaultChannel(ch) {
+    if (!ch) return false;
+    return !!(ch.isArchival || ch.isTheater || ch.mood === '오디오 극장');
+  }
+
+  function getDefaultSortOrder(ch) {
+    if (state.tab === 'archival' && state.searchResults === null) {
+      return 'oldest';
+    }
+    if (isOldestDefaultChannel(ch)) {
+      return 'oldest';
+    }
+    var catalogCh = ch && ch.feedUrl ? findCatalogChannel(ch.feedUrl) : null;
+    if (isOldestDefaultChannel(catalogCh)) {
+      return 'oldest';
+    }
+    return 'newest';
+  }
+
+  function loadChannelSortOrder(ch) {
+    try {
+      var saved = localStorage.getItem('podnyangi_lite_sort_' + (ch && ch.feedUrl ? ch.feedUrl : ''));
+      if (saved === 'oldest' || saved === 'newest') return saved;
+    } catch (e) {}
+    return getDefaultSortOrder(ch);
+  }
+
+  function applyEpisodeSort() {
+    var list = (state.rawEpisodes || []).slice();
+    list.sort(function(a, b) {
+      if (state.sortOrder === 'oldest') {
+        if (a.pubTime !== b.pubTime) return a.pubTime - b.pubTime;
+        return b.rssIndex - a.rssIndex;
+      }
+      if (a.pubTime !== b.pubTime) return b.pubTime - a.pubTime;
+      return a.rssIndex - b.rssIndex;
+    });
+    state.episodes = list.slice(0, 100);
+  }
+
+  window.toggleEpSort = function() {
+    state.sortOrder = state.sortOrder === 'oldest' ? 'newest' : 'oldest';
+    if (state.selectedChannel && state.selectedChannel.feedUrl) {
+      try {
+        localStorage.setItem('podnyangi_lite_sort_' + state.selectedChannel.feedUrl, state.sortOrder);
+      } catch (e) {}
+    }
+    applyEpisodeSort();
+    renderMain();
+  };
+
+  window.openChannel = function(idx) {
+    var list = window.__LITE_VISIBLE_CHANNELS__ || [];
+    var ch = list[idx];
+    if (!ch || !ch.feedUrl) return;
+    state.selectedChannel = ch;
+    state.sortOrder = loadChannelSortOrder(ch);
+    state.rawEpisodes = [];
+    state.episodes = [];
+    state.loading = true;
+    renderMain();
+
+    httpGet('/api/proxy/rss?url=' + encodeURIComponent(ch.feedUrl), function(err, xmlText) {
+      state.loading = false;
+      if (err || !xmlText) {
+        renderMain();
+        return;
+      }
+      try {
+        var doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+        var items = doc.getElementsByTagName('item');
+        var eps = [];
+        for (var i = 0; i < items.length; i++) {
+          var item = items[i];
+          var enc = item.getElementsByTagName('enclosure')[0];
+          var audioUrl = enc ? enc.getAttribute('url') : '';
+          if (!audioUrl) continue;
+          var tNode = item.getElementsByTagName('title')[0];
+          var dNode = item.getElementsByTagName('pubDate')[0];
+          var durNode = item.getElementsByTagName('itunes:duration')[0];
+          var dateRaw = dNode ? String(dNode.textContent || '') : '';
+          var parsedMs = dateRaw ? Date.parse(dateRaw) : NaN;
+          eps.push({
+            title: tNode ? tNode.textContent : ('에피소드 ' + (i + 1)),
+            audioUrl: audioUrl,
+            pubDate: dateRaw.slice(0, 16),
+            pubTime: isFinite(parsedMs) ? parsedMs : 0,
+            rssIndex: i,
+            duration: durNode ? durNode.textContent : ''
+          });
+        }
+        state.rawEpisodes = eps;
+        applyEpisodeSort();
+      } catch (e) {
+        state.rawEpisodes = [];
+        state.episodes = [];
+      }
+      renderMain();
+    });
+  };
+
+  function formatTime(sec) {
+    var s = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var r = s % 60;
+    var mm = h > 0 && m < 10 ? ('0' + m) : String(m);
+    var rr = r < 10 ? ('0' + r) : String(r);
+    return h > 0 ? (h + ':' + mm + ':' + rr) : (mm + ':' + rr);
+  }
+
+  var ICON_PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="7 4 20 12 7 20 7 4"/></svg>';
+  var ICON_PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+
+  var supportsVolumeControl = (function() {
+    try {
+      var probe = document.createElement('audio');
+      probe.volume = 0.5;
+      return Math.abs(probe.volume - 0.5) < 0.05;
+    } catch (e) {
+      return false;
+    }
+  })();
+
+  (function bindVolumeBar() {
+    var volBar = byId('volBar');
+    if (!volBar || !supportsVolumeControl) return;
+    volBar.style.display = 'block';
+    var savedVol = Number(localStorage.getItem('podnyangi_lite_volume') || '1');
+    if (isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) {
+      byId('audioEl').volume = savedVol;
+      volBar.value = Math.round(savedVol * 100);
+    }
+    var onVolChange = function() {
+      var audio = byId('audioEl');
+      var next = Math.max(0, Math.min(1, Number(volBar.value || 0) / 100));
+      audio.volume = next;
+      try { localStorage.setItem('podnyangi_lite_volume', String(next)); } catch (e) {}
+    };
+    volBar.oninput = onVolChange;
+    volBar.onchange = onVolChange;
+  })();
+
+  function updatePlayButton() {
+    var audio = byId('audioEl');
+    var btn = byId('playPauseBtn');
+    if (btn) btn.innerHTML = audio.paused ? ICON_PLAY_SVG : ICON_PAUSE_SVG;
+  }
+
+  function syncPlayerProgress() {
+    var audio = byId('audioEl');
+    var cur = audio.currentTime || 0;
+    var dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    byId('playerTime').textContent = formatTime(cur) + ' / ' + formatTime(dur);
+    if (!state.isSeeking) {
+      var bar = byId('seekBar');
+      bar.max = dur > 0 ? Math.floor(dur) : 100;
+      bar.value = dur > 0 ? Math.floor(cur) : 0;
+    }
+  }
+
+  window.playEpisode = function(idx) {
+    var ep = state.episodes[idx];
+    if (!ep || !ep.audioUrl) return;
+    var src = ep.audioUrl;
+    if (window.location.protocol === 'https:' && src.indexOf('http://') === 0) {
+      src = '/api/proxy/audio?url=' + encodeURIComponent(src);
+    }
+
+    var audio = byId('audioEl');
+    state.currentEpIdx = idx;
+    byId('playerBar').style.display = 'block';
+    byId('nowPlayingTitle').textContent = (state.selectedChannel ? state.selectedChannel.title + ' - ' : '') + ep.title;
+    state.currentEpKey = 'podnyangi_pos_' + ep.audioUrl;
+
+    audio.src = src;
+    audio.playbackRate = state.rate;
+    var savedPos = Number(localStorage.getItem(state.currentEpKey) || '0');
+    audio.onloadedmetadata = function() {
+      if (savedPos > 5 && savedPos < (audio.duration || 999999) - 5) {
+        try { audio.currentTime = savedPos; } catch (e) {}
+      }
+      syncPlayerProgress();
+    };
+    audio.ondurationchange = syncPlayerProgress;
+    audio.onplay = updatePlayButton;
+    audio.onpause = updatePlayButton;
+    audio.onended = function() {
+      updatePlayButton();
+      if (state.sortOrder === 'oldest') {
+        if (state.currentEpIdx + 1 < state.episodes.length) {
+          window.playEpisode(state.currentEpIdx + 1);
+        }
+      } else if (state.currentEpIdx > 0) {
+        window.playEpisode(state.currentEpIdx - 1);
+      }
+    };
+    audio.ontimeupdate = function() {
+      syncPlayerProgress();
+      if (state.currentEpKey && audio.currentTime > 0) {
+        try { localStorage.setItem(state.currentEpKey, String(Math.floor(audio.currentTime))); } catch (e) {}
+      }
+    };
+    audio.play();
+    updatePlayButton();
+  };
+
+  window.togglePlayPause = function() {
+    var audio = byId('audioEl');
+    if (!audio.src) return;
+    if (audio.paused) audio.play();
+    else audio.pause();
+    updatePlayButton();
+  };
+
+  window.playPrevEpisode = function() {
+    if (state.currentEpIdx < 0 || state.episodes.length === 0) return;
+    if (state.sortOrder === 'oldest') {
+      if (state.currentEpIdx > 0) {
+        window.playEpisode(state.currentEpIdx - 1);
+      }
+    } else if (state.currentEpIdx + 1 < state.episodes.length) {
+      window.playEpisode(state.currentEpIdx + 1);
+    }
+  };
+
+  window.playNextEpisode = function() {
+    if (state.currentEpIdx < 0 || state.episodes.length === 0) return;
+    if (state.sortOrder === 'oldest') {
+      if (state.currentEpIdx + 1 < state.episodes.length) {
+        window.playEpisode(state.currentEpIdx + 1);
+      }
+    } else if (state.currentEpIdx > 0) {
+      window.playEpisode(state.currentEpIdx - 1);
+    }
+  };
+
+  (function bindSeekBar() {
+    var bar = byId('seekBar');
+    if (!bar) return;
+    var startSeek = function() { state.isSeeking = true; };
+    var commitSeek = function() {
+      var audio = byId('audioEl');
+      try { audio.currentTime = Number(bar.value || 0); } catch (e) {}
+      state.isSeeking = false;
+      syncPlayerProgress();
+    };
+    bar.onmousedown = startSeek;
+    bar.ontouchstart = startSeek;
+    bar.oninput = function() {
+      var audio = byId('audioEl');
+      var dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+      byId('playerTime').textContent = formatTime(Number(bar.value || 0)) + ' / ' + formatTime(dur);
+    };
+    bar.onchange = commitSeek;
+    bar.onmouseup = commitSeek;
+    bar.ontouchend = commitSeek;
+  })();
+
+  window.seekBy = function(sec) {
+    var audio = byId('audioEl');
+    try {
+      audio.currentTime = Math.max(0, (audio.currentTime || 0) + sec);
+      syncPlayerProgress();
+    } catch (e) {}
+  };
+
+  window.cycleRate = function() {
+    var rates = [1.0, 1.25, 1.5, 0.8];
+    var next = rates[0];
+    for (var i = 0; i < rates.length; i++) {
+      if (rates[i] === state.rate) {
+        next = rates[(i + 1) % rates.length];
+        break;
+      }
+    }
+    state.rate = next;
+    byId('audioEl').playbackRate = next;
+    byId('rateBtn').textContent = next + 'x';
+  };
+
+  function loadCharts() {
+    state.loading = true;
+    renderMain();
+    var c = state.country === 'ambient' ? 'kr' : state.country;
+    var chartUrl = 'https://rss.marketingtools.apple.com/api/v2/' + c + '/podcasts/top/20/podcasts.json';
+    httpGet('/api/proxy/json?url=' + encodeURIComponent(chartUrl), function(err, text) {
+      if (err || !text) {
+        state.loading = false;
+        renderMain();
+        return;
+      }
+      try {
+        var parsed = JSON.parse(text);
+        var results = (parsed && parsed.feed && parsed.feed.results) ? parsed.feed.results : [];
+        var ids = [];
+        for (var i = 0; i < results.length; i++) {
+          if (results[i].id) ids.push(results[i].id);
+        }
+        if (ids.length === 0) {
+          state.charts = [];
+          state.loading = false;
+          renderMain();
+          return;
+        }
+        var lookupUrl = 'https://itunes.apple.com/lookup?id=' + ids.join(',') + '&country=' + c;
+        fetchItunesJson(lookupUrl, function(lErr, lText) {
+          state.loading = false;
+          if (!lErr && lText) {
+            try {
+              var lData = JSON.parse(lText);
+              var list = [];
+              var items = lData.results || [];
+              for (var j = 0; j < items.length; j++) {
+                var r = items[j];
+                if (!r.feedUrl) continue;
+                list.push({
+                  id: String(r.collectionId || r.trackId),
+                  title: r.collectionName || r.trackName || '',
+                  author: r.artistName || '',
+                  feedUrl: r.feedUrl,
+                  artworkUrl: r.artworkUrl600 || r.artworkUrl100 || ''
+                });
+              }
+              state.charts = list;
+            } catch (e) {}
+          }
+          renderMain();
+        });
+      } catch (e) {
+        state.loading = false;
+        renderMain();
+      }
+    });
+  }
+
+  window.runSearch = function() {
+    var q = String(byId('searchInput').value || '').replace(/^\s+|\s+$/g, '');
+    if (!q) {
+      window.clearSearch();
+      return;
+    }
+    var lower = q.toLowerCase();
+    var localMatches = [];
+    for (var i = 0; i < state.catalog.length; i++) {
+      var ch = state.catalog[i];
+      if (
+        String(ch.title || '').toLowerCase().indexOf(lower) >= 0 ||
+        String(ch.author || '').toLowerCase().indexOf(lower) >= 0
+      ) {
+        localMatches.push(ch);
+      }
+    }
+    state.selectedChannel = null;
+    state.searchResults = localMatches;
+    renderMain();
+
+    var c = state.country === 'ambient' ? 'kr' : state.country;
+    var sUrl = 'https://itunes.apple.com/search?media=podcast&entity=podcast&country=' + c + '&limit=20&term=' + encodeURIComponent(q);
+    fetchItunesJson(sUrl, function(err, text) {
+      if (err || !text) return;
+      try {
+        var data = JSON.parse(text);
+        var items = data.results || [];
+        var seen = {};
+        var merged = localMatches.slice();
+        for (var j = 0; j < merged.length; j++) seen[merged[j].feedUrl] = true;
+        for (var k = 0; k < items.length; k++) {
+          var r = items[k];
+          if (!r.feedUrl || seen[r.feedUrl]) continue;
+          seen[r.feedUrl] = true;
+          merged.push({
+            id: String(r.collectionId || r.trackId),
+            title: r.collectionName || r.trackName || '',
+            author: r.artistName || '',
+            feedUrl: r.feedUrl,
+            artworkUrl: r.artworkUrl600 || r.artworkUrl100 || ''
+          });
+        }
+        state.searchResults = merged;
+        renderMain();
+      } catch (e) {}
+    });
+  };
+
+  window.refreshCatalog = function() {
+    httpGet(CATALOG_URL, function(err, text) {
+      if (err || !text) {
+        if (state.catalog.length === 0) {
+          byId('mainView').innerHTML = '<div class="empty">카탈로그를 불러오지 못했습니다.</div>';
+        }
+        return;
+      }
+      try {
+        var parsed = JSON.parse(text);
+        if (parsed && parsed.channels && parsed.channels.length) {
+          state.catalog = parsed.channels;
+          setStoredJson('podnyangi_lite_catalog', parsed.channels);
+          renderMain();
+        }
+      } catch (e) {}
+    });
+  };
+
+  byId('searchInput').onkeypress = function(e) {
+    if ((e || window.event).keyCode === 13) window.runSearch();
+  };
+
+  renderBars();
+  var cached = getStoredJson('podnyangi_lite_catalog', []);
+  if (cached.length > 0) {
+    state.catalog = cached;
+    renderMain();
+  }
+  window.refreshCatalog();
+})();
+</script>
+</body>
+</html>

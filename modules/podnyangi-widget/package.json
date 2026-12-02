@@ -1,0 +1,7 @@
+{
+  "name": "podnyangi-widget",
+  "version": "1.0.0",
+  "description": "Native widget bridge for Podnyangi iOS WidgetKit and Android AppWidget",
+  "main": "src/index.ts",
+  "private": true
+}

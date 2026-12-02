@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["PodnyangiWidgetModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.podnyangiwidget.PodnyangiWidgetModule"]
+  }
+}

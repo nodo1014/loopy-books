@@ -75,9 +75,18 @@ export interface BookShow {
   countryCode?: StudyCountryCode;
   youtubePlaylistId?: string;
   bookPurchaseUrl?: string;
+  author?: string;
+  price?: string;
+  isbn?: string;
+  publicationDate?: string;
+  pageCount?: string;
+  bookLevelLabel?: string;
+  bookIntro?: string;
+  tableOfContents?: string;
   defaultPdf?: PdfAttachment;
   isSponsored?: boolean;
   episodeCount: number;
+  publishedAt?: string;
   updatedAt: string;
 }
 

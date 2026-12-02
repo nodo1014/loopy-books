@@ -315,7 +315,35 @@ export async function syncRemoteCatalog(
 }
 
 /**
- * 사용자 커스텀 PDF 오버라이드까지 반영된 유효 카탈로그를 반환합니다.
+ * 앱 내 노출용 카탈로그에서 유튜브 영상 피드(`sourceType === 'youtube'`)를 제외하고
+ * 오디오 기반 피드(`podcast_rss_mp3`, `local_mp3`)와 유효한 쇼/출판사만 남깁니다.
+ * (원본 스크래핑/동기화 스크립트는 그대로 유지됩니다.)
+ */
+export function filterAudioOnlyCatalog(
+  catalog: CuratedCatalogFeed
+): CuratedCatalogFeed {
+  const audioEpisodes = catalog.episodes.filter(
+    (ep) =>
+      ep.sourceType !== 'youtube' &&
+      (ep.sourceType === 'local_mp3' || Boolean(ep.audioUri && ep.audioUri.trim().length > 0))
+  );
+  const activeShowIds = new Set(audioEpisodes.map((ep) => ep.showId));
+  const audioShows = catalog.shows.filter((show) => activeShowIds.has(show.showId));
+  const activePublisherIds = new Set(audioShows.map((show) => show.publisherId));
+  const audioPublishers = catalog.publishers.filter((pub) =>
+    activePublisherIds.has(pub.publisherId)
+  );
+
+  return {
+    ...catalog,
+    publishers: audioPublishers,
+    shows: audioShows,
+    episodes: audioEpisodes,
+  };
+}
+
+/**
+ * 사용자 커스텀 PDF 오버라이드까지 반영된 유효 오디오 카탈로그를 반환합니다.
  */
 export async function getCatalogFeed(options?: {
   remoteUrl?: string;
@@ -325,7 +353,7 @@ export async function getCatalogFeed(options?: {
     ? (await syncRemoteCatalog(options.remoteUrl)).catalog
     : await loadCachedOrSeedCatalog();
   const overrides = await getCustomPdfOverrides();
-  return applyCustomPdfOverrides(baseCatalog, overrides);
+  return filterAudioOnlyCatalog(applyCustomPdfOverrides(baseCatalog, overrides));
 }
 
 // ---------------------------------------------------------------------------
