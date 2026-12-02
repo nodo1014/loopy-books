@@ -1,0 +1,8 @@
+{
+  "name": "apple-media-converter",
+  "version": "1.0.0",
+  "description": "Apple VideoToolbox and AVFoundation hardware-accelerated remuxing and 128k audio extraction",
+  "main": "index.ts",
+  "types": "index.d.ts",
+  "license": "MIT"
+}

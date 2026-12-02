@@ -1,0 +1,84 @@
+name: Sync YouTube Catalog & Deploy
+
+on:
+  schedule:
+    # 매일 새벽 04:00 KST (19:00 UTC)
+    - cron: '0 19 * * *'
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/data/channelFeeds.json'
+      - 'scripts/sync-source-feeds.mjs'
+      - 'scripts/post-web-build.mjs'
+      - '.github/workflows/sync-catalog.yml'
+  workflow_dispatch:
+    inputs:
+      force_refresh:
+        description: 'Force full YouTube oEmbed refresh (--refresh)'
+        required: false
+        default: 'false'
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync YouTube playlists into curatedCatalog.json
+        run: |
+          if [ "${{ inputs.force_refresh }}" = "true" ]; then
+            node scripts/sync-source-feeds.mjs --refresh
+          else
+            node scripts/sync-source-feeds.mjs
+          fi
+
+      - name: Validate types and catalog schema tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Commit updated curatedCatalog.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet src/data/curatedCatalog.json; then
+            git add src/data/curatedCatalog.json
+            git commit -m "chore(catalog): auto-sync YouTube feeds [skip ci]"
+            git push
+          else
+            echo "No catalog changes to commit."
+          fi
+
+      - name: Build web bundle & public JSON endpoints
+        run: npm run web:build
+
+      - name: Deploy web-dist to Cloudflare Pages (if secrets configured)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            npx --yes wrangler pages deploy web-dist --project-name loopy-books
+          else
+            echo "CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set; skipping Cloudflare Pages deploy."
+          fi

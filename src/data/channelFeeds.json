@@ -1,0 +1,1077 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-02T14:52:16.421Z",
+  "channels": [
+    {
+      "publisherId": "pub_gilbut_jp",
+      "publisherName": "길벗 무작정 따라하기 (일무따)",
+      "youtubeChannelId": "UCOEj2kOZN11qnJaAfZrYg9g",
+      "countryCode": "kr",
+      "playlists": [
+        {
+          "showId": "show_gilbut_japanese_complete",
+          "playlistId": "PLYjLhejUSwnh7Yj-1Py84pZvriTCdLTNX",
+          "title": "일본어 무작정 따라하기 완전판",
+          "description": "기초 반말·존댓말부터 실전 패턴까지 저자 음성 강의와 원어민 예문을 반복하며 귀와 입을 트이는 일본어 대표 코스.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION",
+            "PATTERN_DRILL"
+          ],
+          "skills": [
+            "SPEAKING",
+            "LISTENING",
+            "PATTERN"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 110,
+          "showType": "course",
+          "excludeTitlePatterns": [
+            "\\b(promo|trailer|teaser)\\b",
+            "홍보|티저"
+          ]
+        },
+        {
+          "showId": "show_ilmutta_pattern_233_training",
+          "playlistId": "PLYjLhejUSwnj97Zi_4FEG8QkN9HsaWS0s",
+          "title": "영어회화 핵심패턴 233 동영상 훈련",
+          "description": "길벗 대표 베스트셀러 영어회화 핵심패턴 233 실전 동영상 반복 훈련 시리즈.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION"
+          ],
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_short_patterns_100",
+          "playlistId": "PLYjLhejUSwni4tTD8l079cLo41i7Dfp9-",
+          "title": "짧은 영어패턴 100개의 힘",
+          "description": "짧지만 원어민이 매일 쓰는 필수 영어 패턴 100개를 집중 반복하는 훈련 코스.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION"
+          ],
+          "skills": [
+            "PATTERN",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_moana2",
+          "playlistId": "PLYjLhejUSwnijSuPhi5T6isTGfDhRCJ0_",
+          "title": "[디즈니·픽사] 모아나 2 스크린 영어",
+          "description": "모아나 2 속 생생한 대사와 표현으로 익히는 스크린 영어 회화.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION"
+          ],
+          "skills": [
+            "LISTENING",
+            "SPEAKING",
+            "VOCAB"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_speak_simple",
+          "playlistId": "PLYjLhejUSwnir4znXDzUYdLqFBphy11yj",
+          "title": "Speak Simple: 네이티브는 쉬운 영어로 말한다",
+          "description": "어려운 단어 대신 원어민이 자주 쓰는 쉬운 일상 회화 표현을 익히는 시리즈.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "secondarySubCategories": [
+            "PATTERN_DRILL",
+            "VOCAB_IDIOMS"
+          ],
+          "skills": [
+            "SPEAKING",
+            "LISTENING",
+            "VOCAB"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_zootopia",
+          "playlistId": "PLYjLhejUSwng8XlbhX1uplcCTxsQuplWx",
+          "title": "[디즈니·픽사] 주토피아 스크린 영어",
+          "description": "주토피아 명장면 대사로 리스닝과 회화를 함께 훈련하는 스크린 영어.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION"
+          ],
+          "skills": [
+            "LISTENING",
+            "SPEAKING",
+            "VOCAB"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_inside_out_2",
+          "playlistId": "PLYjLhejUSwngizvdKOGUeB4MJl-MPZBYg",
+          "title": "[디즈니·픽사] 인사이드 아웃 2 스크린 영어",
+          "description": "인사이드 아웃 2 주요 장면 대사 기반 스크린 영어 코스.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_schopenhauer",
+          "playlistId": "PLYjLhejUSwnjG9Yq6GkuMZfg6FT823Yzd",
+          "title": "쇼펜하우어의 영어 문장: Life is suffering",
+          "description": "철학 명문장과 에세이 낭독으로 문장력과 청해력을 함께 기르는 시리즈.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "TALKS_PODCAST",
+          "secondarySubCategories": [
+            "VOCAB_IDIOMS"
+          ],
+          "skills": [
+            "LISTENING",
+            "VOCAB"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_real_travel_en",
+          "playlistId": "PLYjLhejUSwnjyHW2hRUfAIWH30cFqe0QX",
+          "title": "실제상황 여행 영어 무작정 따라하기",
+          "description": "해외여행 실제 상황에서 바로 꺼내 쓰는 실전 여행 영어.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION"
+          ],
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_tangled",
+          "playlistId": "PLYjLhejUSwnhCXXDHhVIAvPo6niOKocW1",
+          "title": "[스크린 영어회화] 라푼젤",
+          "description": "디즈니 라푼젤 대사로 자연스러운 억양과 회화를 익히는 시리즈.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_elemental",
+          "playlistId": "PLYjLhejUSwnirW8atWhlkWC-CMpaMdcVR",
+          "title": "[디즈니·픽사] 엘리멘탈 스크린 영어",
+          "description": "엘리멘탈 명대사와 핵심 표현으로 배우는 스크린 영어.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_frozen2",
+          "playlistId": "PLYjLhejUSwnjC-XROUilZpJK91CkZD3FN",
+          "title": "[스크린 영어회화] 겨울왕국 2",
+          "description": "겨울왕국 2 속 핵심 문장과 쉐도잉 훈련 코스.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_travel_en_2024",
+          "playlistId": "PLYjLhejUSwng4Q8HDFXXD42FSOedD8QEW",
+          "title": "여행 영어 무작정 따라하기 2023-2024",
+          "description": "최신 해외여행 상황별 필수 영어 회화 완전 정복.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_pattern_233_biz",
+          "playlistId": "PLYjLhejUSwnhBEKSIUmw116-v_gw5X2VT",
+          "title": "영어회화 핵심패턴 233 비즈니스편 동영상 훈련",
+          "description": "회의·업무·협업에 바로 쓰는 비즈니스 영어 핵심 패턴 233 반복 훈련.",
+          "language": "en",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "BIZ_CONVERSATION",
+          "secondarySubCategories": [
+            "PATTERN_DRILL"
+          ],
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_pattern_233_int",
+          "playlistId": "PLYjLhejUSwngAwqe-pb5xJpnwFt3ql_wK",
+          "title": "영어회화 핵심패턴 233 중고급편 동영상 훈련",
+          "description": "유창한 회화를 위한 중고급 핵심 패턴 233 집중 훈련.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION"
+          ],
+          "skills": [
+            "PATTERN",
+            "SPEAKING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_biz_email_233",
+          "playlistId": "PLYjLhejUSwnjbXW06LxJWVb_XZ3W71VW0",
+          "title": "비즈니스 영어회화 & 이메일 핵심패턴 233",
+          "description": "실무 이메일 작성과 비즈니스 회화 패턴을 함께 익히는 코스.",
+          "language": "en",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "EMAIL_PRESENTATION",
+          "secondarySubCategories": [
+            "BIZ_CONVERSATION"
+          ],
+          "skills": [
+            "PATTERN",
+            "GRAMMAR",
+            "SPEAKING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_laura_reading",
+          "playlistId": "PLYjLhejUSwngO47_5mN42ShC_Q40EZ4Xk",
+          "title": "로라쌤의 엄마표 아빠표 영어 (리딩편)",
+          "description": "기초 리딩과 어휘 감각을 쉽고 재미있게 익히는 입문 시리즈.",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_laura_grammar",
+          "playlistId": "PLYjLhejUSwniWVkFU9NW11k6eSTcszYtn",
+          "title": "로라쌤의 엄마표 아빠표 영어 (문법편)",
+          "description": "기초 영문법의 뼈대를 쉽게 정리하는 입문 문법 시리즈.",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "GRAMMAR_SYNTAX",
+          "skills": [
+            "GRAMMAR"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_laura_speaking",
+          "playlistId": "PLYjLhejUSwnivDYmHWJhIRlHdiR9JQoYA",
+          "title": "로라쌤의 엄마표 아빠표 영어 (회화편)",
+          "description": "생활 속에서 바로 따라 말하는 기초 영어 회화 시리즈.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_laura_pronunciation",
+          "playlistId": "PLYjLhejUSwnjtcCTM-Lh4G45h0OIGzCir",
+          "title": "로라쌤의 엄마표 아빠표 영어 (발음편)",
+          "description": "기초 발음과 파닉스 원리를 쉽게 따라하는 입문 시리즈.",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_soul_expressions",
+          "playlistId": "PLYjLhejUSwniBY76abzCW07LGVbqKiEJ1",
+          "title": "디즈니 소울 - 핵심표현 모음",
+          "description": "영화 소울 속 원어민 핵심 표현을 집중 정리하는 스크린 영어.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "VOCAB",
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_soul_full",
+          "playlistId": "PLYjLhejUSwnhW3Ig7iFQRpZ8I2ooTM7W5",
+          "title": "디즈니 소울 - 전체대본 연속듣기",
+          "description": "소울 전체 대본을 끊김 없이 흘려듣고 쉐도잉하는 연속듣기 코스.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_insideout_30",
+          "playlistId": "PLYjLhejUSwniX1E3eXp2uZGYLVU_oXO0H",
+          "title": "인사이드아웃 30장면 스크린 영어회화",
+          "description": "30장면 전체 대본으로 완성하는 인사이드아웃 스크린 영어.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_pattern_233_advanced_listen",
+          "playlistId": "PLYjLhejUSwngw28AZVG1pYJEcFRPJeADI",
+          "title": "영어회화 핵심패턴 233 실력편 연속듣기",
+          "description": "틀어놓고 귀와 입으로 익히는 핵심패턴 233 실력편 연속듣기.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_us_pronunciation_listen",
+          "playlistId": "PLYjLhejUSwnjsYWTZ84ggPs_Y0tZ9nvzJ",
+          "title": "미국 영어발음 무작정 따라하기 연속듣기",
+          "description": "원어민 발음·연음·억양을 연속으로 따라 말하는 발음 집중 코스.",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_native_200_listen",
+          "playlistId": "PLYjLhejUSwni9c7F10nDb2p56NxIbQcKe",
+          "title": "네이티브는 쉬운 영어로 말한다 200 대화편 연속듣기",
+          "description": "실생활 대화문 200편을 연속으로 듣고 쉐도잉하는 회화 바이블.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_pattern_233_lecture_listen",
+          "playlistId": "PLYjLhejUSwnhhC5VHSFI2STk2MWdWLnoi",
+          "title": "영어회화 핵심패턴 233 강의+예문 연속듣기",
+          "description": "핵심 패턴 강의와 예문을 한 번에 연속 반복하는 완성 코스.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_author_interview",
+          "playlistId": "PLYjLhejUSwniLOoxJmC4RVLiimtVooIzl",
+          "title": "길벗 어학 저자 인터뷰",
+          "description": "베스트셀러 어학 교재 저자들의 학습 노하우 인터뷰.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "ENTERTAINMENT",
+          "skills": [
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_kind_vocab",
+          "playlistId": "PLYjLhejUSwnjtCQnDrBq_35B-2_K39cBM",
+          "title": "친절한 대학의 다시 배우는 영어 교실 영단어",
+          "description": "기초 영단어를 차근차근 반복 청취하는 음성 학습 시리즈.",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_book_trailer",
+          "playlistId": "PLYjLhejUSwnhK_8Lm8jWlNRsk6kUNktEl",
+          "title": "길벗 무작정 따라하기 북트레일러",
+          "description": "대표 교재 시리즈 소개 및 학습법 가이드 영상 모음.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "ENTERTAINMENT",
+          "skills": [
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_pattern_233_base",
+          "playlistId": "PLYjLhejUSwniCHoZywRgxtFAa020Ac_fu",
+          "title": "영어회화 핵심패턴 233 기본",
+          "description": "영어회화 핵심패턴 233 대표 강의.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_30days_travel_en",
+          "playlistId": "PLYjLhejUSwnh-tFqbbFuUm3v8zUnI1CfD",
+          "title": "30일 안에 자유여행 가자! 1일 1패턴 여행영어",
+          "description": "하루 1패턴으로 30일 만에 끝내는 자유여행 영어 회화.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "secondarySubCategories": [
+            "PATTERN_DRILL"
+          ],
+          "skills": [
+            "PATTERN",
+            "SPEAKING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_eztalk_ad",
+          "playlistId": "PLYjLhejUSwnjsAaQtHyyNaku9UTKqLyTI",
+          "title": "길벗이지톡 시리즈 소개",
+          "description": "길벗이지톡 어학 시리즈 안내 클립.",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "ENTERTAINMENT",
+          "skills": [
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_core_sound",
+          "playlistId": "PLYjLhejUSwnj_NxTXp5uzgP8MRunRzEDW",
+          "title": "코어소리영어",
+          "description": "영어의 소리·리듬 원리를 집중 훈련하는 발음·리스닝 코스.",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_have_a_nice_trip",
+          "playlistId": "PLYjLhejUSwnjr5JQZNi-1LMGQXTTNV1eB",
+          "title": "Have a nice trip! 무따무따 여행 영어",
+          "description": "상황별 여행 영어 예문을 집중 반복하는 코스.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_narae_4words",
+          "playlistId": "PLYjLhejUSwnitCgnZy4izo8XQSHgMx6wB",
+          "title": "정나래의 1일 1패턴 [4단어]",
+          "description": "짧은 4단어 패턴으로 말문을 여는 1일 1패턴 영어.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_narae_2words",
+          "playlistId": "PLYjLhejUSwniRp6xvdtBF408ytwrdh2p4",
+          "title": "정나래의 1일 1패턴 [2단어]",
+          "description": "2단어 핵심 패턴으로 기초 회화를 다지는 1일 1패턴 영어.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_narae_3words",
+          "playlistId": "PLYjLhejUSwngxWp6h8QyA8PujOPFOX3t6",
+          "title": "정나래의 1일 1패턴 [3단어]",
+          "description": "3단어 핵심 패턴으로 확장하는 1일 1패턴 영어.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_travel_again_lee",
+          "playlistId": "PLYjLhejUSwniD8w2qkEAIHhIiWwL4a-2q",
+          "title": "Travel again! 이근철 여행 영어 회화",
+          "description": "이근철 강사와 함께하는 실전 여행 영어 특집.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_jp_katakana_practice",
+          "playlistId": "PLZzlVvk_fMXQ",
+          "title": "[실전-가타카나] 일본어 글자 훈련",
+          "description": "실전 단어로 가타카나 읽기를 빠르게 익히는 쇼츠 훈련.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "snack"
+        },
+        {
+          "showId": "show_ilmutta_jp_daily_expressions",
+          "playlistId": "PLFqLscbyG34E",
+          "title": "일본어 일상표현 무작정 따라하기",
+          "description": "매일 쓰는 일본어 일상 표현을 반복해서 입에 붙이는 회화 코스.",
+          "language": "ja",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_jp_basic_kanji",
+          "playlistId": "PLT5ZgjilUHgs",
+          "title": "일본어 기초한자 무작정 따라하기",
+          "description": "일본어 기초 필수 한자의 음독·훈독과 단어를 정리하는 코스.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_jp_vocab",
+          "playlistId": "PLC8TabkWLqgg",
+          "title": "일본어 단어 무작정 따라하기",
+          "description": "필수 일본어 어휘를 예문과 함께 반복 암기하는 단어 코스.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_jp_katakana_chars",
+          "playlistId": "PLBeZHz7MdmV0",
+          "title": "[일본어 글자] 가타카나 편",
+          "description": "가타카나 문자와 발음을 짧게 따라 쓰는 입문 쇼츠.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "snack"
+        },
+        {
+          "showId": "show_ilmutta_jp_tongamgi",
+          "playlistId": "PLYjLhejUSwnhi2W1ziVaudfT9oZDgRXJj",
+          "title": "일본어 통암기 쇼츠",
+          "description": "짧은 일본어 문장을 통째로 암기하는 스낵 쇼츠 훈련.",
+          "language": "ja",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 115,
+          "showType": "snack"
+        },
+        {
+          "showId": "show_ilmutta_jp_study_guide",
+          "playlistId": "PLYjLhejUSwniYOtErQ2n3EMDiSXWAlJNL",
+          "title": "[학습 가이드] 일본어",
+          "description": "일본어 학습 시작 전 알아두면 좋은 핵심 가이드.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "snack"
+        },
+        {
+          "showId": "show_ilmutta_jp_hiragana_chars",
+          "playlistId": "PLYjLhejUSwniY_HUyWqES669UJIQ6yca-",
+          "title": "[일본어 글자] 히라가나 편",
+          "description": "히라가나 50음도를 짧은 쇼츠로 마스터하는 입문 코스.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "snack"
+        },
+        {
+          "showId": "show_ilmutta_jp_local_info",
+          "playlistId": "PLYjLhejUSwnhGA9NPkvJ30GskRdXUPYj_",
+          "title": "무따냥의 일본 현지 정보",
+          "description": "일본 현지 문화·여행 팁과 실용 표현을 가볍게 익히는 쇼츠.",
+          "language": "ja",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "ENTERTAINMENT",
+          "skills": [
+            "LISTENING",
+            "VOCAB"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 115,
+          "showType": "snack"
+        },
+        {
+          "showId": "show_ilmutta_jp_word_shorts",
+          "playlistId": "PLYjLhejUSwngQFYdtPIF5BlT-n6jcrTZz",
+          "title": "[일본어 단어] 핵심 어휘 쇼츠",
+          "description": "1분 안에 필수 일본어 단어를 익히는 스낵 쇼츠.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "snack"
+        },
+        {
+          "showId": "show_ilmutta_jp_grammar",
+          "playlistId": "PLYjLhejUSwnjVT4oqZBkPtMK2djXUNXIM",
+          "title": "일본어 문법 무작정 따라하기",
+          "description": "조사·동사 활용·경어까지 일본어 기초 문법을 체계적으로 익히는 코스.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "GRAMMAR_SYNTAX",
+          "skills": [
+            "GRAMMAR",
+            "PATTERN"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_jp_starter_short",
+          "playlistId": "PLYjLhejUSwnh_-y5RLJUMsxRzaOAeDO6q",
+          "title": "일본어 무작정 따라하기 핵심 강의",
+          "description": "핵심 포인트를 짚어주는 일본어 무작정 따라하기 요약 강의.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_jp_travel_2024",
+          "playlistId": "PLYjLhejUSwngo_QNL91dfSP9aqn-zzDjU",
+          "title": "여행 일본어 무작정 따라하기 2023-2024",
+          "description": "일본 자유여행에서 바로 써먹는 상황별 여행 일본어.",
+          "language": "ja",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_jp_business",
+          "playlistId": "PLYjLhejUSwniVvWMMyAx1p1E-z7qXcF17",
+          "title": "비즈니스 일본어: 네이티브는 쉬운 일본어로 말한다 직장인편",
+          "description": "일본 비즈니스 현장·회사 생활 필수 경어와 실무 회화.",
+          "language": "ja",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "BIZ_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "PATTERN",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_ilmutta_jp_gap",
+          "playlistId": "PLYjLhejUSwnj0UPIups1-6BUyDCW3gzs5",
+          "title": "틈새 일본어",
+          "description": "자투리 시간에 부담 없이 듣는 일본어 회화 특집.",
+          "language": "ja",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 115,
+          "showType": "course"
+        }
+      ]
+    },
+    {
+      "publisherId": "pub_nexus",
+      "publisherName": "넥서스랭귀지 (NEXUS)",
+      "youtubeChannelId": "UClD8PjmTzAmAn3rdwgq5qcw",
+      "countryCode": "kr",
+      "playlists": [
+        {
+          "showId": "show_nexus_english_pattern_500",
+          "playlistId": "PLoqLIzk63qWHW_f6BQEITeMzJzws86RpR",
+          "title": "[영어패턴 500+] 넥서스 영어회화 패턴",
+          "description": "실생활과 비즈니스에서 가장 자주 쓰이는 영어회화 핵심 패턴 500+ 반복 훈련 시리즈.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION"
+          ],
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_nexus_english_you_want",
+          "playlistId": "PLoqLIzk63qWFPUzcJMeN7txvSaMapulGM",
+          "title": "[하고 싶은 영어 회화]",
+          "description": "상황별 핵심 영어 관용표현과 실전 문장을 쉽고 재미있게 익히는 넥서스 영어회화 시리즈.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "secondarySubCategories": [
+            "VOCAB_IDIOMS",
+            "PATTERN_DRILL"
+          ],
+          "skills": [
+            "SPEAKING",
+            "LISTENING",
+            "VOCAB"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_nexus_english_collection",
+          "playlistId": "PLoqLIzk63qWHN8sofjzg0Fjma_ZaSL-km",
+          "title": "[넥서스] 영어 회화 · 여행 · 오디오북",
+          "description": "왕초보 여행영어, 리스닝 훈련, 고전 원어민 낭독 오디오북 등 넥서스 영어 종합 강의 모음.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "secondarySubCategories": [
+            "TRAVEL_SITUATIONAL",
+            "TALKS_PODCAST"
+          ],
+          "skills": [
+            "LISTENING",
+            "SPEAKING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_nexus_100days_miracle_shorts",
+          "playlistId": "PLoqLIzk63qWHrNR8PAwPeWVCjGzMzeH1e",
+          "title": "[매일 한 문장] 영어회화 100일의 기적 #shorts",
+          "description": "하루 한 문장으로 미드·일상 필수 회화 표현을 100일간 완성하는 영어회화 100일의 기적 쇼츠 & 모음집.",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION"
+          ],
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "snack"
+        },
+        {
+          "showId": "show_nexus_japanese_first_step",
+          "playlistId": "PLoqLIzk63qWEM83r5BLuz73H4XfJyRcqq",
+          "title": "나혼자 끝내는 독학 일본어 첫걸음",
+          "description": "기초 문법과 필수 회화를 체계적으로 다지는 넥서스 일본어 독학 첫걸음 동영상 강의.",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION",
+            "GRAMMAR_SYNTAX"
+          ],
+          "skills": [
+            "SPEAKING",
+            "LISTENING",
+            "GRAMMAR"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_nexus_japanese_one_step_further",
+          "playlistId": "PLoqLIzk63qWGDGqXn7xDqNT565Ooa3gM2",
+          "title": "나혼자 끝내는 독학 일본어 첫걸음 한 걸음 더",
+          "description": "첫걸음 이후 심화 표현과 복습 트레이닝으로 실전 일본어 감각을 키우는 후속 강의 시리즈.",
+          "language": "ja",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "secondarySubCategories": [
+            "GRAMMAR_SYNTAX",
+            "STARTER_PHONICS"
+          ],
+          "skills": [
+            "SPEAKING",
+            "LISTENING",
+            "GRAMMAR"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_nexus_german_first_step",
+          "playlistId": "PLoqLIzk63qWG7AAgkOnMcLbT3mMyr7Osa",
+          "title": "나혼자 끝내는 독학 독일어 첫걸음",
+          "description": "기초 발음과 문형, 필수 어휘 암기까지 혼자서 끝내는 넥서스 독일어 첫걸음 동영상 강의.",
+          "language": "de",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "secondarySubCategories": [
+            "DAILY_CONVERSATION",
+            "VOCAB_IDIOMS"
+          ],
+          "skills": [
+            "SPEAKING",
+            "LISTENING",
+            "VOCAB"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        }
+      ]
+    }
+  ]
+}
