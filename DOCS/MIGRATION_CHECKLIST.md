@@ -1,6 +1,6 @@
 # 듀얼 이식 체크리스트 (`../podcast` UI + `../ytlooper` 어학 플레이어)
 
-`ytlooper_books`는 두 형제 프로젝트의 강점을 결합하여 구성합니다.
+`podcast_books`는 두 형제 프로젝트의 강점을 결합하여 구성합니다.
 - **UI · 네비게이션 · 팟캐스트 탐색 골격**: `/home/kang/react-native/podcast`
 - **유튜브/로컬 재생 · 정밀 루프 · 자막 · 쉐도잉 · 복습 · PDF 뷰어**: `/home/kang/react-native/ytlooper`
 
@@ -90,7 +90,7 @@
 
 ---
 
-## 3. 새로 작성할 모듈 (`ytlooper_books` 전용)
+## 3. 새로 작성할 모듈 (`podcast_books` 전용)
 
 1. **피드 분류 & 스키마**: `src/constants/taxonomy.ts`, `src/types/feed.ts` *(스캐폴딩 완료)*
 2. **피드 저장소 & 추천 엔진**: `src/services/catalogFeedService.ts`, `src/core/feedRanker.ts`

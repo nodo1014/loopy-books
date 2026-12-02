@@ -1,5 +1,54 @@
-import { isOriginAllowed, PagesEventContext } from './youtube-subtitles';
 import channelFeedsJson from '../../src/data/channelFeeds.json';
+
+export interface PagesEventContext {
+  request: Request;
+  env?: {
+    ALLOWED_ORIGINS?: string;
+    ALLOWED_ZIP_HOSTS?: string;
+  };
+  waitUntil?: (promise: Promise<unknown>) => void;
+}
+
+const DEFAULT_ALLOWED_HOST_SUFFIX = '.loopy-books.pages.dev';
+
+/**
+ * Validates that an incoming Origin header belongs to this Pages app, local dev, or configured allowlist.
+ */
+export function isOriginAllowed(origin: string, envAllowedOrigins?: string): boolean {
+  if (!origin || origin === 'null') return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (parsed.origin !== origin) return false;
+
+  if (envAllowedOrigins) {
+    const customOrigins = envAllowedOrigins
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    if (customOrigins.includes(origin)) return true;
+  }
+
+  if (parsed.protocol === 'https:') {
+    if (
+      parsed.hostname === 'loopy-books.pages.dev' ||
+      parsed.hostname.endsWith(DEFAULT_ALLOWED_HOST_SUFFIX)
+    ) {
+      return true;
+    }
+  }
+
+  if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+    if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 const DEFAULT_ALLOWED_ZIP_HOSTS = new Set([
   'www.nexusbook.com',

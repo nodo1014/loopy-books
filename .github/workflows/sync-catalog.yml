@@ -1,4 +1,4 @@
-name: Sync YouTube Catalog & Deploy
+name: Sync Audio Book Catalog & Deploy
 
 on:
   schedule:
@@ -44,13 +44,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Sync YouTube playlists into curatedCatalog.json
-        run: |
-          if [ "${{ inputs.force_refresh }}" = "true" ]; then
-            node scripts/sync-source-feeds.mjs --refresh
-          else
-            node scripts/sync-source-feeds.mjs
-          fi
+      - name: Sync publisher MP3/ZIP/RSS feeds into curatedCatalog.json
+        run: node scripts/sync-source-feeds.mjs
 
       - name: Validate types and catalog schema tests
         run: |
@@ -63,7 +58,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if ! git diff --quiet src/data/curatedCatalog.json; then
             git add src/data/curatedCatalog.json
-            git commit -m "chore(catalog): auto-sync YouTube feeds [skip ci]"
+            git commit -m "chore(catalog): auto-sync audio catalog [skip ci]"
             git push
           else
             echo "No catalog changes to commit."

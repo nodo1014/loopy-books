@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Loopy Books - 유튜브 주소록(채널 · 재생목록) 내부 관리 툴
+ * Loopy Books - 출판사 MP3 · ZIP · RSS 교재 카탈로그 관리 툴
  *
  * 사용법:
  *   npm run admin:feeds
@@ -8,20 +8,24 @@
  *
  * 기능:
  * - `src/data/channelFeeds.json` 직접 조회·추가·수정·삭제·순서 변경
- * - YouTube 채널 핸들(@채널명) / URL / 재생목록 URL 자동 스캔 및 미등록 재생목록 일괄 추가
+ * - 길벗 MP3 · 다락원 MP3 · 넥서스 ZIP · 공개 ZIP · RSS 조회 및 추가
  * - `npm run sync:catalog` (`scripts/sync-source-feeds.mjs`) 원클릭 실행 및 결과 확인
  * - `npm run web:build` 원클릭 실행
  */
 import { Buffer } from 'node:buffer';
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { inflateRawSync } from 'node:zlib';
+import {
+  fetchDarakwonBookPublicAudio,
+  fetchDarakwonListAllPages,
+  parseDarakwonInput,
+} from '../scripts/darakwon-mp3.mjs';
 import {
   fetchGilbutBookPublicAudio,
   fetchGilbutSearchListAllPages,
@@ -34,8 +38,6 @@ import {
   parseNexusbookInput,
 } from '../scripts/source-parsers.mjs';
 
-const execFileAsync = promisify(execFile);
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -44,6 +46,14 @@ const CATALOG_JSON_PATH = path.join(ROOT_DIR, 'src/data/curatedCatalog.json');
 const SYNC_SCRIPT_PATH = path.join(ROOT_DIR, 'scripts/sync-source-feeds.mjs');
 const GILBUT_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/gilbut-cache.json');
 const NEXUS_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/nexus-cache.json');
+const DARAKWON_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/darakwon-cache.json');
+const DEFAULT_DARAKWON_LIST_URL =
+  'https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=19&pc_id_3=136&ptype=2&p_sfield=1&p_stype=1';
+const DARAKWON_CHANNEL_INFO = {
+  youtubeChannelId: 'darakwon_books',
+  publisherName: '다락원 · 무료 MP3',
+  suggestedPublisherId: 'pub_darakwon_books',
+};
 const ALLOWED_ZIP_HOSTS = new Set([
   'www.nexusbook.com',
   'nexusbook.com',
@@ -128,7 +138,13 @@ const SUBCATEGORY_TO_PRIMARY = {
 const VALID_LANGUAGES = new Set(['en', 'ja', 'de']);
 const VALID_LEVELS = new Set(['LV1_STARTER', 'LV2_BASIC', 'LV3_INTERMEDIATE', 'LV4_ADVANCED']);
 const VALID_SHOW_TYPES = new Set(['course', 'snack', 'podcast']);
-const VALID_SOURCE_KINDS = new Set(['youtube', 'gilbut_book', 'rss_audio', 'nexus_zip', 'zip_audio']);
+const VALID_SOURCE_KINDS = new Set([
+  'gilbut_book',
+  'darakwon_playlist',
+  'rss_audio',
+  'nexus_zip',
+  'zip_audio',
+]);
 
 let activeTask = null;
 
@@ -175,83 +191,6 @@ function readCatalogSummary() {
     episodesCount: (doc.episodes || []).length,
     showsById,
   };
-}
-
-async function fetchText(url, extraHeaders = {}) {
-  const args = [
-    '-fsSL',
-    '--max-time',
-    '20',
-    '-A',
-    USER_AGENT,
-    '-H',
-    'Accept-Language: ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7',
-  ];
-  for (const [k, v] of Object.entries(extraHeaders)) {
-    args.push('-H', `${k}: ${v}`);
-  }
-  args.push(url);
-  const { stdout } = await execFileAsync('curl', args, { maxBuffer: 25 * 1024 * 1024 });
-  return stdout;
-}
-
-async function postJson(url, body) {
-  const { stdout } = await execFileAsync(
-    'curl',
-    [
-      '-fsSL',
-      '--max-time',
-      '20',
-      '-A',
-      USER_AGENT,
-      '-H',
-      'Content-Type: application/json',
-      '-X',
-      'POST',
-      '--data-raw',
-      JSON.stringify(body),
-      url,
-    ],
-    { maxBuffer: 25 * 1024 * 1024 }
-  );
-  return JSON.parse(stdout);
-}
-
-function extractBalancedJson(html, marker) {
-  const idx = html.indexOf(marker);
-  if (idx === -1) return null;
-  const start = html.indexOf('{', idx + marker.length - 1);
-  if (start === -1) return null;
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-  for (let i = start; i < html.length; i += 1) {
-    const ch = html[i];
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (ch === '\\') escaped = true;
-      else if (ch === '"') inString = false;
-    } else if (ch === '"') {
-      inString = true;
-    } else if (ch === '{') {
-      depth += 1;
-    } else if (ch === '}') {
-      depth -= 1;
-      if (depth === 0) {
-        try {
-          return JSON.parse(html.slice(start, i + 1));
-        } catch {
-          return null;
-        }
-      }
-    }
-  }
-  return null;
-}
-
-function parseVideoCountText(text) {
-  const match = String(text || '').replace(/,/g, '').match(/(\d+)/);
-  return match ? Number(match[1]) : 0;
 }
 
 function inferPlaylistSuggestion(title, sampleTitles = []) {
@@ -325,219 +264,6 @@ function makeSlugId(prefix, raw) {
   return cleaned ? `${prefix}_${cleaned}` : `${prefix}_${Date.now().toString(36)}`;
 }
 
-function collectChannelPlaylistCards(obj, out = [], seen = new Set()) {
-  if (!obj || typeof obj !== 'object') return out;
-  if (obj.lockupViewModel && obj.lockupViewModel.contentType === 'LOCKUP_CONTENT_TYPE_PLAYLIST') {
-    const lv = obj.lockupViewModel;
-    const playlistId = lv.contentId;
-    const title = lv.metadata?.lockupMetadataViewModel?.title?.content || '';
-    let countText = '';
-    const overlays = lv.contentImage?.collectionThumbnailViewModel?.primaryThumbnail?.thumbnailViewModel?.overlays || [];
-    for (const ov of overlays) {
-      const badges = ov?.thumbnailOverlayBadgeViewModel?.thumbnailBadges || [];
-      for (const b of badges) {
-        if (b?.thumbnailBadgeViewModel?.text) {
-          countText = b.thumbnailBadgeViewModel.text;
-        }
-      }
-    }
-    if (playlistId && !seen.has(playlistId)) {
-      seen.add(playlistId);
-      out.push({
-        playlistId,
-        title: title.trim(),
-        videoCount: parseVideoCountText(countText),
-      });
-    }
-    return out;
-  }
-  if (obj.gridPlaylistRenderer) {
-    const gp = obj.gridPlaylistRenderer;
-    const playlistId = gp.playlistId;
-    const title = gp.title?.runs?.map((r) => r.text).join('') || gp.title?.simpleText || '';
-    const countText = gp.videoCountText?.runs?.map((r) => r.text).join('') || '';
-    if (playlistId && !seen.has(playlistId)) {
-      seen.add(playlistId);
-      out.push({
-        playlistId,
-        title: title.trim(),
-        videoCount: parseVideoCountText(countText),
-      });
-    }
-    return out;
-  }
-  for (const val of Object.values(obj)) {
-    collectChannelPlaylistCards(val, out, seen);
-  }
-  return out;
-}
-
-function findContinuationToken(obj) {
-  if (!obj || typeof obj !== 'object') return null;
-  if (obj.continuationEndpoint?.continuationCommand?.token) {
-    return obj.continuationEndpoint.continuationCommand.token;
-  }
-  for (const val of Object.values(obj)) {
-    const found = findContinuationToken(val);
-    if (found) return found;
-  }
-  return null;
-}
-
-function collectPlaylistVideoTitles(obj, out = [], seen = new Set()) {
-  if (!obj || typeof obj !== 'object') return out;
-  if (obj.playlistVideoRenderer) {
-    const r = obj.playlistVideoRenderer;
-    const id = r.videoId;
-    const title = r.title?.runs?.map((x) => x.text).join('') || '';
-    if (id && !seen.has(id)) {
-      seen.add(id);
-      out.push({ id, title: title.trim() });
-    }
-    return out;
-  }
-  if (obj.lockupViewModel) {
-    const lv = obj.lockupViewModel;
-    const id = lv.contentId;
-    const title = lv.metadata?.lockupMetadataViewModel?.title?.content || '';
-    if (id && !seen.has(id)) {
-      seen.add(id);
-      out.push({ id, title: title.trim() });
-    }
-    return out;
-  }
-  for (const val of Object.values(obj)) {
-    collectPlaylistVideoTitles(val, out, seen);
-  }
-  return out;
-}
-
-async function inspectPlaylistById(playlistId) {
-  const url = `https://www.youtube.com/playlist?list=${playlistId}`;
-  const [html, rss] = await Promise.all([
-    fetchText(url),
-    fetchText(`https://www.youtube.com/feeds/videos.xml?playlist_id=${playlistId}`).catch(() => ''),
-  ]);
-  const initialData = extractBalancedJson(html, 'var ytInitialData = ');
-  const metaTitle =
-    initialData?.metadata?.playlistMetadataRenderer?.title ||
-    (rss.match(/<title>([^<]+)<\/title>/) || [])[1] ||
-    playlistId;
-  const channelId =
-    (rss.match(/<yt:channelId>([^<]+)<\/yt:channelId>/) || [])[1] ||
-    (html.match(/"channelId":"(UC[\w-]+)"/) || [])[1] ||
-    '';
-  const channelName =
-    (rss.match(/<author>\s*<name>([^<]+)<\/name>/) || [])[1] ||
-    initialData?.header?.playlistHeaderRenderer?.ownerText?.runs?.[0]?.text ||
-    '';
-  const numVideosText =
-    initialData?.header?.playlistHeaderRenderer?.numVideosText?.runs?.map((r) => r.text).join('') || '';
-
-  const videos = collectPlaylistVideoTitles(initialData);
-  const sampleTitles = videos.slice(0, 6).map((v) => v.title);
-  const suggestion = inferPlaylistSuggestion(metaTitle, sampleTitles);
-
-  return {
-    kind: 'playlist',
-    channel: {
-      youtubeChannelId: channelId,
-      publisherName: channelName || 'YouTube Channel',
-      suggestedPublisherId: makeSlugId('pub', channelName || channelId),
-    },
-    playlists: [
-      {
-        playlistId,
-        title: metaTitle.trim(),
-        videoCount: parseVideoCountText(numVideosText) || videos.length,
-        sampleTitles,
-        suggestedShowId: makeSlugId('show', playlistId.slice(-10)),
-        ...suggestion,
-      },
-    ],
-  };
-}
-
-async function inspectChannelByInput(rawInput) {
-  let targetUrl = rawInput.trim();
-  if (/^@/.test(targetUrl)) {
-    targetUrl = `https://www.youtube.com/${targetUrl}/playlists`;
-  } else if (/^UC[\w-]{20,}$/.test(targetUrl)) {
-    targetUrl = `https://www.youtube.com/channel/${targetUrl}/playlists`;
-  } else if (!/^https?:\/\//i.test(targetUrl)) {
-    targetUrl = `https://www.youtube.com/@${targetUrl}/playlists`;
-  } else {
-    targetUrl = targetUrl.replace(/\/?(?:featured|videos|shorts|streams|community|about)?\/?$/, '') + '/playlists';
-    targetUrl = targetUrl.replace(/\/playlists\/playlists$/, '/playlists');
-  }
-
-  const html = await fetchText(targetUrl);
-  const initialData = extractBalancedJson(html, 'var ytInitialData = ');
-  if (!initialData) {
-    throw new Error('유튜브 채널 페이지를 해석하지 못했습니다. URL 또는 핸들을 확인해 주세요.');
-  }
-
-  const apiKey = (html.match(/"INNERTUBE_API_KEY":"([^"]+)"/) || [])[1];
-  const channelId =
-    initialData?.metadata?.channelMetadataRenderer?.externalId ||
-    (html.match(/"channelId":"(UC[\w-]+)"/) || [])[1] ||
-    '';
-  const channelName =
-    initialData?.metadata?.channelMetadataRenderer?.title ||
-    initialData?.header?.pageHeaderRenderer?.pageTitle ||
-    initialData?.header?.c4TabbedHeaderRenderer?.title ||
-    '';
-
-  if (!channelId) {
-    throw new Error('채널 ID(UC...)를 찾을 수 없습니다.');
-  }
-
-  const playlists = [];
-  const seen = new Set();
-  collectChannelPlaylistCards(initialData, playlists, seen);
-
-  let continuation = findContinuationToken(initialData);
-  let pages = 0;
-  while (continuation && apiKey && pages < 12) {
-    pages += 1;
-    const nextJson = await postJson(
-      `https://www.youtube.com/youtubei/v1/browse?key=${apiKey}`,
-      {
-        context: {
-          client: {
-            clientName: 'WEB',
-            clientVersion: '2.20250101.00.00',
-            hl: 'ko',
-            gl: 'KR',
-          },
-        },
-        continuation,
-      }
-    ).catch(() => null);
-    if (!nextJson) break;
-    const before = playlists.length;
-    collectChannelPlaylistCards(nextJson, playlists, seen);
-    continuation = playlists.length > before ? findContinuationToken(nextJson) : null;
-  }
-
-  const enriched = playlists.map((pl) => ({
-    ...pl,
-    sampleTitles: [],
-    suggestedShowId: makeSlugId('show', pl.playlistId.slice(-10)),
-    ...inferPlaylistSuggestion(pl.title),
-  }));
-
-  return {
-    kind: 'channel',
-    channel: {
-      youtubeChannelId: channelId,
-      publisherName: channelName || channelId,
-      suggestedPublisherId: makeSlugId('pub', channelName || channelId),
-    },
-    playlists: enriched,
-  };
-}
-
 function readDiskJsonCache(filePath, emptyDoc) {
   try {
     if (fs.existsSync(filePath)) {
@@ -568,6 +294,22 @@ function readGilbutCache() {
   });
 }
 
+function readDarakwonCache() {
+  return readDiskJsonCache(DARAKWON_CACHE_PATH, {
+    version: 1,
+    updatedAt: null,
+    lists: {},
+    booksById: {},
+  });
+}
+
+function writeDarakwonCache(cache) {
+  return writeDiskJsonCache(DARAKWON_CACHE_PATH, {
+    lists: cache.lists || {},
+    booksById: cache.booksById || {},
+  });
+}
+
 function writeGilbutCache(cache) {
   return writeDiskJsonCache(GILBUT_CACHE_PATH, {
     categories: cache.categories || {},
@@ -589,6 +331,197 @@ function writeNexusCache(cache) {
     lists: cache.lists || {},
     booksById: cache.booksById || {},
   });
+}
+
+function buildDarakwonInspectPayload(parsed, fallbackCoverUrl = '') {
+  const sampleTitles = parsed.tracks.slice(0, 6).map((track) => track.title);
+  const suggestion = inferPlaylistSuggestion(parsed.title, sampleTitles);
+  if ((parsed.categoryPath || '').startsWith('일본어')) {
+    suggestion.language = 'ja';
+  }
+  const playlistId = `darakwon_${parsed.bookId}`;
+  const coverImageUrl = parsed.coverImageUrl || fallbackCoverUrl || '';
+  const playlist = {
+    playlistId,
+    sourceKind: 'darakwon_playlist',
+    darakwonBookId: parsed.bookId,
+    coverImageUrl,
+    description: `${parsed.title} 다락원 무료 MP3 전체 음원`,
+    title: parsed.title,
+    videoCount: parsed.trackCount,
+    sampleTitles,
+    groupSummary: `전체 MP3 ${parsed.trackCount}트랙${parsed.totalZipBytes ? ` (${Math.round(parsed.totalZipBytes / (1024 * 1024))}MB ZIP)` : ''}`,
+    suggestedShowId: makeSlugId('show_darakwon', parsed.bookId),
+    ...suggestion,
+    showType: suggestion.showType === 'snack' ? 'course' : suggestion.showType,
+  };
+
+  return {
+    kind: 'darakwon_book',
+    gatedOrEmpty: parsed.gatedOrEmpty,
+    gateReason: parsed.gateReason,
+    book: {
+      bookId: parsed.bookId,
+      bookUrl: parsed.bookUrl,
+      title: parsed.title,
+      author: parsed.author,
+      publishedDate: parsed.publishedDate || '',
+      categoryPath: parsed.categoryPath || '',
+      coverImageUrl,
+      zipUrl: parsed.zipUrl,
+      totalZipBytes: parsed.totalZipBytes || 0,
+      trackCount: parsed.trackCount,
+      reportedTrackCount: parsed.reportedTrackCount || parsed.trackCount,
+      zipTrackCount: parsed.zipTrackCount || 0,
+      bookMeta: parsed.bookMeta,
+    },
+    channel: DARAKWON_CHANNEL_INFO,
+    playlists: parsed.gatedOrEmpty ? [] : [playlist],
+  };
+}
+
+function findCachedDarakwonCover(cache, bookId) {
+  const id = String(bookId || '').trim();
+  for (const listDoc of Object.values(cache?.lists || {})) {
+    const entries = listDoc?.entries || listDoc?.payload?.books || [];
+    const hit = entries.find((entry) => String(entry?.p_id || '') === id && entry?.coverImageUrl);
+    if (hit) return hit.coverImageUrl;
+  }
+  return '';
+}
+
+function makeDarakwonListCacheKey(parsedInput) {
+  return `${parsedInput.pcId2}:${parsedInput.pcId3}:${parsedInput.ptype}`;
+}
+
+function buildDarakwonListResponse(cacheKey, parsedInput, cache, fromCache = true) {
+  const cached = cache.lists?.[cacheKey];
+  const entries = cached?.entries || cached?.payload?.books || [];
+  const listUrl = cached?.listUrl || parsedInput.listUrl;
+  const books = entries.map((book) => {
+    const bookCache = cache.booksById?.[book.p_id];
+    const rawPrimary = bookCache?.payload?.playlists?.[0] || null;
+    const coverImageUrl = book.coverImageUrl || bookCache?.payload?.book?.coverImageUrl || '';
+    const primaryItem = rawPrimary
+      ? {
+          ...rawPrimary,
+          ...(coverImageUrl && !rawPrimary.coverImageUrl ? { coverImageUrl } : {}),
+        }
+      : null;
+    return {
+      p_id: book.p_id,
+      title: book.title,
+      coverImageUrl,
+      bookUrl: book.bookUrl || listUrl,
+      checkedAt: bookCache?.checkedAt || null,
+      trackCount: bookCache?.trackCount || 0,
+      gatedOrEmpty: bookCache ? Boolean(bookCache.gatedOrEmpty) : null,
+      gateReason: bookCache?.gateReason || '',
+      primaryItem,
+    };
+  });
+
+  return {
+    kind: 'darakwon_list',
+    category: parsedInput.categoryLabel || cached?.category || '',
+    fetchedAt: cached?.fetchedAt || null,
+    fromCache: Boolean(fromCache && cached),
+    maxPage: cached?.maxPage || 1,
+    listUrl,
+    channel: DARAKWON_CHANNEL_INFO,
+    books,
+  };
+}
+
+async function inspectDarakwonBook(bookId, { forceRefresh = false, listUrl = '' } = {}) {
+  const id = String(bookId || '').trim();
+  const cache = readDarakwonCache();
+  const cached = cache.booksById[id];
+  if (!forceRefresh && cached?.payload) {
+    return { ...cached.payload, fromCache: true, checkedAt: cached.checkedAt };
+  }
+
+  const parsed = await fetchDarakwonBookPublicAudio(listUrl ? { p_id: id, listUrl } : id);
+  const fallbackCover = findCachedDarakwonCover(cache, id);
+  const payload = buildDarakwonInspectPayload(parsed, fallbackCover);
+  const checkedAt = new Date().toISOString();
+  cache.booksById[id] = {
+    checkedAt,
+    gatedOrEmpty: payload.gatedOrEmpty,
+    gateReason: payload.gateReason,
+    title: payload.book.title,
+    trackCount: payload.book.trackCount,
+    totalZipBytes: payload.book.totalZipBytes,
+    payload,
+  };
+  writeDarakwonCache(cache);
+  return { ...payload, fromCache: false, checkedAt };
+}
+
+async function inspectDarakwonList(input, { forceRefresh = false } = {}) {
+  const parsedInput = parseDarakwonInput(input || DEFAULT_DARAKWON_LIST_URL);
+  if (!parsedInput?.listUrl) {
+    throw new Error('다락원 MP3 목록 URL이 필요합니다.');
+  }
+  const cache = readDarakwonCache();
+  const cacheKey = makeDarakwonListCacheKey(parsedInput);
+  const cached = cache.lists[cacheKey];
+  const cachedEntries = cached?.entries || cached?.payload?.books || [];
+  if (!forceRefresh && cached?.allPagesFetched && cachedEntries.length > 0) {
+    return buildDarakwonListResponse(cacheKey, parsedInput, cache, true);
+  }
+
+  const allPages = await fetchDarakwonListAllPages(parsedInput.listUrl);
+  cache.lists[cacheKey] = {
+    fetchedAt: new Date().toISOString(),
+    listUrl: parsedInput.listUrl,
+    category: parsedInput.categoryLabel || '',
+    maxPage: allPages.maxPage,
+    allPagesFetched: true,
+    entries: allPages.items,
+  };
+  const saved = writeDarakwonCache(cache);
+  return buildDarakwonListResponse(cacheKey, parsedInput, saved, false);
+}
+
+async function batchScanDarakwonList(input, { force = false, bookIds = null } = {}) {
+  const list = await inspectDarakwonList(input, { forceRefresh: false });
+  const parsedInput = parseDarakwonInput(list.listUrl);
+  const cacheKey = makeDarakwonListCacheKey(parsedInput);
+  const cache = readDarakwonCache();
+  const allowed = Array.isArray(bookIds) && bookIds.length ? new Set(bookIds.map(String)) : null;
+  const targets = list.books.filter((book) =>
+    (!allowed || allowed.has(book.p_id)) && (force || !cache.booksById[book.p_id]?.checkedAt)
+  );
+  let cursor = 0;
+  let scannedCount = 0;
+  const workers = Array.from({ length: Math.min(4, targets.length) }, async () => {
+    while (cursor < targets.length) {
+      const book = targets[cursor++];
+      try {
+        const parsed = await fetchDarakwonBookPublicAudio({ p_id: book.p_id, listUrl: list.listUrl });
+        const payload = buildDarakwonInspectPayload(parsed, book.coverImageUrl || '');
+        cache.booksById[book.p_id] = {
+          checkedAt: new Date().toISOString(),
+          gatedOrEmpty: payload.gatedOrEmpty,
+          gateReason: payload.gateReason,
+          title: payload.book.title,
+          trackCount: payload.book.trackCount,
+          totalZipBytes: payload.book.totalZipBytes,
+          payload,
+        };
+        scannedCount += 1;
+      } catch (error) {
+        console.warn(`  ! Darakwon ${book.p_id}: ${error.message}`);
+      }
+    }
+  });
+  await Promise.all(workers);
+  const saved = writeDarakwonCache(cache);
+  return {
+    ...buildDarakwonListResponse(cacheKey, parsedInput, saved, true),
+    scannedCount,
+  };
 }
 
 function buildNexusBookInspectPayload(parsed) {
@@ -1053,7 +986,7 @@ async function inspectPublicZipAudio(rawZipUrl) {
 async function inspectSourceInput(rawInput, opts = {}) {
   const input = String(rawInput || '').trim();
   if (!input) {
-    throw new Error('유튜브 URL/@핸들, 길벗 도서·목록 URL(또는 BN코드), 넥서스북(NX), 공개 .zip URL, 또는 RSS URL을 입력해 주세요.');
+    throw new Error('길벗 도서·목록 URL(또는 BN코드), 넥서스북(NX), 공개 .zip URL, 또는 RSS URL을 입력해 주세요.');
   }
 
   const gilbut = parseGilbutInput(input);
@@ -1066,6 +999,17 @@ async function inspectSourceInput(rawInput, opts = {}) {
   if (gilbut?.mode === 'gilbut_list') {
     return getOrRefreshGilbutCategory(gilbut.params.code, {
       forceRefresh: Boolean(opts.forceRefresh),
+    });
+  }
+
+  const darakwon = parseDarakwonInput(input);
+  if (darakwon?.mode === 'mp3_list') {
+    return inspectDarakwonList(input, { forceRefresh: Boolean(opts.forceRefresh) });
+  }
+  if (darakwon?.mode === 'p_id' || darakwon?.mode === 'book') {
+    return inspectDarakwonBook(darakwon.p_id, {
+      forceRefresh: Boolean(opts.forceRefresh),
+      listUrl: darakwon.listUrl || '',
     });
   }
 
@@ -1083,19 +1027,12 @@ async function inspectSourceInput(rawInput, opts = {}) {
 
   if (
     /^https?:\/\//i.test(input) &&
-    !/youtube\.com|youtu\.be|gilbut\.co\.kr|nexusbook\.com/i.test(input)
+    !/gilbut\.co\.kr|nexusbook\.com|darakwon\.co\.kr/i.test(input)
   ) {
     return inspectRssAudio(input);
   }
 
-  const listMatch = input.match(/[?&]list=([a-zA-Z0-9_-]+)/);
-  if (listMatch) {
-    return inspectPlaylistById(listMatch[1]);
-  }
-  if (/^PL[a-zA-Z0-9_-]{8,}$/.test(input)) {
-    return inspectPlaylistById(input);
-  }
-  return inspectChannelByInput(input);
+  throw new Error('지원하지 않는 입력입니다. 길벗(BN), 다락원 URL/ID, 넥서스북(NX), 공개 .zip URL, 또는 오디오 RSS URL을 입력해 주세요.');
 }
 
 function validateAndNormalizeChannels(channels) {
@@ -1141,20 +1078,26 @@ function validateAndNormalizeChannels(channels) {
         ? pl.sourceKind
         : pl.gilbutBookCode
           ? 'gilbut_book'
-          : pl.nexusBookId || pl.nexusZipUrl
-            ? 'nexus_zip'
-            : pl.zipUrl
-              ? 'zip_audio'
-              : pl.rssUrl
-                ? 'rss_audio'
-                : 'youtube';
+          : pl.darakwonBookId
+            ? 'darakwon_playlist'
+            : pl.nexusBookId || pl.nexusZipUrl
+              ? 'nexus_zip'
+              : pl.zipUrl
+                ? 'zip_audio'
+                : pl.rssUrl
+                  ? 'rss_audio'
+                  : '';
+      if (!VALID_SOURCE_KINDS.has(sourceKind)) {
+        throw new Error(`지원하지 않는 sourceKind입니다 (${showId}): ${sourceKind || 'none'}`);
+      }
 
       const entry = {
         showId,
-        ...(sourceKind !== 'youtube' ? { sourceKind } : {}),
+        sourceKind,
         playlistId,
         ...(pl.gilbutBookCode ? { gilbutBookCode: String(pl.gilbutBookCode).trim().toUpperCase() } : {}),
         ...(pl.gilbutTypeName ? { gilbutTypeName: String(pl.gilbutTypeName).trim() } : {}),
+        ...(pl.darakwonBookId ? { darakwonBookId: String(pl.darakwonBookId).trim() } : {}),
         ...(pl.nexusBookId ? { nexusBookId: String(pl.nexusBookId).trim() } : {}),
         ...(pl.nexusZipUrl ? { nexusZipUrl: String(pl.nexusZipUrl).trim() } : {}),
         ...(pl.zipUrl ? { zipUrl: String(pl.zipUrl).trim() } : {}),
@@ -1179,6 +1122,9 @@ function validateAndNormalizeChannels(channels) {
       };
       if (sourceKind === 'gilbut_book' && !entry.gilbutBookCode) {
         throw new Error(`길벗 MP3 항목(${showId})에는 gilbutBookCode가 필요합니다.`);
+      }
+      if (sourceKind === 'darakwon_playlist' && !entry.darakwonBookId) {
+        throw new Error(`다락원 MP3 항목(${showId})에는 darakwonBookId가 필요합니다.`);
       }
       if (sourceKind === 'nexus_zip' && !entry.nexusBookId && !entry.nexusZipUrl) {
         throw new Error(`넥서스 ZIP 항목(${showId})에는 nexusBookId 또는 nexusZipUrl이 필요합니다.`);
@@ -1441,7 +1387,7 @@ const ADMIN_HTML = `<!doctype html>
 <body>
   <header>
     <div class="brand">
-      <h1>Loopy Books 채널 · 재생목록 주소록 관리</h1>
+      <h1>Loopy Books 출판사 MP3 · 오디오북 관리</h1>
       <div class="meta" id="headerMeta">로딩 중...</div>
     </div>
     <div class="toolbar">
@@ -1460,26 +1406,27 @@ const ADMIN_HTML = `<!doctype html>
         <span class="badge" id="channelCountBadge">0개</span>
       </div>
       <div class="panel" style="padding:10px">
-        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">유튜브 · 길벗 MP3 · 넥서스 ZIP · 공개 ZIP · RSS 조회</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">길벗 MP3 · 다락원 MP3 · 넥서스 ZIP · 공개 ZIP · RSS 조회</div>
         <div class="row">
-          <input id="inspectInput" class="grow" placeholder="유튜브 @핸들/PL, 길벗(BN)/넥서스(NX), .zip, RSS" />
+          <input id="inspectInput" class="grow" placeholder="길벗(BN)/다락원/넥서스(NX), .zip, 또는 오디오 RSS URL" />
           <button id="inspectBtn" class="primary">조회</button>
         </div>
         <button id="gilbutQuickBtn" style="width:100%;margin-top:8px;font-size:12px">길벗 영어 도서 MP3 탐색 (code=012000000)</button>
         <button id="nexusQuickBtn" style="width:100%;margin-top:6px;font-size:12px">넥서스북 무료 MP3 ZIP 탐색</button>
+        <button id="darakwonQuickBtn" style="width:100%;margin-top:6px;font-size:12px">다락원 무료 MP3 캐시 탐색</button>
       </div>
       <div id="channelList" style="display:flex;flex-direction:column;gap:8px"></div>
     </aside>
 
     <main id="mainPane">
-      <div class="panel">좌측에서 채널을 선택하거나 위 입력창에 유튜브 URL / @핸들을 입력해 조회하세요.</div>
+      <div class="panel">좌측에서 출판사/교재 그룹을 선택하거나 위 입력창에 길벗·넥서스·ZIP·RSS URL을 입력해 조회하세요.</div>
     </main>
   </div>
 
   <div class="modal-backdrop" id="scanModal">
     <div class="modal-card">
       <div class="modal-head">
-        <span id="scanModalTitle">유튜브 조회 결과</span>
+        <span id="scanModalTitle">도서 · 오디오 조회 결과</span>
         <button onclick="closeModal('scanModal')">닫기</button>
       </div>
       <div class="modal-body" id="scanModalBody"></div>
@@ -1583,7 +1530,7 @@ const ADMIN_HTML = `<!doctype html>
       const mainEl = document.getElementById('mainPane');
       const ch = state.channels[state.activeIdx];
       if (!ch) {
-        mainEl.innerHTML = '<div class="panel">등록된 채널이 없습니다. 왼쪽에서 유튜브 URL이나 @핸들을 조회해 추가해 주세요.</div>';
+        mainEl.innerHTML = '<div class="panel">등록된 출판사/도서가 없습니다. 왼쪽에서 길벗·다락원·넥서스·ZIP·RSS를 조회해 추가해 주세요.</div>';
         return;
       }
 
@@ -1602,40 +1549,40 @@ const ADMIN_HTML = `<!doctype html>
 
       const rowsHtml = filteredPlaylists.map(({ pl, pIdx }) => {
         const cat = stats.showsById?.[pl.showId];
-        const sourceKind = pl.sourceKind || (pl.gilbutBookCode ? 'gilbut_book' : (pl.nexusBookId || pl.nexusZipUrl) ? 'nexus_zip' : pl.zipUrl ? 'zip_audio' : pl.rssUrl ? 'rss_audio' : 'youtube');
+        const sourceKind = pl.sourceKind || (pl.gilbutBookCode ? 'gilbut_book' : (pl.darakwonBookId ? 'darakwon_playlist' : (pl.nexusBookId || pl.nexusZipUrl) ? 'nexus_zip' : pl.zipUrl ? 'zip_audio' : 'rss_audio'));
         const sourceBadge =
           sourceKind === 'gilbut_book'
             ? '<span class="badge" style="border-color:var(--green);color:var(--green)">길벗 MP3</span>'
-            : sourceKind === 'nexus_zip'
+            : sourceKind === 'darakwon_playlist'
+              ? '<span class="badge" style="border-color:var(--accent);color:var(--accent)">다락원 MP3</span>'
+              : sourceKind === 'nexus_zip'
               ? '<span class="badge" style="border-color:var(--accent);color:var(--accent)">넥서스 ZIP</span>'
               : sourceKind === 'zip_audio'
                 ? '<span class="badge" style="border-color:var(--accent);color:var(--accent)">ZIP MP3</span>'
-                : sourceKind === 'rss_audio'
-                  ? '<span class="badge" style="border-color:var(--amber);color:var(--amber)">RSS MP3</span>'
-                  : '<span class="badge">YouTube</span>';
+                : '<span class="badge" style="border-color:var(--amber);color:var(--amber)">RSS MP3</span>';
         const epBadge = cat
-          ? '<span class="badge">' + cat.episodeCount + (sourceKind === 'youtube' ? '편' : '트랙') + (cat.shortsCount ? ' (Shorts ' + cat.shortsCount + ')' : '') + '</span>'
+          ? '<span class="badge">' + cat.episodeCount + '트랙</span>'
           : '<span class="badge">미동기화</span>';
         const sourceHref =
-          sourceKind === 'gilbut_book' && pl.gilbutBookCode
-            ? 'https://www.gilbut.co.kr/book/view?bookcode=' + encodeURIComponent(pl.gilbutBookCode) + '#MP3'
-            : sourceKind === 'nexus_zip' && pl.nexusBookId
-              ? 'https://www.nexusbook.com/innerFile/book/book_details.asp?bookID=' + encodeURIComponent(pl.nexusBookId)
-              : sourceKind === 'zip_audio' && (pl.zipUrl || pl.nexusZipUrl)
-                ? (pl.zipUrl || pl.nexusZipUrl)
-                : sourceKind === 'rss_audio' && pl.rssUrl
-                  ? pl.rssUrl
-                  : 'https://www.youtube.com/playlist?list=' + encodeURIComponent(pl.playlistId);
+          sourceKind === 'darakwon_playlist' && pl.darakwonBookId
+            ? 'https://pds.darakwon.co.kr/5/' + encodeURIComponent(pl.darakwonBookId)
+            : sourceKind === 'gilbut_book' && pl.gilbutBookCode
+              ? 'https://www.gilbut.co.kr/book/view?bookcode=' + encodeURIComponent(pl.gilbutBookCode) + '#MP3'
+              : sourceKind === 'nexus_zip' && pl.nexusBookId
+                ? 'https://www.nexusbook.com/innerFile/book/book_details.asp?bookID=' + encodeURIComponent(pl.nexusBookId)
+                : sourceKind === 'zip_audio' && (pl.zipUrl || pl.nexusZipUrl)
+                  ? (pl.zipUrl || pl.nexusZipUrl)
+                  : (pl.rssUrl || '#');
         const sourceLinkLabel =
-          sourceKind === 'gilbut_book' && pl.gilbutBookCode
+          sourceKind === 'darakwon_playlist' && pl.darakwonBookId
+            ? 'D' + pl.darakwonBookId
+            : sourceKind === 'gilbut_book' && pl.gilbutBookCode
             ? pl.gilbutBookCode + (pl.gilbutTypeName ? ':' + pl.gilbutTypeName : '')
             : sourceKind === 'nexus_zip' && pl.nexusBookId
               ? 'NX' + pl.nexusBookId
               : sourceKind === 'zip_audio'
                 ? 'ZIP 아카이브'
-                : sourceKind === 'rss_audio'
-                  ? 'RSS 피드'
-                  : pl.playlistId;
+                : 'RSS 피드';
         const makeOpts = (opts, cur) => opts.map(([val, lbl]) => '<option value="' + val + '"' + (val === cur ? ' selected' : '') + '>' + esc(lbl) + '</option>').join('');
         return '<tr>' +
           '<td style="width:44px;color:var(--muted)">' + (pIdx + 1) + '</td>' +
@@ -1662,10 +1609,7 @@ const ADMIN_HTML = `<!doctype html>
         '</tr>';
       }).join('');
 
-      const isYoutubeChannel = /^UC[\w-]+$/.test(ch.youtubeChannelId || '');
-      const channelSourceChip = isYoutubeChannel
-        ? '<a style="font-size:12px;color:var(--accent)" href="https://www.youtube.com/channel/' + esc(ch.youtubeChannelId) + '/playlists" target="_blank" rel="noreferrer">' + esc(ch.youtubeChannelId) + ' ↗</a>'
-        : '<span class="badge">' + esc(ch.youtubeChannelId) + '</span>';
+      const channelSourceChip = '<span class="badge">' + esc(ch.youtubeChannelId) + '</span>';
 
       mainEl.innerHTML =
         '<div class="panel">' +
@@ -1676,12 +1620,18 @@ const ADMIN_HTML = `<!doctype html>
               channelSourceChip +
             '</div>' +
             '<div class="row">' +
-              '<button id="scanChBtn" class="primary">' + (ch.youtubeChannelId === 'gilbut_books' ? '길벗 도서 목록 열기' : ch.youtubeChannelId === 'nexus_books' ? '넥서스북 도서 목록 열기' : '신규 재생목록 스캔') + '</button>' +
-              '<button id="delChBtn" class="danger">채널 삭제</button>' +
+              (ch.youtubeChannelId === 'gilbut_books'
+                ? '<button id="scanChBtn" class="primary">길벗 도서 목록 열기</button>'
+                : ch.youtubeChannelId === 'darakwon_books'
+                  ? '<button id="scanChBtn" class="primary">다락원 도서 목록 열기</button>'
+                  : ch.youtubeChannelId === 'nexus_books'
+                    ? '<button id="scanChBtn" class="primary">넥서스북 도서 목록 열기</button>'
+                    : '') +
+              '<button id="delChBtn" class="danger">그룹 삭제</button>' +
             '</div>' +
           '</div>' +
           '<div class="row" style="margin-bottom:8px">' +
-            '<input id="quickPlInput" class="grow" placeholder="재생목록 URL/PL..., 길벗(BN)/넥서스(NX), 공개 .zip URL, 또는 RSS URL 바로 추가" />' +
+            '<input id="quickPlInput" class="grow" placeholder="길벗(BN)/다락원/넥서스(NX), 공개 .zip URL, 또는 RSS URL 바로 추가" />' +
             '<button id="quickPlBtn">조회·추가</button>' +
           '</div>' +
           '<div class="row">' +
@@ -1705,7 +1655,8 @@ const ADMIN_HTML = `<!doctype html>
         setDirty(true);
         render();
       };
-      document.getElementById('scanChBtn').onclick = () => window.scanChannelForNew();
+      const scanBtn = document.getElementById('scanChBtn');
+      if (scanBtn) scanBtn.onclick = () => window.scanChannelForNew();
       document.getElementById('delChBtn').onclick = () => window.deleteChannel();
       document.getElementById('quickPlBtn').onclick = () => window.quickAddPlaylist();
       document.getElementById('plFilterInput').oninput = (e) => {
@@ -1772,7 +1723,7 @@ const ADMIN_HTML = `<!doctype html>
     };
 
     async function runInspect(input) {
-      const res = await fetch('/api/youtube/inspect', {
+      const res = await fetch('/api/inspect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ input }),
@@ -1787,6 +1738,12 @@ const ADMIN_HTML = `<!doctype html>
       try {
         if (ch.youtubeChannelId === 'gilbut_books') {
           await openGilbutCachedBrowser('012000000');
+          return;
+        }
+        if (ch.youtubeChannelId === 'darakwon_books') {
+          await openDarakwonCachedBrowser(
+            'https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=19&pc_id_3=136&ptype=2&p_sfield=1&p_stype=1'
+          );
           return;
         }
         if (ch.youtubeChannelId === 'nexus_books') {
@@ -1848,10 +1805,11 @@ const ADMIN_HTML = `<!doctype html>
         usedShowIds.add(showId);
         const nextEntry = {
           showId,
-          ...(item.sourceKind && item.sourceKind !== 'youtube' ? { sourceKind: item.sourceKind } : {}),
+          ...(item.sourceKind ? { sourceKind: item.sourceKind } : {}),
           playlistId: item.playlistId,
           ...(item.gilbutBookCode ? { gilbutBookCode: item.gilbutBookCode } : {}),
           ...(item.gilbutTypeName ? { gilbutTypeName: item.gilbutTypeName } : {}),
+          ...(item.darakwonBookId ? { darakwonBookId: item.darakwonBookId } : {}),
           ...(item.nexusBookId ? { nexusBookId: item.nexusBookId } : {}),
           ...(item.nexusZipUrl ? { nexusZipUrl: item.nexusZipUrl } : {}),
           ...(item.zipUrl ? { zipUrl: item.zipUrl } : {}),
@@ -1873,6 +1831,226 @@ const ADMIN_HTML = `<!doctype html>
       state.activeIdx = targetIdx;
       setDirty(true);
       render();
+    }
+
+    function showDarakwonListModal(initialResult) {
+      let curData = initialResult;
+      const selectedById = new Map();
+      let filterMode = 'all';
+      let searchText = '';
+      const DW_CAT_OPTIONS = [
+        ['https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=19&pc_id_3=136&ptype=2&p_sfield=1&p_stype=1', '영어 · 교재무료MP3'],
+        ['https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=19&ptype=2&p_sfield=1&p_stype=1', '영어 · 전체'],
+        ['https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=20&ptype=2&p_sfield=1&p_stype=1', '일본어 · 전체'],
+        ['https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=21&ptype=2&p_sfield=1&p_stype=1', '중국어 · 전체'],
+        ['https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=22&ptype=2&p_sfield=1&p_stype=1', '한국어 · 전체'],
+        ['https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=219&ptype=2&p_sfield=1&p_stype=1', '기타일반 · 전체'],
+        ['https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=348&ptype=2&p_sfield=1&p_stype=1', '자격시험 수험서'],
+      ];
+      const body = document.getElementById('scanModalBody');
+      const foot = document.getElementById('scanModalFoot');
+      let listUrl = curData.listUrl;
+
+      function renderDarakwonModal() {
+        const books = curData.books || [];
+        const existingIds = new Set(state.channels.flatMap((channel) => (channel.playlists || []).map((item) => item.playlistId)));
+        const query = searchText.trim().toLowerCase();
+        const filtered = books.filter((book) => {
+          if (query && !(book.title + ' ' + book.p_id).toLowerCase().includes(query)) return false;
+          if (filterMode === 'unlocked') return book.checkedAt && !book.gatedOrEmpty && book.primaryItem;
+          if (filterMode === 'unchecked') return !book.checkedAt;
+          if (filterMode === 'gated') return book.checkedAt && book.gatedOrEmpty;
+          return true;
+        });
+        const checkedCount = books.filter((book) => book.checkedAt).length;
+        const unlockedCount = books.filter((book) => book.checkedAt && !book.gatedOrEmpty && book.primaryItem).length;
+        const uncheckedCount = books.length - checkedCount;
+        const fetchedLabel = curData.fetchedAt ? new Date(curData.fetchedAt).toLocaleString('ko-KR') : '미수집';
+        const filteredUncheckedCount = filtered.filter((b) => !b.checkedAt).length;
+        const hasCurrentCatOption = DW_CAT_OPTIONS.some(([u]) => u === listUrl);
+
+        document.getElementById('scanModalTitle').textContent =
+          '다락원 무료 MP3 캐시 (' + books.length + '권 · ' + (curData.maxPage || 1) + '페이지 · 전체 음원)';
+        body.innerHTML = '';
+
+        const top = document.createElement('div');
+        top.className = 'row';
+        top.style.justifyContent = 'space-between';
+        top.innerHTML =
+          '<div class="row">' +
+            '<select id="dwCatSelect">' +
+              (hasCurrentCatOption ? '' : '<option value="' + esc(listUrl) + '" selected>' + esc(curData.category || '선택된 목록') + '</option>') +
+              DW_CAT_OPTIONS.map(([u, lbl]) => '<option value="' + esc(u) + '"' + (u === listUrl ? ' selected' : '') + '>' + esc(lbl) + '</option>').join('') +
+            '</select>' +
+            '<select id="dwFilter">' +
+              '<option value="all"' + (filterMode === 'all' ? ' selected' : '') + '>전체 (' + books.length + ')</option>' +
+              '<option value="unchecked"' + (filterMode === 'unchecked' ? ' selected' : '') + '>미확인 (' + uncheckedCount + ')</option>' +
+              '<option value="unlocked"' + (filterMode === 'unlocked' ? ' selected' : '') + '>전체 MP3 확인됨 (' + unlockedCount + ')</option>' +
+              '<option value="gated"' + (filterMode === 'gated' ? ' selected' : '') + '>확인 필요/없음</option>' +
+            '</select>' +
+            '<input id="dwSearch" placeholder="책 제목 또는 ID 검색" value="' + esc(searchText) + '" />' +
+            '<button id="dwRefresh">목록 새로고침</button>' +
+            '<button id="dwBatch" class="primary"' + (filteredUncheckedCount === 0 ? ' disabled' : '') + '>표시된 미확인 확인 (' + filteredUncheckedCount + '권)</button>' +
+          '</div>' +
+          '<span class="badge">' + (curData.fromCache ? '로컬 캐시' : '방금 수집') + ' · ' + esc(fetchedLabel) + '</span>';
+        body.appendChild(top);
+
+        const list = document.createElement('div');
+        list.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:10px';
+        const rows = [];
+        for (const book of filtered) {
+          const already = existingIds.has('darakwon_' + book.p_id);
+          const isUnlocked = Boolean(book.checkedAt && !book.gatedOrEmpty && book.primaryItem);
+          const canSelect = !already && isUnlocked;
+          if (!canSelect) selectedById.delete(book.p_id);
+          const row = document.createElement('div');
+          row.className = 'scan-row';
+          const sampleNote = isUnlocked && book.primaryItem?.sampleTitles?.length
+            ? ' · 예: ' + book.primaryItem.sampleTitles.slice(0, 2).join(', ')
+            : '';
+          const status = already
+            ? '이미 추가된 도서입니다.'
+            : book.checkedAt
+              ? book.gatedOrEmpty
+                ? (book.gateReason || '전곡 MP3 없음')
+                : '전곡 MP3 ' + book.trackCount + '트랙' + sampleNote
+              : '미확인 (전체 MP3 확인 필요)';
+          const statusColor = isUnlocked ? 'var(--green)' : (book.checkedAt && book.gatedOrEmpty ? 'var(--amber)' : 'var(--muted)');
+          row.innerHTML =
+            '<input type="checkbox" ' + (canSelect ? '' : 'disabled') + ' />' +
+            (book.coverImageUrl ? '<img src="' + esc(book.coverImageUrl) + '" alt="" style="width:42px;height:58px;object-fit:cover;border-radius:4px;border:1px solid var(--border)" />' : '') +
+            '<div style="flex:1;min-width:0">' +
+              '<div style="font-weight:600">' + esc(book.title) + (already ? ' <span class="badge">이미 추가됨</span>' : '') + '</div>' +
+              '<div style="font-size:12px;color:var(--muted)">D' + esc(book.p_id) + ' · ' + esc(curData.category || '') + '</div>' +
+              '<div class="dw-status" style="font-size:12px;margin-top:2px;color:' + statusColor + '">' + esc(status) + '</div>' +
+            '</div>' +
+            '<button class="dw-check">' + (book.checkedAt ? (isUnlocked ? book.trackCount + '트랙 재확인' : '재확인') : '전체 MP3 확인') + '</button>';
+          list.appendChild(row);
+          const checkButton = row.querySelector('.dw-check');
+          const checkbox = row.querySelector('input');
+          checkbox.checked = canSelect && selectedById.has(book.p_id);
+          checkbox.onchange = () => {
+            if (checkbox.checked && book.primaryItem) selectedById.set(book.p_id, book.primaryItem);
+            else selectedById.delete(book.p_id);
+            updateAddButton();
+          };
+          checkButton.onclick = async () => {
+            checkButton.disabled = true;
+            checkButton.textContent = '전곡 확인 중...';
+            try {
+              const res = await fetch('/api/darakwon/book', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_id: book.p_id, url: listUrl, forceRefresh: true }),
+              });
+              const detail = await res.json();
+              if (!res.ok) throw new Error(detail.error || '다락원 MP3 확인 실패');
+              if (!already && !detail.gatedOrEmpty && detail.playlists?.[0]) {
+                selectedById.set(book.p_id, detail.playlists[0]);
+              }
+              const next = await refreshDarakwonList(listUrl);
+              curData = next;
+              renderDarakwonModal();
+            } catch (error) {
+              alert(error.message);
+              checkButton.disabled = false;
+              checkButton.textContent = '재시도';
+            }
+          };
+          rows.push({ book, checkbox });
+        }
+        body.appendChild(list);
+        document.getElementById('dwCatSelect').onchange = async (event) => {
+          const nextUrl = event.target.value;
+          const sel = event.target;
+          sel.disabled = true;
+          try {
+            listUrl = nextUrl;
+            curData = await refreshDarakwonList(nextUrl, false);
+            renderDarakwonModal();
+          } catch (error) {
+            alert(error.message);
+            sel.disabled = false;
+          }
+        };
+        document.getElementById('dwFilter').onchange = (event) => {
+          filterMode = event.target.value;
+          renderDarakwonModal();
+        };
+        document.getElementById('dwSearch').oninput = (event) => {
+          searchText = event.target.value;
+          renderDarakwonModal();
+          const input = document.getElementById('dwSearch');
+          input.focus();
+          input.setSelectionRange(searchText.length, searchText.length);
+        };
+        document.getElementById('dwRefresh').onclick = async (event) => {
+          const button = event.currentTarget;
+          button.disabled = true;
+          button.textContent = '목록 새로고침 중...';
+          try {
+            curData = await refreshDarakwonList(listUrl, true);
+            renderDarakwonModal();
+          } catch (error) {
+            alert(error.message);
+            if (document.getElementById('dwRefresh')) {
+              document.getElementById('dwRefresh').disabled = false;
+              document.getElementById('dwRefresh').textContent = '목록 새로고침';
+            }
+          }
+        };
+        document.getElementById('dwBatch').onclick = async (event) => {
+          const button = event.currentTarget;
+          const targetIds = filtered.filter((b) => !b.checkedAt).map((b) => b.p_id);
+          if (!targetIds.length) return;
+          button.disabled = true;
+          const CHUNK_SIZE = 8;
+          let processed = 0;
+          try {
+            for (let i = 0; i < targetIds.length; i += CHUNK_SIZE) {
+              if (!document.getElementById('scanModal').classList.contains('open')) break;
+              const chunk = targetIds.slice(i, i + CHUNK_SIZE);
+              button.textContent = '책별 전체 MP3 확인 중 (' + processed + '/' + targetIds.length + ')...';
+              curData = await scanDarakwonBooks(listUrl, { bookIds: chunk });
+              processed += chunk.length;
+            }
+            renderDarakwonModal();
+          } catch (error) { alert(error.message); }
+          finally {
+            if (document.getElementById('dwBatch')) {
+              const remaining = (curData.books || []).filter((b) => !b.checkedAt).length;
+              document.getElementById('dwBatch').disabled = remaining === 0;
+              document.getElementById('dwBatch').textContent = '표시된 미확인 확인 (' + remaining + '권)';
+            }
+          }
+        };
+
+        foot.innerHTML = '';
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '닫기';
+        closeButton.onclick = () => closeModal('scanModal');
+        foot.appendChild(closeButton);
+        const addButton = document.createElement('button');
+        addButton.className = 'primary';
+        addButton.textContent = selectedById.size ? '선택한 ' + selectedById.size + '권 추가' : '확인된 전체 MP3 책 추가';
+        addButton.disabled = selectedById.size === 0;
+        addButton.onclick = () => {
+          const selected = Array.from(selectedById.values());
+          if (!selected.length) return;
+          appendPlaylistItemsToState(curData.channel, selected);
+          closeModal('scanModal');
+        };
+        foot.appendChild(addButton);
+      }
+
+      function updateAddButton() {
+        const button = foot.querySelector('.primary');
+        if (!button) return;
+        button.textContent = selectedById.size ? '선택한 ' + selectedById.size + '권 추가' : '확인된 전체 MP3 책 추가';
+        button.disabled = selectedById.size === 0;
+      }
+      renderDarakwonModal();
+      openModal('scanModal');
     }
 
     function showGilbutListModal(initialResult) {
@@ -2590,13 +2768,21 @@ const ADMIN_HTML = `<!doctype html>
         showGilbutListModal(result);
         return;
       }
+      if (result.kind === 'darakwon_list') {
+        showDarakwonListModal(result);
+        return;
+      }
       if (result.kind === 'nexus_list') {
         showNexusListModal(result);
         return;
       }
       const existingIds = new Set(state.channels.flatMap((c) => (c.playlists || []).map((p) => p.playlistId)));
       const matchedChIdx = state.channels.findIndex((c) => c.youtubeChannelId === result.channel.youtubeChannelId);
-      const countLabel = result.kind === 'gilbut_book' ? '길벗 도서 MP3' : (result.playlists.length + '개 항목');
+      const countLabel = result.kind === 'gilbut_book'
+        ? '길벗 도서 MP3'
+        : result.kind === 'darakwon_book'
+          ? '다락원 도서 MP3'
+          : (result.playlists.length + '개 항목');
       document.getElementById('scanModalTitle').textContent =
         result.channel.publisherName + ' (' + countLabel + ')';
 
@@ -2623,7 +2809,7 @@ const ADMIN_HTML = `<!doctype html>
         const shouldCheck = !already && pl.defaultChecked !== false;
         const row = document.createElement('label');
         row.className = 'scan-row';
-        const unitLabel = pl.sourceKind && pl.sourceKind !== 'youtube' ? '트랙' : '편';
+        const unitLabel = '트랙';
         row.innerHTML =
           '<input type="checkbox" ' + (already ? 'disabled' : (shouldCheck ? 'checked' : '')) + ' data-idx="' + i + '" />' +
           '<div style="flex:1">' +
@@ -2705,6 +2891,51 @@ const ADMIN_HTML = `<!doctype html>
         btn.textContent = '넥서스북 무료 MP3 ZIP 탐색';
       }
     };
+
+    document.getElementById('darakwonQuickBtn').onclick = async () => {
+      const btn = document.getElementById('darakwonQuickBtn');
+      btn.disabled = true;
+      btn.textContent = '다락원 무료 MP3 캐시 불러오는 중...';
+      try {
+        await openDarakwonCachedBrowser(
+          'https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=19&pc_id_3=136&ptype=2&p_sfield=1&p_stype=1'
+        );
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '다락원 무료 MP3 캐시 탐색';
+      }
+    };
+
+    async function openDarakwonCachedBrowser(listUrl) {
+      const res = await fetch('/api/darakwon/cache?url=' + encodeURIComponent(listUrl));
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '다락원 MP3 캐시 조회 실패');
+      showDarakwonListModal(data);
+    }
+
+    async function refreshDarakwonList(listUrl, force = false) {
+      const res = await fetch('/api/darakwon/cache', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: listUrl, force }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '다락원 MP3 캐시 갱신 실패');
+      return data;
+    }
+
+    async function scanDarakwonBooks(listUrl, options = {}) {
+      const res = await fetch('/api/darakwon/scan-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: listUrl, ...options }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '다락원 책 MP3 스캔 실패');
+      return data;
+    }
 
     document.getElementById('inspectBtn').onclick = async () => {
       const btn = document.getElementById('inspectBtn');
@@ -2812,7 +3043,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (req.method === 'POST' && (urlPath === '/api/youtube/inspect' || urlPath === '/api/inspect')) {
+    if (req.method === 'POST' && urlPath === '/api/inspect') {
       const body = await readRequestJson(req);
       const result = await inspectSourceInput(body.input, {
         forceRefresh: Boolean(body.forceRefresh),
@@ -2867,6 +3098,48 @@ const server = http.createServer(async (req, res) => {
       const result = await batchScanNexusCategory(body.listPrice || '2', {
         bookIds: body.bookIds,
         force: Boolean(body.force),
+      });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/darakwon/cache') {
+      const fullUrl = new URL(req.url || '/', 'http://localhost');
+      const listUrl = fullUrl.searchParams.get('url') || DEFAULT_DARAKWON_LIST_URL;
+      const result = await inspectDarakwonList(listUrl, { forceRefresh: false });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/darakwon/cache') {
+      const body = await readRequestJson(req);
+      const listUrl = body.url || DEFAULT_DARAKWON_LIST_URL;
+      const result = await inspectDarakwonList(listUrl, { forceRefresh: Boolean(body.force) });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/darakwon/book') {
+      const body = await readRequestJson(req);
+      const pId = String(body.p_id || body.bookId || '').trim();
+      if (!pId) {
+        sendJson(res, 400, { error: '다락원 도서 p_id가 필요합니다.' });
+        return;
+      }
+      const result = await inspectDarakwonBook(pId, {
+        forceRefresh: body.forceRefresh !== false,
+        listUrl: body.url || '',
+      });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/darakwon/scan-all') {
+      const body = await readRequestJson(req);
+      const listUrl = body.url || DEFAULT_DARAKWON_LIST_URL;
+      const result = await batchScanDarakwonList(listUrl, {
+        force: Boolean(body.force),
+        bookIds: body.bookIds,
       });
       sendJson(res, 200, result);
       return;
