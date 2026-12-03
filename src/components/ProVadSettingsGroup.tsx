@@ -6,7 +6,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { ChevronRight, GraduationCap, Languages, Lock } from 'lucide-react-native';
+import { ChevronRight, Lock } from 'lucide-react-native';
+import AudioLines from 'lucide-react-native/icons/audio-lines';
 import { showPlatformActionSheet } from '../utils/platformAlert';
 
 import { usePlayer } from '../context/PlayerContext';
@@ -63,7 +64,7 @@ export function ProVadSettingsGroup() {
   const requirePro = (action: () => void) => {
     if (!isPro) {
       openProGate(
-        '팟냥이 Pro 어학모드',
+        'Podcast Books Pro 집중모드',
         '파형 표시 시간 및 문장 구간 분석 설정은 Pro 멤버십에서 사용할 수 있습니다.'
       );
       return;
@@ -140,7 +141,7 @@ export function ProVadSettingsGroup() {
     <View style={styles.sectionBlock}>
       <View style={styles.sectionHeaderRow}>
         <View style={styles.sectionTitleWrap}>
-          <Languages size={14} color={accent} />
+          <AudioLines size={14} color={accent} />
           <Text
             style={[
               TYPOGRAPHY.caption,
@@ -148,7 +149,7 @@ export function ProVadSettingsGroup() {
               { color: accent },
             ]}
           >
-            어학모드 설정
+            집중모드 설정
           </Text>
         </View>
         <View
@@ -162,7 +163,7 @@ export function ProVadSettingsGroup() {
           ]}
         >
           <Text style={[styles.modeBadgeText, { color: accent }]}>
-            {isPro ? '어학모드 전용' : 'PRO · 어학모드'}
+            {isPro ? '집중모드 전용' : 'PRO · 집중모드'}
           </Text>
         </View>
       </View>
@@ -187,12 +188,12 @@ export function ProVadSettingsGroup() {
             },
           ]}
         >
-          <GraduationCap size={15} color={accent} />
+          <AudioLines size={15} color={accent} />
           <Text
             style={[TYPOGRAPHY.caption, styles.bannerText, { color: accent }]}
             numberOfLines={2}
           >
-            어학모드 활성화 시 웨이브폼 표시 · 문장 구간 분석 · 0.7x/1x 원터치 배속이 적용됩니다
+            집중모드 활성화 시 웨이브폼 · 제스처 모드 · 문장 구간 분석 · 0.7x/1x 배속이 적용됩니다
           </Text>
         </View>
 
@@ -208,7 +209,7 @@ export function ProVadSettingsGroup() {
               {t('settings.waveformVisible')}
             </Text>
             <Text style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}>
-              어학모드 재생 시 하단에 음성 파형 타임라인 표시
+              집중모드 재생 시 하단에 음성 파형 타임라인 표시
             </Text>
           </View>
           <Switch

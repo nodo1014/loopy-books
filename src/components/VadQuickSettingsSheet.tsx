@@ -71,7 +71,7 @@ export function VadQuickSettingsSheet({
           <View style={styles.titleRow}>
             <Sparkles size={18} color={accent} />
             <Text style={[TYPOGRAPHY.title2, { color: colors.textPrimary }]}>
-              {isPro ? '어학모드 & 구간 분석 설정' : '팟냥이 Pro 스마트 리스닝'}
+              {isPro ? '집중모드 & 구간 분석 설정' : 'Podcast Books Pro 스마트 리스닝'}
             </Text>
           </View>
           <Pressable
@@ -92,8 +92,8 @@ export function VadQuickSettingsSheet({
               음성 파형 · 문장 단위 이동 · 구간 반복
             </Text>
             <Text style={[TYPOGRAPHY.subhead, styles.proDesc, { color: colors.textSecondary }]}>
-              어학모드를 켜면 백그라운드에서 오디오를 저장해 실시간 음성 에너지 구간을 분석합니다.
-              일반 팟캐스트 청취 시에는 꺼 두고 가볍게 스트리밍할 수 있습니다.
+              집중모드를 켜면 백그라운드에서 오디오를 저장해 실시간 음성 에너지 구간과 파형을 분석합니다.
+              일반 청취·탐색 시에는 꺼 두고 가볍게 스트리밍할 수 있습니다.
             </Text>
             <Pressable
               onPress={() => {
@@ -116,7 +116,7 @@ export function VadQuickSettingsSheet({
               <View style={styles.switchRow}>
                 <View style={styles.switchTextWrap}>
                   <Text style={[TYPOGRAPHY.bodyMedium, { color: colors.textPrimary }]}>
-                    이 채널 어학모드
+                    이 채널 집중모드
                   </Text>
                   <Text style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}>
                     {studyModeEnabled
@@ -288,7 +288,7 @@ export function VadQuickSettingsSheet({
             </View>
 
             <Text style={[TYPOGRAPHY.caption, styles.hintFooter, { color: colors.textSecondary }]}>
-              팁: 어학모드 중 이전/다음 버튼을 길게 누르면 -3초 / +15초로 이동합니다.
+              팁: 집중모드에서는 화면 탭(재생) · ←→ 스와이프(문장 이동) · ↑(다시 듣기) · ↓(문장 반복)으로 조작합니다.
             </Text>
           </ScrollView>
         )}

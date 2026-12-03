@@ -90,6 +90,7 @@ export interface PlayerStageAreaProps {
   onCancelTranscribe?: () => void;
   onClearTranscript?: () => void;
   onRegenerateTranscript?: () => void;
+  onOpenEbook?: () => void;
   onClose?: () => void;
 }
 
@@ -164,9 +165,10 @@ export const PlayerStageArea = React.memo(function PlayerStageArea({
   onCancelTranscribe,
   onClearTranscript,
   onRegenerateTranscript,
+  onOpenEbook,
   onClose,
 }: PlayerStageAreaProps) {
-  // 어학모드: 탐색 UI 없이 현재 chunk 하나만 보여주는 포커스 캔버스.
+  // 집중모드: 탐색 UI 없이 현재 chunk 하나만 보여주는 포커스 캔버스.
   // 일반 모드의 탭/스크립트는 그대로 유지된다.
   if (studyModeActive) {
     return (
@@ -178,8 +180,10 @@ export const PlayerStageArea = React.memo(function PlayerStageArea({
         learnerLang={learnerLang}
         sourceLangHint={sourceLangHint}
         skipTranslation={isScriptAlreadyInTargetLang}
+        isPro={isPro}
         isDark={isDark}
         colors={colors}
+        onOpenEbook={onOpenEbook}
       />
     );
   }

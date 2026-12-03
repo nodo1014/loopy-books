@@ -6,6 +6,7 @@ import type { AbLoop, PodcastChannel, PodcastEpisode, SavedAbLoop, TranscriptCue
 import type { STTEligibility } from '../../services/sttService';
 import type { LiveTranslateFallbackReason } from './hooks/useLiveOnDeviceTranslation';
 import type { TranscriptBlockItem } from './playerUtils';
+import type { PlaybackRepeatMode } from '../../context/player/playbackOrder';
 
 export type ThemeColors = ColorPalette;
 
@@ -40,6 +41,7 @@ export interface MiniPlayerControlsProps {
   studyModeActive: boolean;
   hasVadSegments: boolean;
   quickLoopSec: number;
+  skipForwardSec: number;
   prevAction: () => Promise<void>;
   quickLoop: (seconds?: number) => Promise<void>;
   skipForward: (seconds?: number) => Promise<void>;
@@ -59,7 +61,10 @@ export interface PlayerHandleBarProps {
   onClose: () => void;
   translateY?: Animated.Value;
   channelTitle?: string;
+  episodeTitle?: string;
   artworkUrl?: string;
+  studyModeActive?: boolean;
+  onExitStudyMode?: () => void;
   onPressChannel?: () => void;
   onPressMore?: () => void;
 }
@@ -160,9 +165,10 @@ export interface PlayerControllerBarProps {
   isLeftHanded: boolean;
   isPlaying: boolean;
   rate: number;
+  playbackRepeatMode: PlaybackRepeatMode;
   quickLoopSec: number;
   skipForwardSec: number;
-  sleepTimerMinutes: number | null;
+  sleepTimerMinutes?: number | null;
   abLoop: AbLoop | null;
   isEpisodeListOpen: boolean;
   studyModeEnabled?: boolean;
@@ -182,8 +188,9 @@ export interface PlayerControllerBarProps {
   onFastSkip?: () => void;
   playPressHandlers: PlayPressHandlers;
   onCycleRate: () => void;
+  onTogglePlaybackRepeatMode: () => void;
   onToggleSegmentRepeat: () => void;
-  onPickTimer: () => void;
+  onPickTimer?: () => void;
   onToggleAbLoop: () => void;
   onToggleEpisodeList: () => void;
   onToggleStudyMode?: () => void;

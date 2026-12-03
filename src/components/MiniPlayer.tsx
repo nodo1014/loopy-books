@@ -30,6 +30,7 @@ function MiniPlayerContent({ onExpand }: MiniPlayerProps) {
     rate,
     setPlaybackRate,
     quickLoopSec,
+    skipForwardSec,
     togglePlayPause,
     dismissPlayer,
     quickLoop,
@@ -88,6 +89,7 @@ function MiniPlayerContent({ onExpand }: MiniPlayerProps) {
             studyModeActive={studyModeActive}
             hasVadSegments={hasVadSegments}
             quickLoopSec={quickLoopSec}
+            skipForwardSec={skipForwardSec}
             prevAction={prevAction}
             quickLoop={quickLoop}
             skipForward={skipForward}

@@ -41,7 +41,7 @@ export const APP_CHANGELOG: AppReleaseNote[] = [
   {
     version: APP_VERSION,
     date: '2026.11',
-    title: 'Loopy Web Media Player',
+    title: 'Podcast Books Player',
     items: [
       '유튜브·웹 미디어 자막 플로팅 카드(CC) 배속 순환(0.8x~2x) 및 퀵 A-B 루프(-5s) 추가',
       '브라우저·플레이어 통합 구간 반복, 스마트 리플레이 및 북마크 동기화',

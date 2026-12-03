@@ -6,14 +6,16 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Check } from 'lucide-react-native';
+import Check from 'lucide-react-native/icons/check';
 import { BottomSheet, BottomSheetScrollView } from '../../../components/BottomSheet';
 import { useTheme } from '../../../context/ThemeContext';
 import {
+  ALL_BOOK_CATEGORY_ID,
   ALL_BOOK_CATEGORY_OPTION,
   type BookCategoryOption,
 } from '../../../services/bookCategories';
 import { TYPOGRAPHY } from '../../../theme/tokens';
+import { filterNonEmptyBookCategoryOptions } from '../homeUtils';
 
 interface CategoryPickerBottomSheetProps {
   visible: boolean;
@@ -37,18 +39,35 @@ export function CategoryPickerBottomSheet({
   const { colors } = useTheme();
   const { height: screenHeight } = useWindowDimensions();
 
+  const visiblePrimaryOptions = useMemo(
+    () => filterNonEmptyBookCategoryOptions(primaryOptions),
+    [primaryOptions]
+  );
+  const visibleSubOptions = useMemo(
+    () => filterNonEmptyBookCategoryOptions(subOptions),
+    [subOptions]
+  );
+
+  const effectiveActiveGenreId = useMemo(() => {
+    if (activeGenreId === ALL_BOOK_CATEGORY_ID) return ALL_BOOK_CATEGORY_ID;
+    const isVisible =
+      visiblePrimaryOptions.some((opt) => opt.id === activeGenreId) ||
+      visibleSubOptions.some((opt) => opt.id === activeGenreId);
+    return isVisible ? activeGenreId : ALL_BOOK_CATEGORY_ID;
+  }, [activeGenreId, visiblePrimaryOptions, visibleSubOptions]);
+
   const sections = useMemo(() => {
     const primaryTiles: BookCategoryOption[] = [
       { ...ALL_BOOK_CATEGORY_OPTION, count: totalCount },
-      ...primaryOptions,
+      ...visiblePrimaryOptions,
     ];
     return [
       { key: 'primary', title: '분야별 분류', items: primaryTiles },
-      ...(subOptions.length > 0
-        ? [{ key: 'sub', title: '학습 주제별 분류', items: subOptions }]
+      ...(visibleSubOptions.length > 0
+        ? [{ key: 'sub', title: '학습 주제별 분류', items: visibleSubOptions }]
         : []),
     ];
-  }, [primaryOptions, subOptions, totalCount]);
+  }, [totalCount, visiblePrimaryOptions, visibleSubOptions]);
 
   return (
     <BottomSheet
@@ -75,7 +94,7 @@ export function CategoryPickerBottomSheet({
             </Text>
             <View style={styles.grid}>
               {section.items.map((item) => {
-                const active = activeGenreId === item.id;
+                const active = effectiveActiveGenreId === item.id;
                 return (
                   <Pressable
                     key={item.id}

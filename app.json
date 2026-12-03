@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Loopy Books",
-    "slug": "loopy-books",
-    "scheme": "loopybooks",
+    "name": "Podcast Books",
+    "slug": "podcast-books",
+    "scheme": "podcastbooks",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": true,
-      "bundleIdentifier": "com.loopy.books",
+      "bundleIdentifier": "com.podcast.books",
       "appleTeamId": "6TVSLM6JJH",
       "buildNumber": "1",
       "infoPlist": {
@@ -30,7 +30,7 @@
       }
     },
     "android": {
-      "package": "com.loopy.books",
+      "package": "com.podcast.books",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#000000",

@@ -1,4 +1,11 @@
 import {
+  normalizeStudyLanguageFilter,
+  STUDY_REGIONS,
+  type StudyRegionOption,
+} from '../../constants/languages';
+import type { BookCategoryOption } from '../../services/bookCategories';
+import { matchesBookChannelRegion } from '../../services/bookCatalogAdapter';
+import {
   PodcastChannel,
   VoiceToneCategory,
 } from '../../types/podcast';
@@ -107,6 +114,10 @@ function normalizeChannelDedupeKey(ch: PodcastChannel): string {
   return feed || ch.id;
 }
 
+function normalizeIsbn(value?: string): string {
+  return (value || '').replace(/[-\s]/g, '').trim().toLowerCase();
+}
+
 function scoreSearchMatch(
   ch: PodcastChannel,
   qLower: string,
@@ -116,15 +127,26 @@ function scoreSearchMatch(
   const rawTitle = (ch.title || '').trim().toLowerCase();
   const cleanTitle = stripBracketPrefix(ch.title || '').toLowerCase();
   const author = (ch.author || '').trim().toLowerCase();
+  const publisher = (ch.publisherName || '').trim().toLowerCase();
+  const isbnNorm = normalizeIsbn(ch.isbn);
+  const toc = (ch.tableOfContents || '').trim().toLowerCase();
+  const bookIntro = (ch.bookIntro || '').trim().toLowerCase();
+  const mood = (ch.mood || '').trim().toLowerCase();
 
   if (isChoseongQuery) {
     const cleanCho = extractHangulChoseong(cleanTitle);
     const rawCho = extractHangulChoseong(rawTitle);
     const authorCho = extractHangulChoseong(author);
+    const publisherCho = extractHangulChoseong(publisher);
+    const moodCho = extractHangulChoseong(mood);
+
     if (cleanCho.startsWith(qLower) || rawCho.startsWith(qLower)) return 100;
     if (cleanCho.includes(qLower) || rawCho.includes(qLower)) return 75;
     if (authorCho.startsWith(qLower)) return 60;
-    if (authorCho.includes(qLower)) return 45;
+    if (publisherCho.startsWith(qLower)) return 56;
+    if (authorCho.includes(qLower)) return 52;
+    if (publisherCho.includes(qLower)) return 48;
+    if (moodCho.includes(qLower)) return 25;
     return isRemote ? 20 : 0;
   }
 
@@ -135,8 +157,66 @@ function scoreSearchMatch(
 
   if (cleanTitle.includes(qLower) || rawTitle.includes(qLower)) return 70;
   if (author.startsWith(qLower)) return 60;
-  if (author.includes(qLower)) return 45;
+
+  const qIsbn = normalizeIsbn(qLower);
+  if (qIsbn.length > 0 && isbnNorm.length > 0) {
+    if (isbnNorm === qIsbn) return 58;
+    if (isbnNorm.startsWith(qIsbn)) return 55;
+  }
+
+  if (publisher.startsWith(qLower)) return 56;
+  if (author.includes(qLower)) return 52;
+  if (qIsbn.length > 0 && isbnNorm.includes(qIsbn)) return 50;
+  if (publisher.includes(qLower)) return 48;
+
+  if (toc.includes(qLower)) return 38;
+  if (bookIntro.includes(qLower)) return 28;
+  if (mood.includes(qLower)) return 25;
   return isRemote ? 20 : 0;
+}
+
+/**
+ * Count available channels per study region filter ('all', 'en', 'ja', 'de').
+ */
+export function computeStudyRegionCounts(
+  channels: PodcastChannel[]
+): Record<string, number> {
+  const counts: Record<string, number> = { all: channels.length };
+  for (const opt of STUDY_REGIONS) {
+    if (opt.code === 'all') continue;
+    counts[opt.code] = channels.filter((ch) =>
+      matchesBookChannelRegion(ch, opt.code)
+    ).length;
+  }
+  return counts;
+}
+
+/**
+ * Return study region options with at least 1 channel, always keeping 'all' and the active region.
+ */
+export function getVisibleStudyRegions(
+  activeRegion: string,
+  regionCounts?: Record<string, number>
+): StudyRegionOption[] {
+  if (!regionCounts) return STUDY_REGIONS;
+  const normalized = normalizeStudyLanguageFilter(activeRegion);
+  return STUDY_REGIONS.filter(
+    (region) =>
+      region.code === 'all' ||
+      region.code === normalized ||
+      (regionCounts[region.code] ?? 0) > 0
+  );
+}
+
+/**
+ * Exclude empty category options whose channel count is zero.
+ */
+export function filterNonEmptyBookCategoryOptions(
+  options: BookCategoryOption[]
+): BookCategoryOption[] {
+  return options.filter(
+    (opt) => typeof opt.count !== 'number' || opt.count > 0
+  );
 }
 
 /**

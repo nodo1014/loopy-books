@@ -9,7 +9,7 @@ export interface PagesEventContext {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-const DEFAULT_ALLOWED_HOST_SUFFIX = '.loopy-books.pages.dev';
+const ALLOWED_HOST_SUFFIXES = ['.podcast-books.pages.dev', '.loopy-books.pages.dev'];
 
 /**
  * Validates that an incoming Origin header belongs to this Pages app, local dev, or configured allowlist.
@@ -34,8 +34,9 @@ export function isOriginAllowed(origin: string, envAllowedOrigins?: string): boo
 
   if (parsed.protocol === 'https:') {
     if (
+      parsed.hostname === 'podcast-books.pages.dev' ||
       parsed.hostname === 'loopy-books.pages.dev' ||
-      parsed.hostname.endsWith(DEFAULT_ALLOWED_HOST_SUFFIX)
+      ALLOWED_HOST_SUFFIXES.some((suffix) => parsed.hostname.endsWith(suffix))
     ) {
       return true;
     }

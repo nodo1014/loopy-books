@@ -1,16 +1,19 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { PlaybackRepeatMode } from '../../context/player/playbackOrder';
 import {
   NextActionBtn,
+  NextEpisodeBtn,
   PlayCircleBtn,
   PrevActionBtn,
+  PrevEpisodeBtn,
 } from './PlayerControlButtons';
 import {
   DismissChevronBtn,
+  PlaybackOrderBtn,
   PlaylistBtn,
   RateSubBtn,
   StudyModeSubBtn,
-  TimerBtn,
 } from './PlayerSubdeckButtons';
 import type { PlayPressHandlers, ThemeColors } from './types';
 
@@ -19,15 +22,16 @@ export interface PlayerNormalDockProps {
   isPlaying: boolean;
   hasVadSegments: boolean;
   rate: number;
+  playbackRepeatMode: PlaybackRepeatMode;
   quickLoopSec: number;
   skipForwardSec: number;
-  sleepTimerMinutes: number | null;
   abLoop: { startSec: number; endSec: number; active: boolean } | null;
   isEpisodeListOpen: boolean;
   studyModeActive?: boolean;
   studyModeEnabled?: boolean;
   isPro?: boolean;
   colors: ThemeColors;
+  isDark: boolean;
   playPressHandlers: PlayPressHandlers;
   onPrev: () => void;
   onNext: () => void;
@@ -35,7 +39,7 @@ export interface PlayerNormalDockProps {
   onSkipForward: () => void;
   onFastSkip?: () => void;
   onCycleRate: () => void;
-  onPickTimer: () => void;
+  onTogglePlaybackRepeatMode: () => void;
   onToggleAbLoop: () => void;
   onToggleEpisodeList: () => void;
   onToggleStudyMode?: () => void;
@@ -53,15 +57,15 @@ export const PlayerNormalDock = React.memo(function PlayerNormalDock({
   isPlaying,
   hasVadSegments,
   rate,
+  playbackRepeatMode,
   quickLoopSec,
   skipForwardSec,
-  sleepTimerMinutes,
-  abLoop,
   isEpisodeListOpen,
   studyModeActive,
   studyModeEnabled,
   isPro,
   colors,
+  isDark,
   playPressHandlers,
   onPrev,
   onNext,
@@ -69,8 +73,7 @@ export const PlayerNormalDock = React.memo(function PlayerNormalDock({
   onSkipForward,
   onFastSkip,
   onCycleRate,
-  onPickTimer,
-  onToggleAbLoop,
+  onTogglePlaybackRepeatMode,
   onToggleEpisodeList,
   onToggleStudyMode,
   onOpenVadSettings,
@@ -81,26 +84,22 @@ export const PlayerNormalDock = React.memo(function PlayerNormalDock({
   onPlayNextEpisode,
   middleSlot,
 }: PlayerNormalDockProps) {
+  const prevEpBtn = (
+    <PrevEpisodeBtn
+      canPlay={canPlayPreviousEpisode}
+      colors={colors}
+      onPress={onPlayPreviousEpisode}
+    />
+  );
+
   const prevBtn = (
     <PrevActionBtn
       hasVadSegments={hasVadSegments}
       quickLoopSec={quickLoopSec}
-      skipIconSize={38}
+      skipIconSize={36}
       colors={colors}
       onPrev={onPrev}
       onQuickLoop={onQuickLoop}
-    />
-  );
-
-  const nextBtn = (
-    <NextActionBtn
-      hasVadSegments={hasVadSegments}
-      skipForwardSec={skipForwardSec}
-      skipIconSize={38}
-      colors={colors}
-      onNext={onNext}
-      onSkipForward={onSkipForward}
-      onFastSkip={onFastSkip}
     />
   );
 
@@ -113,11 +112,32 @@ export const PlayerNormalDock = React.memo(function PlayerNormalDock({
     />
   );
 
-  const timerBtn = (
-    <TimerBtn
-      sleepTimerMinutes={sleepTimerMinutes}
+  const nextBtn = (
+    <NextActionBtn
+      hasVadSegments={hasVadSegments}
+      skipForwardSec={skipForwardSec}
+      skipIconSize={36}
       colors={colors}
-      onPickTimer={onPickTimer}
+      onNext={onNext}
+      onSkipForward={onSkipForward}
+      onFastSkip={onFastSkip}
+    />
+  );
+
+  const nextEpBtn = (
+    <NextEpisodeBtn
+      canPlay={canPlayNextEpisode}
+      colors={colors}
+      onPress={onPlayNextEpisode}
+    />
+  );
+
+  const playbackOrderBtn = (
+    <PlaybackOrderBtn
+      playbackRepeatMode={playbackRepeatMode}
+      colors={colors}
+      isDark={isDark}
+      onTogglePlaybackRepeatMode={onTogglePlaybackRepeatMode}
     />
   );
 
@@ -148,31 +168,33 @@ export const PlayerNormalDock = React.memo(function PlayerNormalDock({
     />
   );
 
-  // Row 1 (5컬럼): [배속] [이전스킵] [재생] [다음스킵] [수면] (왼손모드시 양끝 Col1/Col5 반전)
-  // Row 2 (최하단): [학습모드] [ ] [닫기] [ ] [재생목록]
-  const row1OuterLeft = isLeftHanded ? timerBtn : rateBtn;
-  const row1OuterRight = isLeftHanded ? rateBtn : timerBtn;
+  // Row 1 (5컬럼, 크기·비중 차등으로 트랙 스킵과 초 스킵 오터치 방지):
+  //   [이전트랙] [초 되감기] [재생 68px] [초 앞으로] [다음트랙]
+  // Row 2 (5컬럼, 수면버튼 제거 -> 재생순서(전체/1곡) 배치, 왼손모드시 양끝 Col1/Col5 반전):
+  //   [재생순서] [배속] [닫기] [집중모드] [재생목록]
+  const row2OuterLeft = isLeftHanded ? playlistBtn : playbackOrderBtn;
+  const row2OuterRight = isLeftHanded ? playbackOrderBtn : playlistBtn;
 
   return (
     <>
       <View style={styles.normalDockRow}>
-        <View style={styles.dockCol}>{row1OuterLeft}</View>
-        <View style={styles.dockCol}>{prevBtn}</View>
-        <View style={styles.dockCol}>{playBtn}</View>
-        <View style={styles.dockCol}>{nextBtn}</View>
-        <View style={styles.dockCol}>{row1OuterRight}</View>
+        <View style={styles.trackCol}>{prevEpBtn}</View>
+        <View style={styles.skipCol}>{prevBtn}</View>
+        <View style={styles.playCol}>{playBtn}</View>
+        <View style={styles.skipCol}>{nextBtn}</View>
+        <View style={styles.trackCol}>{nextEpBtn}</View>
       </View>
 
       {middleSlot}
 
       <View style={styles.normalDockSubRow}>
-        <View style={styles.dockCol}>{studyModeBtn}</View>
-        <View style={styles.dockCol} />
+        <View style={styles.dockCol}>{row2OuterLeft}</View>
+        <View style={styles.dockCol}>{rateBtn}</View>
         <View style={styles.dockCol}>
           <DismissChevronBtn colors={colors} onClose={onClose} />
         </View>
-        <View style={styles.dockCol} />
-        <View style={styles.dockCol}>{playlistBtn}</View>
+        <View style={styles.dockCol}>{studyModeBtn}</View>
+        <View style={styles.dockCol}>{row2OuterRight}</View>
       </View>
     </>
   );
@@ -183,13 +205,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    minHeight: 74,
+    minHeight: 78,
   },
   normalDockSubRow: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    minHeight: 40,
+    minHeight: 44,
+  },
+  trackCol: {
+    flex: 0.82,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skipCol: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playCol: {
+    flex: 1.24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   dockCol: {
     flex: 1,

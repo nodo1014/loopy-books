@@ -119,7 +119,7 @@ export function MyHomeFeatureGuideContent() {
               { color: colors.textSecondary, fontWeight: '700' },
             ]}
           >
-            팟냥이 Pro 기능
+            Podcast Books Pro 기능
           </Text>
         </View>
         <View style={styles.featureList}>

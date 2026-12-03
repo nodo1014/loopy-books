@@ -126,11 +126,11 @@ export function StudyWaveformBar({
   })();
 
   const statusMsg = (() => {
-    if (!vadSupported) return '어학 파형 분석은 이 기기에서 지원되지 않습니다';
+    if (!vadSupported) return '집중모드 파형은 이 기기에서 지원되지 않습니다';
     if (vadStatus === 'downloading') {
       return segments.length > 0
         ? '자막 구간 사용 중 · 오디오 다운로드 중...'
-        : '어학모드 오디오 준비 중...';
+        : '집중모드 오디오 준비 중...';
     }
     if (vadStatus === 'analyzing') return '음성 에너지 구간 분석 중...';
     if (vadStatus === 'error') return formattedError;
@@ -226,14 +226,14 @@ const styles = StyleSheet.create({
   },
   timeline: {
     width: '100%',
-    height: 48,
-    borderRadius: 6,
+    height: 58,
+    borderRadius: 8,
     overflow: 'hidden',
   },
   placeholderTrack: {
     width: '100%',
-    height: 48,
-    borderRadius: 6,
+    height: 58,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,

@@ -17,7 +17,7 @@ export function syncWidgetPlaybackData(item: RecentPlayItem): void {
   const payload: WidgetPayload = {
     episodeId: item.episode.id,
     episodeTitle: item.episode.title,
-    channelTitle: item.channel?.title || item.episode.channelTitle || '팟냥이',
+    channelTitle: item.channel?.title || item.episode.channelTitle || 'Podcast Books',
     artworkUrl: item.episode.artworkUrl || item.channel?.artworkUrl || undefined,
     positionSec,
     durationSec,

@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fetchDarakwonBookPublicAudio } from './darakwon-mp3.mjs';
+import { probeRemoteMp3DurationSeconds } from './mp3-duration.mjs';
 import {
   fetchGilbutBookPublicAudio,
   fetchNexusbookBookPublicZipAudio,
@@ -30,6 +31,14 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const CHANNEL_FEEDS_JSON_PATH = path.join(ROOT_DIR, 'src/data/channelFeeds.json');
 const SOURCE_FEEDS_PATH = path.join(ROOT_DIR, 'src/data/sourceFeeds.ts');
 const OUTPUT_JSON_PATH = path.join(ROOT_DIR, 'src/data/curatedCatalog.json');
+const DURATION_PROBE_CONCURRENCY = 12;
+const DURATION_PROBE_SOURCE_KINDS = new Set([
+  'gilbut_book',
+  'darakwon_playlist',
+  'nexus_zip',
+  'zip_audio',
+  'rss_audio',
+]);
 
 async function runPool(items, limit, worker) {
   const results = new Array(items.length);
@@ -51,22 +60,112 @@ async function runPool(items, limit, worker) {
   return results;
 }
 
+function loadCachedTrackDurations() {
+  const map = new Map();
+  try {
+    if (!fs.existsSync(OUTPUT_JSON_PATH)) return map;
+    const prev = JSON.parse(fs.readFileSync(OUTPUT_JSON_PATH, 'utf8'));
+    for (const ep of prev?.episodes || []) {
+      if (
+        ep?.audioUri &&
+        typeof ep.durationSeconds === 'number' &&
+        ep.durationSeconds > 0 &&
+        ep.durationSeconds !== 180
+      ) {
+        map.set(ep.audioUri, ep.durationSeconds);
+      }
+    }
+  } catch {
+    // Ignore unreadable prior catalog
+  }
+  return map;
+}
+
+/**
+ * Probes actual MP3 durations over HTTP Range for tracks whose durationSeconds is missing or 180.
+ * Reuses previously probed non-180 durations from curatedCatalog.json unless `forceProbe` is true.
+ * Mutates `track.durationSeconds` in place when probing succeeds (> 0); otherwise preserves fallback.
+ *
+ * @param {Array<{ showId: string, sourceKind: string }>} feeds
+ * @param {Map<string, { tracks: Array<{ audioUri?: string, durationSeconds?: number }> }>} audioTracksByFeed
+ * @param {{ concurrency?: number, skip?: boolean, forceProbe?: boolean }} [options]
+ */
+async function probeMissingTrackDurations(
+  feeds,
+  audioTracksByFeed,
+  { concurrency = DURATION_PROBE_CONCURRENCY, skip = false, forceProbe = false } = {}
+) {
+  const cachedDurations = forceProbe ? new Map() : loadCachedTrackDurations();
+  let reusedCount = 0;
+  const targets = [];
+  for (const feed of feeds) {
+    if (!DURATION_PROBE_SOURCE_KINDS.has(feed.sourceKind)) continue;
+    const audioData = audioTracksByFeed.get(feed.showId);
+    if (!audioData || !Array.isArray(audioData.tracks)) continue;
+    for (const track of audioData.tracks) {
+      if (!track?.audioUri) continue;
+      if (!track.durationSeconds || track.durationSeconds === 180) {
+        const cached = cachedDurations.get(track.audioUri);
+        if (cached) {
+          track.durationSeconds = cached;
+          reusedCount += 1;
+        } else {
+          targets.push({ showId: feed.showId, track });
+        }
+      }
+    }
+  }
+
+  if (reusedCount > 0) {
+    console.log(`Reused ${reusedCount} cached track durations from existing catalog.`);
+  }
+  if (targets.length === 0) return;
+  if (skip) {
+    console.log(
+      `Skipping MP3 duration probe (--skip-duration-probe); ${targets.length} tracks retain default duration.`
+    );
+    return;
+  }
+
+  console.log(`Probing MP3 durations for ${targets.length} tracks (concurrency=${concurrency})...`);
+  let probedCount = 0;
+  const probedShows = new Set();
+
+  await runPool(targets, concurrency, async ({ showId, track }) => {
+    const probed = await probeRemoteMp3DurationSeconds(track.audioUri);
+    if (probed > 0) {
+      track.durationSeconds = probed;
+      probedCount += 1;
+      probedShows.add(showId);
+    } else {
+      track.durationSeconds = track.durationSeconds || 180;
+    }
+  });
+
+  console.log(
+    `MP3 duration probe complete: ${probedCount}/${targets.length} tracks updated across ${probedShows.size} shows.`
+  );
+}
+
 function compilePatterns(patterns) {
   if (!Array.isArray(patterns) || patterns.length === 0) return [];
   return patterns.map((p) => new RegExp(p, 'i'));
 }
 
-function matchesFeedFilters(title, feed) {
+function filterTracksByFeed(tracks, feed) {
   const includeRes = compilePatterns(feed.includeTitlePatterns);
   const excludeRes = compilePatterns(feed.excludeTitlePatterns);
+  if (includeRes.length === 0 && excludeRes.length === 0) return tracks;
 
-  if (includeRes.length > 0 && !includeRes.some((re) => re.test(title))) {
-    return false;
-  }
-  if (excludeRes.some((re) => re.test(title))) {
-    return false;
-  }
-  return true;
+  return tracks.filter((t) => {
+    if (includeRes.length > 0 && !includeRes.some((re) => re.test(t.title))) {
+      return false;
+    }
+    if (excludeRes.some((re) => re.test(t.title))) {
+      return false;
+    }
+    return true;
+  });
 }
 
 function validatePayload(payload) {
@@ -228,7 +327,7 @@ async function main() {
           );
           return;
         }
-        const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+        const filtered = filterTracksByFeed(parsed.tracks, feed);
         console.log(
           `  -> [Gilbut] ${feed.showId} (${feed.gilbutBookCode}): ${filtered.length} tracks`
         );
@@ -240,14 +339,17 @@ async function main() {
           tracks: filtered,
         });
       } else if (feed.sourceKind === 'darakwon_playlist' && feed.darakwonBookId) {
-        const parsed = await fetchDarakwonBookPublicAudio(feed.darakwonBookId);
+        const parsed = await fetchDarakwonBookPublicAudio(
+          { p_id: feed.darakwonBookId, title: feed.title },
+          { coverImageUrl: feed.coverImageUrl || '' }
+        );
         if (parsed.gatedOrEmpty) {
           console.warn(
             `  ! Skipping ${feed.showId} (Darakwon ${feed.darakwonBookId}): ${parsed.gateReason}`
           );
           return;
         }
-        const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+        const filtered = filterTracksByFeed(parsed.tracks, feed);
         console.log(
           `  -> [Darakwon] ${feed.showId} (${feed.darakwonBookId}): ${filtered.length} tracks`
         );
@@ -268,7 +370,7 @@ async function main() {
             );
             return;
           }
-          const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+          const filtered = filterTracksByFeed(parsed.tracks, feed);
           console.log(
             `  -> [Nexus ZIP] ${feed.showId} (NX${feed.nexusBookId}): ${filtered.length} range tracks`
           );
@@ -286,13 +388,13 @@ async function main() {
             referer = `${new URL(targetZipUrl).origin}/`;
           } catch {}
           const parsed = await parseZipCentralDirectoryOverHttp(targetZipUrl, { referer });
-          const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+          const filtered = filterTracksByFeed(parsed.tracks, feed);
           console.log(
             `  -> [Nexus ZIP] ${feed.showId}: ${filtered.length} range tracks`
           );
           audioTracksByFeed.set(feed.showId, {
             coverImageUrl: feed.coverImageUrl || '',
-            publishedDate: feed.publishedAt || '',
+            publishedDate: feed.publishedAt || parsed.lastModifiedDate || '',
             tracks: filtered,
           });
         }
@@ -303,29 +405,38 @@ async function main() {
           referer = `${new URL(targetZipUrl).origin}/`;
         } catch {}
         const parsed = await parseZipCentralDirectoryOverHttp(targetZipUrl, { referer });
-        const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+        const filtered = filterTracksByFeed(parsed.tracks, feed);
         console.log(
           `  -> [Public ZIP] ${feed.showId}: ${filtered.length} range tracks`
         );
         audioTracksByFeed.set(feed.showId, {
           coverImageUrl: feed.coverImageUrl || '',
-          publishedDate: feed.publishedAt || '',
+          publishedDate: feed.publishedAt || parsed.lastModifiedDate || '',
           tracks: filtered,
         });
       } else if (feed.sourceKind === 'rss_audio' && feed.rssUrl) {
         const parsed = await fetchRssAudioFeed(feed.rssUrl);
-        const filtered = parsed.tracks.filter((t) => matchesFeedFilters(t.title, feed));
+        const filtered = filterTracksByFeed(parsed.tracks, feed);
         console.log(
           `  -> [RSS] ${feed.showId}: ${filtered.length} MP3 tracks`
         );
         audioTracksByFeed.set(feed.showId, {
           coverImageUrl: feed.coverImageUrl || parsed.coverImageUrl || '',
+          publishedDate: feed.publishedAt || parsed.publishedDate || '',
           tracks: filtered,
         });
       }
     } catch (err) {
       console.warn(`  ! Failed audio feed ${feed.showId}: ${err?.message || err}`);
     }
+  });
+
+  const skipDurationProbe = process.argv.includes('--skip-duration-probe');
+  const forceDurationProbe = process.argv.includes('--force-duration-probe');
+  await probeMissingTrackDurations(feeds, audioTracksByFeed, {
+    concurrency: DURATION_PROBE_CONCURRENCY,
+    skip: skipDurationProbe,
+    forceProbe: forceDurationProbe,
   });
 
   const publishersMap = new Map();

@@ -178,7 +178,7 @@ export const PlayerTrackmarksView = React.memo(function PlayerTrackmarksView({
           현재 재생 위치로 등록하면 이 쇼의 모든 에피소드에 적용됩니다.
         </Text>
 
-        {/* 3. A-B 루프 저장 / 목록 섹션 (학습모드 전용) */}
+        {/* 3. A-B 루프 저장 / 목록 섹션 (집중모드 전용) */}
         {studyModeActive ? (
           <>
             <View style={styles.abSectionHeader}>

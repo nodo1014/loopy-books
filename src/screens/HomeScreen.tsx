@@ -8,17 +8,19 @@ import {
   Text,
   View,
 } from 'react-native';
-import { BookOpen } from 'lucide-react-native';
+import BookOpen from 'lucide-react-native/icons/book-open';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { usePlayer } from '../context/PlayerContext';
 import { useTheme } from '../context/ThemeContext';
 import {
   addSubscription,
+  getDeadFeedUrls,
   getSubscriptions,
   normalizeFeedKey,
   removeSubscription,
 } from '../db/storage';
+import { getBookPodcastChannels } from '../services/bookCatalogAdapter';
 import {
   ALL_BOOK_CATEGORY_ID,
   getBookCategoryOption,
@@ -28,6 +30,7 @@ import type { StackParamList } from '../types/navigation';
 import type { PodcastChannel } from '../types/podcast';
 import {
   CategoryPickerBottomSheet,
+  computeStudyRegionCounts,
   CountryPickerBottomSheet,
   HomeSearchView,
   HomeSectionCarousel,
@@ -107,10 +110,71 @@ export function HomeScreen() {
     [feed.chartGenreId]
   );
 
+  const regionCounts = useMemo(() => {
+    const deadFeedUrls = getDeadFeedUrls();
+    const allBooks = getBookPodcastChannels('all').filter((ch) => {
+      const feedKey = ch.feedUrl ? normalizeFeedKey(ch.feedUrl) : '';
+      return !deadFeedUrls.has(ch.id) && !(feedKey && deadFeedUrls.has(feedKey));
+    });
+    const seen = new Set<string>();
+    const combined: PodcastChannel[] = [];
+    for (const ch of [...allBooks, ...feed.curated, ...feed.ambientChannels]) {
+      const feedKey = ch.feedUrl ? normalizeFeedKey(ch.feedUrl).toLowerCase() : '';
+      const key = feedKey || ch.id;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      combined.push(ch);
+    }
+    return computeStudyRegionCounts(combined);
+  }, [feed.ambientChannels, feed.curated]);
+
+  const {
+    chartsLoading: feedChartsLoading,
+    region: feedRegion,
+    selectRegion: feedSelectRegion,
+    chartGenreId: feedChartGenreId,
+    setChartGenreId: feedSetChartGenreId,
+    availableCategories: feedAvailableCategories,
+    realtimeChartEntries: feedRealtimeChartEntries,
+    unifiedEntries: feedUnifiedEntries,
+  } = feed;
+
+  useEffect(() => {
+    if (feedChartsLoading || feedRegion === 'all') return;
+    if ((regionCounts[feedRegion] ?? 0) === 0 && (regionCounts.all ?? 0) > 0) {
+      feedSelectRegion('all');
+    }
+  }, [feedChartsLoading, feedRegion, feedSelectRegion, regionCounts]);
+
+  useEffect(() => {
+    if (feedChartsLoading || feedChartGenreId === ALL_BOOK_CATEGORY_ID) return;
+    const isAvailable =
+      feedAvailableCategories.primaryOptions.some(
+        (opt) => opt.id === feedChartGenreId && (opt.count ?? 0) > 0
+      ) ||
+      feedAvailableCategories.subOptions.some(
+        (opt) => opt.id === feedChartGenreId && (opt.count ?? 0) > 0
+      );
+    if (
+      !isAvailable ||
+      (feedRealtimeChartEntries.length > 0 && feedUnifiedEntries.length === 0)
+    ) {
+      feedSetChartGenreId(ALL_BOOK_CATEGORY_ID);
+    }
+  }, [
+    feedAvailableCategories.primaryOptions,
+    feedAvailableCategories.subOptions,
+    feedChartGenreId,
+    feedChartsLoading,
+    feedRealtimeChartEntries.length,
+    feedSetChartGenreId,
+    feedUnifiedEntries.length,
+  ]);
+
   // 6. Search & RSS hook
   const localSearchChannels = useMemo(
-    () => [...feed.charts, ...feed.curated, ...feed.archiveChannels],
-    [feed.archiveChannels, feed.charts, feed.curated]
+    () => [...feed.curated, ...feed.ambientChannels],
+    [feed.ambientChannels, feed.curated]
   );
 
   const search = useHomeSearch({
@@ -267,6 +331,7 @@ export function HomeScreen() {
       <CountryPickerBottomSheet
         visible={countryPickerOpen}
         activeRegion={feed.region}
+        regionCounts={regionCounts}
         onSelectRegion={(code) => {
           feed.selectRegion(code);
           setCountryPickerOpen(false);

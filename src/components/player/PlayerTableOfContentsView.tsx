@@ -6,10 +6,19 @@ import {
   Text,
   View,
 } from 'react-native';
-import { ChevronRight, ListOrdered } from 'lucide-react-native';
-import { getBookChannelById } from '../../services/bookCatalogAdapter';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import ListOrdered from 'lucide-react-native/icons/list-ordered';
+import Play from 'lucide-react-native/icons/play';
+import { usePlayer } from '../../context/PlayerContext';
+import {
+  getBookAllEpisodes,
+  getBookChannelById,
+  isBookShowFeedUrl,
+} from '../../services/bookCatalogAdapter';
 import { HIT_SLOP_44, TYPOGRAPHY } from '../../theme/tokens';
+import type { PodcastChannel } from '../../types/podcast';
 import { decodeHtmlEntities } from '../../utils/cleanHtml';
+import { matchTocLinesToEpisodes } from './tocMatcher';
 import type { PlayerTableOfContentsViewProps } from './types';
 
 function isHeadingLine(line: string): boolean {
@@ -26,12 +35,15 @@ export const PlayerTableOfContentsView = React.memo(
     isDark,
     onOpenChannelHome,
   }: PlayerTableOfContentsViewProps) {
-    const resolvedBook = useMemo(() => {
+    const { playQueue, currentEpisode } = usePlayer();
+
+    const resolvedBook = useMemo<PodcastChannel | null>(() => {
       const fallback = getBookChannelById(episode.channelId);
-      if (!channel && !fallback) return null;
+      const base = channel ?? fallback;
+      if (!base) return null;
       return {
         ...fallback,
-        ...channel,
+        ...base,
         tableOfContents:
           channel?.tableOfContents || fallback?.tableOfContents,
       };
@@ -42,7 +54,7 @@ export const PlayerTableOfContentsView = React.memo(
     );
 
     const tocLines = useMemo(() => {
-      const raw = (resolvedBook?.tableOfContents || '').trim();
+      const raw = decodeHtmlEntities((resolvedBook?.tableOfContents || '').trim());
       if (!raw) return [];
       return raw
         .split(/\r?\n/)
@@ -52,6 +64,18 @@ export const PlayerTableOfContentsView = React.memo(
           return idx > 0 && idx < arr.length - 1 && arr[idx - 1].length > 0;
         });
     }, [resolvedBook?.tableOfContents]);
+
+    const bookEpisodes = useMemo(() => {
+      if (!resolvedBook?.feedUrl || !isBookShowFeedUrl(resolvedBook.feedUrl)) {
+        return [];
+      }
+      return getBookAllEpisodes(resolvedBook.feedUrl, 'oldest');
+    }, [resolvedBook?.feedUrl]);
+
+    const matchedIndices = useMemo(
+      () => matchTocLinesToEpisodes(tocLines, bookEpisodes),
+      [tocLines, bookEpisodes]
+    );
 
     return (
       <ScrollView
@@ -97,6 +121,89 @@ export const PlayerTableOfContentsView = React.memo(
                   return <View key={`gap_${idx}`} style={styles.lineSpacer} />;
                 }
                 const heading = isHeadingLine(line);
+                const matchedIndex = matchedIndices[idx] ?? null;
+                const matchedEp =
+                  matchedIndex !== null ? bookEpisodes[matchedIndex] : null;
+                const isActive = Boolean(
+                  matchedEp && currentEpisode?.id === matchedEp.id
+                );
+
+                if (matchedEp && matchedIndex !== null) {
+                  return (
+                    <Pressable
+                      key={`toc_${idx}`}
+                      onPress={() => {
+                        void playQueue(
+                          bookEpisodes,
+                          matchedIndex,
+                          resolvedBook ?? undefined
+                        );
+                      }}
+                      hitSlop={{ top: 2, bottom: 2, left: 4, right: 4 }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${line}, 트랙 ${matchedIndex + 1} 재생`}
+                      style={({ pressed }) => [
+                        styles.tocInteractiveRow,
+                        isActive
+                          ? {
+                              backgroundColor: colors.brandAccent + '14',
+                              borderColor: colors.brandAccent + '38',
+                            }
+                          : {
+                              borderColor: 'transparent',
+                            },
+                        pressed && { opacity: 0.72 },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          heading ? styles.headingLineInRow : styles.itemLineInRow,
+                          {
+                            color: isActive
+                              ? colors.brandAccent
+                              : heading
+                              ? colors.textPrimary
+                              : colors.textSecondary,
+                          },
+                        ]}
+                      >
+                        {line}
+                      </Text>
+
+                      <View
+                        style={[
+                          styles.trackBadge,
+                          isActive
+                            ? {
+                                backgroundColor: colors.brandAccent,
+                              }
+                            : {
+                                backgroundColor: isDark
+                                  ? 'rgba(255,255,255,0.08)'
+                                  : 'rgba(0,0,0,0.05)',
+                              },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.trackBadgeText,
+                            {
+                              color: isActive ? '#FFFFFF' : colors.textSecondary,
+                            },
+                          ]}
+                        >
+                          {isActive ? '재생 중' : `트랙 ${matchedIndex + 1}`}
+                        </Text>
+                        <Play
+                          size={10}
+                          color={isActive ? '#FFFFFF' : colors.brandAccent}
+                          fill={isActive ? '#FFFFFF' : colors.brandAccent}
+                        />
+                      </View>
+                    </Pressable>
+                  );
+                }
+
                 return (
                   <Text
                     key={`toc_${idx}`}
@@ -184,6 +291,43 @@ const styles = StyleSheet.create({
   itemLine: {
     ...TYPOGRAPHY.subhead,
     lineHeight: 21,
+  },
+  tocInteractiveRow: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    marginHorizontal: -10,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  headingLineInRow: {
+    ...TYPOGRAPHY.subhead,
+    fontWeight: '700',
+    lineHeight: 21,
+    flex: 1,
+  },
+  itemLineInRow: {
+    ...TYPOGRAPHY.subhead,
+    lineHeight: 20,
+    flex: 1,
+  },
+  trackBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    flexShrink: 0,
+  },
+  trackBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: -0.1,
   },
   emptyContainer: {
     alignItems: 'center',

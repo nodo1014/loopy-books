@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { showPlatformAlert } from '../../../utils/platformAlert';
 import { usePlayer, usePlayerBuffering } from '../../../context/PlayerContext';
 import {
@@ -151,6 +151,21 @@ export function useHomeSearch({
     ]
   );
 
+  const searchPool = useMemo((): PodcastChannel[] => {
+    const catalogBooks = getBookPodcastChannels('all');
+    const seen = new Set<string>();
+    const merged: PodcastChannel[] = [];
+
+    for (const ch of [...catalogBooks, ...localChannels]) {
+      const feedKey = ch.feedUrl ? normalizeFeedKey(ch.feedUrl).toLowerCase() : '';
+      const dedupeKey = feedKey || ch.id;
+      if (!dedupeKey || seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+      merged.push(ch);
+    }
+    return merged;
+  }, [localChannels]);
+
   const executeSearch = useCallback(
     async (rawText: string) => {
       const trimmed = rawText.trim();
@@ -162,10 +177,9 @@ export function useHomeSearch({
         return;
       }
 
-      const pool = getBookPodcastChannels();
       const localMatches = matchAndRankSearchChannels(
         trimmed,
-        pool.length > 0 ? pool : localChannels,
+        searchPool,
         []
       );
       if (searchSeqRef.current === seq) {
@@ -173,7 +187,7 @@ export function useHomeSearch({
         setIsSearching(false);
       }
     },
-    [localChannels]
+    [searchPool]
   );
 
   const updateQuery = useCallback(
@@ -191,16 +205,11 @@ export function useHomeSearch({
         return;
       }
 
-      const pool = getBookPodcastChannels();
       setSearchResults(
-        matchAndRankSearchChannels(
-          trimmed,
-          pool.length > 0 ? pool : localChannels,
-          []
-        )
+        matchAndRankSearchChannels(trimmed, searchPool, [])
       );
     },
-    [localChannels]
+    [searchPool]
   );
 
   useEffect(() => {

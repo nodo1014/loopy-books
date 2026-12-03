@@ -1,4 +1,3 @@
-import { getSettingNumber } from '../../db/storage';
 import { AppleGenreOption } from './types';
 
 export const CHART_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -68,7 +67,7 @@ export const GENRE_VISUALS: Record<string, { emoji: string; accent: string }> = 
 };
 
 export function isExplicitContentAllowed(): boolean {
-  return getSettingNumber('allowExplicitContent', 0) === 1;
+  return false;
 }
 
 export function getAppleChartGenres(

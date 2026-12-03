@@ -23,10 +23,8 @@ export const ko = {
   'settings.learnerLanguageTitle': '학습자 언어 선택',
   'settings.learnerLanguageSubtitle': '제목 · 스크립트 · 3줄 요약을 선택한 언어로 번역합니다',
   'settings.autoTranscribe': '자동 받아쓰기',
-  'settings.explicitCharts': '심야 · 19+ 차트 표시',
   'settings.exportOpml': 'OPML 내보내기',
   'settings.importOpml': 'OPML 가져오기',
-  'settings.curationCatalog': '꿀보이스 · 소장용 카탈로그',
   'settings.manageSubscription': '구독 관리',
 
   'home.titleVoice': '탐색',

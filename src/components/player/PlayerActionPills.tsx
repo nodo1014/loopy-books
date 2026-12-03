@@ -10,8 +10,8 @@ import {
   Cloud,
   CloudDownload,
   FileText,
-  Languages,
 } from 'lucide-react-native';
+import AudioLines from 'lucide-react-native/icons/audio-lines';
 import type { PlayerActionPillsProps } from './types';
 
 export const PlayerActionPills = React.memo(function PlayerActionPills({
@@ -58,9 +58,9 @@ export const PlayerActionPills = React.memo(function PlayerActionPills({
               isPro && studyModeEnabled ? colors.accentLoop : colors.bgGrouped,
           },
         ]}
-        accessibilityLabel="어학모드 전환"
+        accessibilityLabel="집중모드 전환"
       >
-        <Languages
+        <AudioLines
           size={15}
           color={isPro && studyModeEnabled ? '#FFFFFF' : colors.accentLoop}
         />
@@ -73,7 +73,7 @@ export const PlayerActionPills = React.memo(function PlayerActionPills({
             },
           ]}
         >
-          어학모드
+          집중모드
         </Text>
       </Pressable>
 

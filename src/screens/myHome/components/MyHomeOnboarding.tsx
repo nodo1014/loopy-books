@@ -33,7 +33,7 @@ export function MyHomeOnboarding({ onStartVoiceTab }: MyHomeOnboardingProps) {
             { color: colors.textPrimary, textAlign: 'center' },
           ]}
         >
-          영리하고 편안한 팟캐스트, 팟냥이 🐾
+          Podcast Books 오디오북 스튜디오
         </Text>
         <Text
           style={[
@@ -45,7 +45,7 @@ export function MyHomeOnboarding({ onStartVoiceTab }: MyHomeOnboardingProps) {
             },
           ]}
         >
-          글로벌 순위 탭에서 인기 방송을 재생하면, 팟냥이가 최근 이어듣기와 구독 채널을 차곡차곡 챙겨둔다냥!
+          탐색 탭에서 교재나 오디오북을 재생하면, Podcast Books가 최근 이어듣기와 구독 채널을 자동으로 정리해 드립니다.
         </Text>
       </View>
 

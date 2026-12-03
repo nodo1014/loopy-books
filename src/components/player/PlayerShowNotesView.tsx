@@ -51,7 +51,7 @@ export const PlayerShowNotesView = React.memo(function PlayerShowNotesView({
   }, [channel, episode.channelId]);
 
   const cleanIntro = resolvedBook?.bookIntro?.trim()
-    ? resolvedBook.bookIntro.trim()
+    ? decodeHtmlEntities(resolvedBook.bookIntro.trim())
     : cleanHtmlDescription(episode.description);
   const displayTitle = decodeHtmlEntities(episode.title);
   const displayChannelTitle = decodeHtmlEntities(episode.channelTitle);

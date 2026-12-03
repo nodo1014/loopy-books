@@ -15,6 +15,7 @@
 import {
   decodeHtmlEntities,
   fetchPublicText,
+  htmlFragmentToPlainText,
   normalizePublicUrl,
   parseZipCentralDirectoryOverHttp,
   postPublicForm,
@@ -212,17 +213,42 @@ function extractMetaContent(html, attrName, attrValue) {
 
 function normalizeIsoDateNative(raw = '') {
   const value = String(raw).trim();
-  const match = value.match(/(\d{4})\s*[-./년]\s*(\d{1,2})/);
+  const match = value.match(/(\d{4})\s*[-./년]\s*(\d{1,2})(?:\s*[-./월]\s*(\d{1,2})\s*일?)?/);
   if (!match) return '';
-  return `${match[1]}-${String(Number(match[2])).padStart(2, '0')}-01`;
+  const year = match[1];
+  const month = String(Number(match[2])).padStart(2, '0');
+  const day = match[3] ? String(Number(match[3])).padStart(2, '0') : '01';
+  return `${year}-${month}-${day}`;
+}
+
+function normalizeTitleForMatch(raw = '') {
+  return decodeHtmlEntities(String(raw || ''))
+    .replace(/[’‘`]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, '')
+    .toLowerCase();
+}
+
+function extractDarakwonSectionPlainText(html = '', heading = '') {
+  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const markerRe = new RegExp(`<div[^>]*class=['"][^'"]*dcont_tit[^'"]*['"][^>]*>\\s*${escaped}\\s*<\\/div>`, 'i');
+  const markerMatch = markerRe.exec(html);
+  if (!markerMatch) return '';
+  const after = html.slice(markerMatch.index + markerMatch[0].length);
+  const bodyStartMatch = /<div[^>]*class=['"][^'"]*dcont_txt[^'"]*['"][^>]*>/i.exec(after);
+  if (!bodyStartMatch) return '';
+  const bodyStart = bodyStartMatch.index + bodyStartMatch[0].length;
+  const rest = after.slice(bodyStart);
+  const stopMatch = /<div[^>]*class=['"][^'"]*(?:dcont_tit|cont\b|dcont_down)[^'"]*['"][^>]*>/i.exec(rest);
+  const fragment = stopMatch ? rest.slice(0, stopMatch.index) : rest.slice(0, 20000);
+  return htmlFragmentToPlainText(fragment);
 }
 
 /**
- * Best-effort official book metadata from a product page (`dt`/`dd` spec table).
- * Returns empty strings when the page is unavailable; never throws.
+ * Parse Darakwon book detail HTML (`detailProduct.asp`) into normalized book specs.
  */
-async function fetchDarakwonBookSpecs(productUrl = '') {
-  const empty = {
+export function parseDarakwonBookSpecsHtml(html = '') {
+  const specs = {
     title: '',
     author: '',
     publisher: '',
@@ -230,15 +256,13 @@ async function fetchDarakwonBookSpecs(productUrl = '') {
     isbn: '',
     price: '',
     pageCount: '',
+    bookLevelLabel: '',
+    bookIntro: '',
+    tableOfContents: '',
     coverImageUrl: '',
   };
-  if (!productUrl) return empty;
+  if (!html) return specs;
 
-  const res = await fetchPublicText(productUrl, { retries: 1 });
-  if (!res.ok || !res.text) return empty;
-
-  const html = res.text;
-  const specs = { ...empty };
   const spec = {};
   const dtDdRe = /<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi;
   let match;
@@ -249,19 +273,151 @@ async function fetchDarakwonBookSpecs(productUrl = '') {
     spec[key] = value;
   }
 
+  const itemTitRe = /<li[^>]*>\s*<span[^>]*class=['"][^'"]*item_tit[^'"]*['"][^>]*>([\s\S]*?)<\/span>([\s\S]*?)<\/li>/gi;
+  while ((match = itemTitRe.exec(html)) !== null) {
+    const key = stripHtmlTags(match[1]).replace(/\s+/g, '').toLowerCase();
+    const value = stripHtmlTags(match[2]);
+    if (!value || spec[key]) continue;
+    spec[key] = value;
+  }
+
   const author = spec.저자 || spec.역자 || spec.지은이 || '';
   if (author) specs.author = author;
   if (spec.출판사 || spec.발행처) specs.publisher = spec.출판사 || spec.발행처;
-  if (spec.발행일 || spec.출간일) specs.publishedDate = normalizeIsoDateNative(spec.발행일 || spec.출간일);
+
+  const rawDate = spec.발행일 || spec.출간일 || spec.출간 || spec.등록일 || spec.등록 || '';
+  if (rawDate) specs.publishedDate = normalizeIsoDateNative(rawDate);
+
   if (spec.isbn) specs.isbn = spec.isbn.replace(/[-\s]/g, '');
-  if (spec.정가 || spec.판매가) specs.price = spec.정가 || spec.판매가;
-  if (spec.분량 || spec.페이지) specs.pageCount = spec.분량 || spec.페이지;
+  if (spec.정가 || spec.판매가 || spec.가격) {
+    const rawPrice = spec.정가 || spec.판매가 || spec.가격;
+    const listPriceMatch = rawPrice.match(/정가\s*([\d,]+\s*원)/);
+    specs.price = listPriceMatch ? listPriceMatch[1].replace(/\s+/g, '') : rawPrice;
+  }
+  if (spec.분량 || spec.페이지) {
+    specs.pageCount = spec.분량 || spec.페이지;
+  } else if (spec.서지) {
+    const pagesMatch = spec.서지.match(/(\d+\s*쪽)/);
+    specs.pageCount = pagesMatch ? pagesMatch[1].replace(/\s+/g, '') : spec.서지;
+  }
+  if (spec.레벨 && spec.레벨 !== '없음') {
+    specs.bookLevelLabel = spec.레벨;
+  }
+
+  specs.bookIntro = extractDarakwonSectionPlainText(html, '책소개');
+  specs.tableOfContents = extractDarakwonSectionPlainText(html, '목차보기');
 
   const ogTitle = extractMetaContent(html, 'property', 'og:title');
   const ogImage = extractMetaContent(html, 'property', 'og:image');
   if (ogTitle) specs.title = stripHtmlTags(ogTitle);
   if (ogImage) specs.coverImageUrl = normalizePublicUrl(ogImage, DARAKWON_HTTP_BASE);
   return specs;
+}
+
+/**
+ * Best-effort official book metadata from a Darakwon product page.
+ * Returns empty strings when the page is unavailable; never throws.
+ */
+async function fetchDarakwonBookSpecs(productUrl = '') {
+  if (!productUrl) return parseDarakwonBookSpecsHtml('');
+  const res = await fetchPublicText(productUrl, { retries: 1 });
+  if (!res.ok || !res.text) return parseDarakwonBookSpecsHtml('');
+  return parseDarakwonBookSpecsHtml(res.text);
+}
+
+async function resolveDarakwonSearchEntry(title = '', mp3PId = '') {
+  const cleanTitle = decodeHtmlEntities(String(title || ''))
+    .replace(/[’‘`]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleanTitle) return { productUrl: '', mp3PreviewUrl: '' };
+
+  const candidates = [cleanTitle];
+  const noPrefixParen = cleanTitle.replace(/^\([^)]+\)\s*/, '').trim();
+  if (noPrefixParen && noPrefixParen !== cleanTitle) candidates.push(noPrefixParen);
+  const beforeColon = noPrefixParen.split(/[:(\[]/)[0].trim();
+  if (beforeColon && beforeColon.length >= 4 && !candidates.includes(beforeColon)) {
+    candidates.push(beforeColon);
+  }
+
+  const targetNorm = normalizeTitleForMatch(cleanTitle);
+  const mp3Num = Number(mp3PId);
+  let matchedBook = null;
+  let mp3PreviewUrl = '';
+
+  for (const query of candidates) {
+    const searchUrl =
+      `${DARAKWON_HTTP_BASE}/searching/getSearch.asp?mode=jsonSearch&scate=&stext=${encodeURIComponent(query)}`;
+    const res = await fetchPublicText(searchUrl, { retries: 1 });
+    if (!res.ok || !res.text) continue;
+    let items;
+    try {
+      items = JSON.parse(res.text.trim());
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(items) || items.length === 0) continue;
+
+    if (!mp3PreviewUrl && mp3PId) {
+      const mp3Item = items.find((item) => String(item?.p_id || '') === String(mp3PId));
+      if (mp3Item?.p_preview) {
+        mp3PreviewUrl = normalizePublicUrl(mp3Item.p_preview, DARAKWON_HTTP_BASE);
+      }
+    }
+
+    const books = items.filter((item) => String(item?.pc_id_1 || '') === '1' && item?.p_id);
+    if (books.length === 0) continue;
+
+    matchedBook =
+      books.find((item) => normalizeTitleForMatch(item.p_title) === targetNorm) ||
+      books.find(
+        (item) =>
+          Number.isFinite(mp3Num) &&
+          Math.abs(Number(item.p_id) - mp3Num) <= 5 &&
+          normalizeTitleForMatch(item.p_title).includes(normalizeTitleForMatch(beforeColon || cleanTitle))
+      ) ||
+      null;
+    if (matchedBook) break;
+  }
+
+  if (!matchedBook) {
+    return { productUrl: '', mp3PreviewUrl };
+  }
+  const q = new URLSearchParams({
+    p_id: String(matchedBook.p_id),
+    ...(matchedBook.pc_id_2 ? { pc_id_2: String(matchedBook.pc_id_2) } : {}),
+    ...(matchedBook.pc_id_3 ? { pc_id_3: String(matchedBook.pc_id_3) } : {}),
+  });
+  return {
+    productUrl: `${DARAKWON_HTTP_BASE}/books/detailProduct.asp?${q.toString()}`,
+    mp3PreviewUrl,
+  };
+}
+
+async function fetchRemoteLastModifiedIsoDate(url = '') {
+  const trimmed = String(url || '').trim();
+  if (!/^https?:\/\//i.test(trimmed)) return '';
+  const safeUrl = /[^\x20-\x7E]|\s/.test(trimmed) ? encodeURI(decodeURI(trimmed)) : trimmed;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(safeUrl, {
+      method: 'HEAD',
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return '';
+    const lm = res.headers.get('last-modified');
+    if (!lm) return '';
+    const ms = Date.parse(lm);
+    if (!Number.isFinite(ms)) return '';
+    // Darakwon server operates in KST (+09:00)
+    return new Date(ms + 9 * 3600_000).toISOString().slice(0, 10);
+  } catch {
+    clearTimeout(timer);
+    return '';
+  }
 }
 
 function buildCategoryPath(parsed) {
@@ -350,29 +506,45 @@ export async function fetchDarakwonBookPublicAudio(rawInput, options = {}) {
     // Whole-book bundle absent or not range-readable; per-track URLs still work.
   }
 
-  const productUrl = options.productUrl || '';
-  const specs = productUrl ? await fetchDarakwonBookSpecs(productUrl) : null;
   const playlistTitle = stripHtmlTags(playlist?.p_title || '');
+  let productUrl = options.productUrl || '';
+  let searchPreviewUrl = '';
+  if (!productUrl) {
+    const searchHit = await resolveDarakwonSearchEntry(playlistTitle || rawInput?.title || '', pId);
+    productUrl = searchHit.productUrl || '';
+    searchPreviewUrl = searchHit.mp3PreviewUrl || '';
+  }
+
+  const specs = productUrl ? await fetchDarakwonBookSpecs(productUrl) : null;
+  const coverImageUrl = specs?.coverImageUrl || listCover || options.coverImageUrl || searchPreviewUrl || '';
+  let publishedDate = specs?.publishedDate || '';
+  if (!publishedDate && coverImageUrl) {
+    publishedDate = await fetchRemoteLastModifiedIsoDate(coverImageUrl);
+  }
+  if (!publishedDate && tracks[0]?.audioUri) {
+    publishedDate = await fetchRemoteLastModifiedIsoDate(tracks[0].audioUri);
+  }
 
   return {
     bookId: pId,
-    bookUrl: listUrl || `${DARAKWON_HTTP_BASE}/mp3/`,
+    bookUrl: productUrl || listUrl || `${DARAKWON_HTTP_BASE}/mp3/`,
     productUrl,
     title: (specs?.title || playlistTitle).trim() || `다락원 ${pId}`,
     author: specs?.author || '',
     publisher: specs?.publisher || '',
-    publishedDate: specs?.publishedDate || '',
+    publishedDate,
     bookMeta: {
       isbn: specs?.isbn || '',
       price: specs?.price || '',
+      publicationDate: publishedDate,
       pageCount: specs?.pageCount || '',
       author: specs?.author || '',
-      bookLevelLabel: '',
-      bookIntro: '',
-      tableOfContents: '',
+      bookLevelLabel: specs?.bookLevelLabel || '',
+      bookIntro: specs?.bookIntro || '',
+      tableOfContents: specs?.tableOfContents || '',
     },
     categoryPath: buildCategoryPath(parsed),
-    coverImageUrl: specs?.coverImageUrl || listCover || '',
+    coverImageUrl,
     zipUrl,
     totalZipBytes,
     tracks,

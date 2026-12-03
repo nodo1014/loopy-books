@@ -10,6 +10,7 @@ export const MiniPlayerControls = React.memo(function MiniPlayerControls({
   studyModeActive,
   hasVadSegments,
   quickLoopSec,
+  skipForwardSec,
   prevAction,
   quickLoop,
   skipForward,
@@ -23,7 +24,7 @@ export const MiniPlayerControls = React.memo(function MiniPlayerControls({
   return (
     <View style={styles.controlsRow}>
       {studyModeActive ? (
-        /* 어학 모드: 이전 문장 구간 (길게 누르면 되감기) */
+        /* 집중모드: 이전 문장 구간 (길게 누르면 되감기) */
         <Pressable
           onPress={() => void prevAction()}
           onLongPress={hasVadSegments ? () => void quickLoop() : undefined}
@@ -39,16 +40,16 @@ export const MiniPlayerControls = React.memo(function MiniPlayerControls({
           <SkipBack size={17} color={colors.textPrimary} />
         </Pressable>
       ) : (
-        /* 일반 모드: 앞으로 15초 건너뛰기 */
+        /* 일반 모드: 설정된 시간만큼 앞으로 건너뛰기 */
         <Pressable
-          onPress={() => void skipForward(15)}
+          onPress={() => void skipForward()}
           hitSlop={HIT_SLOP_44}
           style={[styles.jumpBtn, { backgroundColor: colors.bgGrouped }]}
-          accessibilityLabel="15초 앞으로"
+          accessibilityLabel={`${skipForwardSec}초 앞으로`}
         >
           <RotateCw size={16} color={colors.textPrimary} />
           <Text style={[styles.jumpBtnText, { color: colors.textPrimary }]}>
-            15s
+            {skipForwardSec}s
           </Text>
         </Pressable>
       )}

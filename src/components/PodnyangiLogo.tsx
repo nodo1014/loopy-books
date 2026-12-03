@@ -11,9 +11,8 @@ interface PodnyangiLogoProps {
 }
 
 /**
- * 팟냥이 (Podnyangi) 공식 벡터 로고
- * - 라이트 모드: 화이트 캣 (낮잠 흰냥이) + 시그니처 오렌지 헤드폰
- * - 다크 모드: 블랙 캣 (밤마실 검냥이) + 네온 오렌지 헤드폰
+ * Podcast Books 공식 벡터 로고
+ * - 라이트 모드 / 다크 모드 자동 대응 헤드폰 아이콘
  */
 export function PodnyangiLogo({
   size = 40,
@@ -172,15 +171,15 @@ export function PodnyangiLogo({
               { color: colors.textPrimary, fontFamily: FONTS.bold },
             ]}
           >
-            팟냥이
+            Podcast Books
           </Text>
           <Text style={[styles.brandEn, { color: colors.brandAccent }]}>
-            podnyangi
+            podcast_books
           </Text>
         </View>
         {showSubtitle ? (
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {isDark ? '밤마실 검냥이와 힐링 청취 🐈‍⬛' : '낮잠 흰냥이와 스마트 팟캐스트 🐱'}
+            {isDark ? '어학 오디오북 · 정밀 루프 플레이어 (다크)' : '어학 오디오북 · 정밀 루프 플레이어'}
           </Text>
         ) : null}
       </View>

@@ -61,7 +61,7 @@ export function DesktopSidebar({
         onPress={() => onSelectTab('Home')}
         style={styles.brandHeader}
         accessibilityRole="button"
-        accessibilityLabel="팟냥이 홈으로 이동"
+        accessibilityLabel="Podcast Books 홈으로 이동"
       >
         <PodnyangiLogo size={34} />
       </Pressable>
@@ -131,8 +131,8 @@ export function DesktopSidebar({
               openAuthModal();
             } else {
               openProGate(
-                '팟냥이 Pro 멤버십',
-                '어학모드, 이북 정독 리더, 일괄 다운로드를 사용할 수 있습니다.'
+                'Podcast Books Pro 멤버십',
+                '집중모드, 이북 정독 리더, 일괄 다운로드를 사용할 수 있습니다.'
               );
             }
           }}
@@ -170,7 +170,7 @@ export function DesktopSidebar({
               ]}
               numberOfLines={1}
             >
-              {isPro ? '팟냥이 Pro' : '무료 플랜'}
+              {isPro ? 'Podcast Books Pro' : '무료 플랜'}
             </Text>
             <Text
               style={[
@@ -182,7 +182,7 @@ export function DesktopSidebar({
               {isAuthenticated && user?.email
                 ? user.email
                 : isPro
-                  ? '어학모드 · 이북 활성'
+                  ? '집중모드 · 이북 활성'
                   : 'Pro · 계정 관리'}
             </Text>
           </View>

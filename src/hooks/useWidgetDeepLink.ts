@@ -4,7 +4,7 @@ import { usePlayer, usePlayerUI } from '../context/PlayerContext';
 import { getRecentPlays } from '../db/playback';
 
 /**
- * Handle incoming widget deep links (podnyangi://resume or podnyangi://play).
+ * Handle incoming widget deep links (podcastbooks://resume or podcastbooks://play; legacy podnyangi:// supported).
  * Resumes the last played episode with smart resume position.
  */
 export function useWidgetDeepLink() {
@@ -19,7 +19,7 @@ export function useWidgetDeepLink() {
 
       try {
         const parsed = new URL(url);
-        if (parsed.protocol !== 'podnyangi:') return;
+        if (parsed.protocol !== 'podcastbooks:' && parsed.protocol !== 'podnyangi:') return;
 
         // Action: resume or play
         const action = parsed.hostname || parsed.pathname.replace(/^\/\//, '');

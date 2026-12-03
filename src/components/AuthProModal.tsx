@@ -67,8 +67,8 @@ const PRO_BENEFITS = [
   },
   {
     key: 'language-mode',
-    title: '문장 구간 분석 어학모드',
-    desc: '음성 파형 기반 문장 자동 분할, 구간 반복 및 쉐도잉 지원',
+    title: '문장 구간 분석 집중모드',
+    desc: '음성 파형 · 제스처 기반 문장 자동 분할, 구간 반복 및 쉐도잉 지원',
     Icon: Languages,
     colorKey: 'accentLoop' as const,
   },
@@ -455,11 +455,11 @@ function AuthProModalContent({
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[TYPOGRAPHY.title3, { color: colors.textPrimary }]}>
-                      {featureTitle || '팟냥이 Pro 멤버십'}
+                      {featureTitle || 'Podcast Books Pro 멤버십'}
                     </Text>
                     <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary, marginTop: 4 }]}>
                       {featureDescription ||
-                        '일괄 다운로드, 오프라인 폴더 이동, 이북 모드 및 어학모드 전체 기능을 사용할 수 있습니다.'}
+                        '일괄 다운로드, 오프라인 폴더 이동, 이북 모드 및 집중모드 전체 기능을 사용할 수 있습니다.'}
                     </Text>
                   </View>
                 </View>
@@ -520,7 +520,7 @@ function AuthProModalContent({
                   <View style={styles.sectionGap}>
                     <StatusBanner
                       type="success"
-                      text="팟냥이 Pro가 활성화되어 있습니다. 모든 Pro 기능을 자유롭게 사용하실 수 있습니다."
+                      text="Podcast Books Pro가 활성화되어 있습니다. 모든 Pro 기능을 자유롭게 사용하실 수 있습니다."
                     />
 
                     {hasPendingUnlock ? (
@@ -690,7 +690,7 @@ function AuthProModalContent({
               <View style={styles.sectionGap}>
                 <View>
                   <Text style={[TYPOGRAPHY.title3, { color: colors.textPrimary }]}>
-                    팟냥이 계정 연동
+                    Podcast Books 계정 연동
                   </Text>
                   <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary, marginTop: 4 }]}>
                     구독 목록, 북마크 및 Pro 멤버십을 클라우드에 동기화합니다.

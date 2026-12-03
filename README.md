@@ -1,4 +1,4 @@
-# Loopy Books (`podcast_books`)
+# Podcast Books (`podcast_books`)
 
 브라우징 방해 없이 **팟캐스트식 목적별·교재형 영어 학습 피드**, **출판사 MP3·PDF 학습지**, 그리고 `ytlooper`의 **정밀 구간 반복·쉐도잉 플레이어**를 결합한 영어 훈련 앱 프로젝트입니다.
 

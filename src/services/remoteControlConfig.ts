@@ -41,7 +41,7 @@ export const EARPHONE_REMOTE_OPTIONS: {
     value: 'skip',
     label: '항상 시간 이동 (되감기/앞으로)',
     shortLabel: '시간 이동',
-    description: '어학모드에서도 초 단위 되감기·건너뛰기 유지',
+    description: '집중모드에서도 초 단위 되감기·건너뛰기 유지',
   },
 ];
 
@@ -59,9 +59,9 @@ export const KEYBOARD_ARROWS_OPTIONS: {
   },
   {
     value: 'study',
-    label: '어학모드 시 구간 이동',
+    label: '집중모드 시 구간 이동',
     shortLabel: '구간 이동',
-    description: '어학모드에서 ←/→도 A/D와 같이 구간 이동',
+    description: '집중모드에서 ←/→도 A/D와 같이 구간 이동',
   },
 ];
 

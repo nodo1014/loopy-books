@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -9,15 +9,16 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import {
-  Check,
-  Download,
-  Languages,
-  MoreHorizontal,
-  Play,
-  Plus,
-  Sparkles,
-} from 'lucide-react-native';
+import BookOpen from 'lucide-react-native/icons/book-open';
+import Check from 'lucide-react-native/icons/check';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronUp from 'lucide-react-native/icons/chevron-up';
+import Download from 'lucide-react-native/icons/download';
+import Languages from 'lucide-react-native/icons/languages';
+import MoreHorizontal from 'lucide-react-native/icons/more-horizontal';
+import Play from 'lucide-react-native/icons/play';
+import Plus from 'lucide-react-native/icons/plus';
+import Sparkles from 'lucide-react-native/icons/sparkles';
 import { RetryImage } from '../../../components/RetryImage';
 import { usePro } from '../../../context/ProContext';
 import { useTheme } from '../../../context/ThemeContext';
@@ -27,7 +28,9 @@ import type {
   PodcastEpisode,
   YearCount,
 } from '../../../types/podcast';
+import { decodeHtmlEntities } from '../../../utils/cleanHtml';
 import { formatTime } from '../../../utils/formatTime';
+import type { BookProgressSummary } from '../utils/bookProgress';
 
 const CHIP_HIT_SLOP = { top: 8, bottom: 8, left: 3, right: 3 };
 
@@ -44,8 +47,10 @@ interface ShowDetailHeaderProps {
   primaryPlayIndex?: number;
   selectMode: boolean;
   handlePlayEpisode: (index: number) => void;
+  onPlayPrimary?: () => void;
   handleOpenEpisodeDetail: (ep: PodcastEpisode) => void;
   filteredEpisodesLength: number;
+  loadedEpisodesLength?: number;
   epTotal: number;
   openBatchDownloadSheet: () => void;
   handleOpenSortFilter: () => void;
@@ -55,6 +60,9 @@ interface ShowDetailHeaderProps {
   epYears: YearCount[];
   epYear: string;
   handleSelectYear: (year: string) => void;
+  bookProgress?: BookProgressSummary;
+  onlyUnfinished?: boolean;
+  onToggleOnlyUnfinished?: () => void;
 }
 
 export const ShowDetailHeader = React.memo(function ShowDetailHeader({
@@ -70,8 +78,10 @@ export const ShowDetailHeader = React.memo(function ShowDetailHeader({
   primaryPlayIndex = 0,
   selectMode,
   handlePlayEpisode,
+  onPlayPrimary,
   handleOpenEpisodeDetail,
   filteredEpisodesLength,
+  loadedEpisodesLength,
   epTotal,
   openBatchDownloadSheet,
   epQuery,
@@ -79,18 +89,41 @@ export const ShowDetailHeader = React.memo(function ShowDetailHeader({
   epYears,
   epYear,
   handleSelectYear,
+  bookProgress,
+  onlyUnfinished = false,
+  onToggleOnlyUnfinished,
 }: ShowDetailHeaderProps) {
   const { colors, isDark } = useTheme();
   const { isPro } = usePro();
   const { width: windowWidth } = useWindowDimensions();
   const isWideWeb = Platform.OS === 'web' && windowWidth >= 760;
+  const [bookInfoExpanded, setBookInfoExpanded] = useState(false);
+
+  const hasBookInfo = Boolean(
+    channel.isBooks &&
+      (channel.bookIntro ||
+        channel.author ||
+        channel.publicationDate ||
+        channel.pageCount)
+  );
+  const bookMetaSummary = [
+    channel.author,
+    channel.publicationDate,
+    channel.pageCount,
+    channel.bookLevelLabel,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const cleanBookIntro = channel.bookIntro
+    ? decodeHtmlEntities(channel.bookIntro.trim())
+    : '';
 
   const primaryActionLabel = isResume ? '이어서 재생' : '재생';
 
   const primaryPlayButton =
     !epQuery && !epYear && latestEp && !selectMode ? (
       <Pressable
-        onPress={() => handlePlayEpisode(primaryPlayIndex)}
+        onPress={() => (onPlayPrimary ? onPlayPrimary() : handlePlayEpisode(primaryPlayIndex))}
         style={({ pressed }) => [
           styles.primaryPlayBtn,
           isWideWeb && styles.primaryPlayBtnWide,
@@ -293,13 +326,106 @@ export const ShowDetailHeader = React.memo(function ShowDetailHeader({
         </Pressable>
       ) : null}
 
+      {/* Collapsible Book Info Card */}
+      {hasBookInfo && !selectMode ? (
+        <View
+          style={[
+            styles.bookInfoCard,
+            {
+              backgroundColor: isDark ? colors.bgElevated : colors.bgGrouped,
+              borderColor: colors.borderSubtle,
+            },
+          ]}
+        >
+          <Pressable
+            onPress={() => setBookInfoExpanded((prev) => !prev)}
+            hitSlop={HIT_SLOP_44}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: bookInfoExpanded }}
+            accessibilityLabel={bookInfoExpanded ? '도서 정보 접기' : '도서 정보 펼치기'}
+            style={[styles.bookInfoHeaderRow, { minHeight: 44 }]}
+          >
+            <View style={styles.bookInfoHeaderLeft}>
+              <BookOpen size={15} color={colors.brandAccent} />
+              <Text
+                style={[
+                  TYPOGRAPHY.footnote,
+                  { color: colors.textPrimary, fontWeight: '700' },
+                ]}
+              >
+                도서 정보
+              </Text>
+            </View>
+            <View style={styles.bookInfoToggleWrap}>
+              <Text
+                style={[
+                  TYPOGRAPHY.caption,
+                  { color: colors.textSecondary, fontWeight: '600' },
+                ]}
+              >
+                {bookInfoExpanded ? '접기' : '자세히'}
+              </Text>
+              {bookInfoExpanded ? (
+                <ChevronUp size={16} color={colors.textSecondary} />
+              ) : (
+                <ChevronDown size={16} color={colors.textSecondary} />
+              )}
+            </View>
+          </Pressable>
+
+          {bookMetaSummary ? (
+            <Text
+              style={[
+                TYPOGRAPHY.footnote,
+                { color: colors.textSecondary, marginTop: 6 },
+              ]}
+              numberOfLines={bookInfoExpanded ? undefined : 1}
+            >
+              {bookMetaSummary}
+            </Text>
+          ) : null}
+
+          {cleanBookIntro ? (
+            <Text
+              style={[
+                TYPOGRAPHY.subhead,
+                styles.bookIntroText,
+                { color: colors.textPrimary },
+              ]}
+              numberOfLines={bookInfoExpanded ? undefined : 2}
+            >
+              {cleanBookIntro}
+            </Text>
+          ) : null}
+
+          {bookInfoExpanded ? (
+            <View style={styles.bookInfoDetailGrid}>
+              {channel.publisherName ? (
+                <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary }]}>
+                  출판사: {channel.publisherName}
+                </Text>
+              ) : null}
+              {channel.isbn ? (
+                <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary }]}>
+                  ISBN: {channel.isbn}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* Section Header: All Episodes & Sort/Batch Download Group */}
       <View style={styles.sectionHeaderRow}>
         <Text style={[TYPOGRAPHY.title2, { color: colors.textPrimary }]}>
           에피소드{' '}
           <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
-            ({filteredEpisodesLength !== epTotal ? `${filteredEpisodesLength}/` : ''}
-            {epTotal})
+            ({onlyUnfinished && filteredEpisodesLength !== epTotal
+              ? `${filteredEpisodesLength}/${epTotal}`
+              : loadedEpisodesLength !== undefined &&
+                filteredEpisodesLength !== loadedEpisodesLength
+              ? `${filteredEpisodesLength}/${epTotal}`
+              : epTotal})
           </Text>
         </Text>
 
@@ -348,6 +474,77 @@ export const ShowDetailHeader = React.memo(function ShowDetailHeader({
           </View>
         </View>
       </View>
+
+      {/* Book-level Progress & Unfinished Filter */}
+      {bookProgress && bookProgress.totalCount > 0 ? (
+        <View style={styles.progressSection}>
+          <View style={styles.progressTopRow}>
+            <Text
+              style={[
+                TYPOGRAPHY.footnote,
+                { color: colors.textSecondary, fontWeight: '600' },
+              ]}
+            >
+              {bookProgress.completedCount} / {bookProgress.totalCount} 트랙 완료 ·{' '}
+              {bookProgress.percent}%
+            </Text>
+
+            {onToggleOnlyUnfinished ? (
+              <Pressable
+                onPress={onToggleOnlyUnfinished}
+                hitSlop={CHIP_HIT_SLOP}
+                accessibilityRole="button"
+                accessibilityState={{ selected: onlyUnfinished }}
+                style={[
+                  styles.unfinishedPill,
+                  onlyUnfinished
+                    ? {
+                        backgroundColor: colors.brandAccent,
+                        borderColor: colors.brandAccent,
+                      }
+                    : {
+                        backgroundColor: colors.bgGrouped,
+                        borderColor: colors.borderSubtle,
+                      },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.unfinishedPillText,
+                    { color: onlyUnfinished ? '#FFFFFF' : colors.textSecondary },
+                  ]}
+                >
+                  미완료만
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+          <View
+            style={[
+              styles.progressTrack,
+              {
+                backgroundColor: isDark
+                  ? 'rgba(255,255,255,0.1)'
+                  : 'rgba(0,0,0,0.08)',
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  width: `${Math.min(100, Math.max(0, bookProgress.percent))}%`,
+                  backgroundColor:
+                    bookProgress.percent >= 100
+                      ? colors.accentSuccess
+                      : colors.brandAccent,
+                },
+              ]}
+            />
+          </View>
+        </View>
+      ) : null}
 
       {/* Instant In-Show Search Input */}
       <TextInput
@@ -649,5 +846,66 @@ const styles = StyleSheet.create({
   yearChipText: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  bookInfoCard: {
+    borderRadius: SPACING.cardRadius,
+    borderWidth: 1,
+    padding: 14,
+    marginBottom: 18,
+  },
+  bookInfoHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  bookInfoHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  bookInfoToggleWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  bookIntroText: {
+    marginTop: 6,
+    lineHeight: 20,
+  },
+  bookInfoDetailGrid: {
+    marginTop: 8,
+    gap: 3,
+  },
+  progressSection: {
+    marginBottom: 12,
+    gap: 7,
+  },
+  progressTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  unfinishedPill: {
+    paddingHorizontal: 11,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  unfinishedPillText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  progressTrack: {
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+    width: '100%',
+  },
+  progressFill: {
+    height: 4,
+    borderRadius: 2,
   },
 });

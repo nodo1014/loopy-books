@@ -117,6 +117,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const currentChannelRef = useRef<PodcastChannel | null>(null);
   const vadCancelRepeatPauseRef = useRef<() => void>(() => {});
+  const vadSyncSeekRef = useRef<(sec: number) => void>(() => {});
+  const studyModeActiveRef = useRef(false);
   const vadRef = useRef<ReturnType<typeof useVadStudyController>>({} as any);
   const lockScreenOptionsRef = useRef<AudioLockScreenOptions>({
     showSeekBackward: true,
@@ -128,6 +130,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     player,
     currentChannelRef,
   });
+
+  const playbackRepeatModeRef = useRef(settings.playbackRepeatMode);
+  useLayoutEffect(() => {
+    playbackRepeatModeRef.current = settings.playbackRepeatMode;
+  });
+
+  const syncVadSeekProxy = useCallback((sec: number) => {
+    vadSyncSeekRef.current(sec);
+  }, []);
 
   const sleepTimer = usePlayerSleepTimer({ player });
 
@@ -152,6 +163,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setAbLoop: setAbLoopProxy,
     currentChannelRef,
     lockScreenOptionsRef,
+    playbackRepeatModeRef,
+    studyModeActiveRef,
+    onSeekSnap: emitSeekSnap,
+    onSyncVadSeek: syncVadSeekProxy,
     onPlaybackIntentChange: handlePlaybackIntentChange,
   });
 
@@ -336,10 +351,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   useLayoutEffect(() => {
     vadRef.current = vad;
+    studyModeActiveRef.current = vad.studyModeActive;
     vadCancelRepeatPauseRef.current = vad.cancelRepeatPause ?? (() => {});
+    vadSyncSeekRef.current = vad.syncLockAfterExternalSeek ?? (() => {});
   });
 
-  // 모드별 허용 배속 정리: 어학모드(0.7x/1x), 일반모드(1x/1.5x) 외의 배속이 남아있으면 1x로 정리
+  // 모드별 허용 배속 정리: 집중모드(0.7x/1x), 일반모드(1x/1.5x) 외의 배속이 남아있으면 1x로 정리
   const setPlaybackRateRef = useRef(settings.setPlaybackRate);
   useLayoutEffect(() => {
     setPlaybackRateRef.current = settings.setPlaybackRate;
@@ -603,6 +620,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       hasLocalAudioAvailable: queue.hasLocalAudioAvailable,
       switchToLocalAudio: queue.switchToLocalAudio,
       rate: settings.rate,
+      playbackRepeatMode: settings.playbackRepeatMode,
       quickLoopSec: settings.quickLoopSec,
       skipForwardSec: settings.skipForwardSec,
       waveformVisible: settings.waveformVisible,
@@ -618,6 +636,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       abLoop: abLoopHook.abLoop,
       savedAbLoops: abLoopHook.savedAbLoops,
       sleepTimerMinutes: sleepTimer.sleepTimerMinutes,
+      setPlaybackRepeatMode: settings.setPlaybackRepeatMode,
+      togglePlaybackRepeatMode: settings.togglePlaybackRepeatMode,
       setQuickLoopSec: settings.setQuickLoopSec,
       setSkipForwardSec: settings.setSkipForwardSec,
       setWaveformVisible: settings.setWaveformVisible,
@@ -699,6 +719,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       queue.hasLocalAudioAvailable,
       queue.switchToLocalAudio,
       settings.rate,
+      settings.playbackRepeatMode,
+      settings.setPlaybackRepeatMode,
+      settings.togglePlaybackRepeatMode,
       settings.quickLoopSec,
       settings.skipForwardSec,
       settings.waveformVisible,

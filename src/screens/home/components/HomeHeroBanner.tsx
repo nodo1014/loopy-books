@@ -43,7 +43,7 @@ export function HomeHeroBanner({
       <View style={styles.badgeRow}>
         <View style={[styles.highlightBadge, { backgroundColor: '#F59E0B22' }]}>
           <Sparkles size={12} color="#D97706" />
-          <Text style={styles.badgeText}>팟냥이 명작 셀렉션</Text>
+          <Text style={styles.badgeText}>Podcast Books 추천 셀렉션</Text>
         </View>
         {channel.isEnded ? (
           <View style={[styles.tagPill, { backgroundColor: isDark ? '#374151' : '#E5E7EB' }]}>

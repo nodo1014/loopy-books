@@ -18,23 +18,13 @@ import {
   showPlatformActionSheet,
   showPlatformAlert,
 } from '../utils/platformAlert';
-import {
-  BottomSheet,
-  BottomSheetScrollView,
-} from '../components/BottomSheet';
-import { CurationPluginSheet } from '../components/CurationPluginSheet';
+import { BottomSheet, BottomSheetScrollView } from '../components/BottomSheet';
 import { ProVadSettingsGroup } from '../components/ProVadSettingsGroup';
 import { SettingsRemoteControlsSection } from '../components/SettingsRemoteControlsSection';
 import { usePlayer } from '../context/PlayerContext';
 import { usePro } from '../context/ProContext';
 import { useTheme } from '../context/ThemeContext';
-import {
-  exportOpml,
-  getSettingNumber,
-  importOpml,
-  setSettingNumber,
-  subscribeCurationUpdates,
-} from '../db/storage';
+import { exportOpml, importOpml } from '../db/storage';
 import {
   getKeepScreenAwakeSetting,
   setKeepScreenAwakeSetting,
@@ -45,10 +35,6 @@ import {
   STT_LANGUAGE_OPTIONS,
   getSttLanguageOption,
 } from '../services/sttLanguageConfig';
-import {
-  CurationPluginStatus,
-  getCurationPluginStatus,
-} from '../services/summaryApi';
 import {
   WEB_WHISPER_MODELS,
   detectWebGpuSupportAsync,
@@ -62,9 +48,9 @@ import {
 import { SPACING, ThemeMode, TYPOGRAPHY } from '../theme/tokens';
 
 const THEME_LABELS: Record<ThemeMode, string> = {
-  light: '낮잠 흰냥이 (라이트) 🐱',
+  light: '라이트 모드',
   system: '시스템 설정 따름',
-  dark: '밤마실 검냥이 (다크) 🐈‍⬛',
+  dark: '다크 모드',
 };
 
 function SettingsSection({
@@ -114,9 +100,6 @@ export function SettingsScreen() {
     openProGate,
     syncAccount,
   } = usePro();
-  const [allowExplicit, setAllowExplicit] = useState(
-    () => getSettingNumber('allowExplicitContent', 0) === 1
-  );
   const [keepScreenAwake, setKeepScreenAwake] = useState(
     () => getKeepScreenAwakeSetting()
   );
@@ -124,7 +107,6 @@ export function SettingsScreen() {
   const [syncStatusLabel, setSyncStatusLabel] = useState<string | null>(null);
   const [langPickerOpen, setLangPickerOpen] = useState(false);
   const [sttLangPickerOpen, setSttLangPickerOpen] = useState(false);
-  const [pluginSheetOpen, setPluginSheetOpen] = useState(false);
   const [whisperPickerOpen, setWhisperPickerOpen] = useState(false);
   const [webHasGpu, setWebHasGpu] = useState(false);
   const [webWhisperModel, setWebWhisperModel] = useState<WebWhisperModelId>(() =>
@@ -133,15 +115,6 @@ export function SettingsScreen() {
   const [cachedWhisperModels, setCachedWhisperModels] = useState<
     Set<WebWhisperModelId>
   >(() => new Set());
-  const [pluginStatus, setPluginStatus] = useState<CurationPluginStatus>(() =>
-    getCurationPluginStatus()
-  );
-
-  useEffect(() => {
-    return subscribeCurationUpdates(() => {
-      setPluginStatus(getCurationPluginStatus());
-    });
-  }, []);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -174,11 +147,6 @@ export function SettingsScreen() {
     };
   }, [whisperPickerOpen]);
 
-  const toggleAllowExplicit = (next: boolean) => {
-    setAllowExplicit(next);
-    setSettingNumber('allowExplicitContent', next ? 1 : 0);
-  };
-
   const toggleKeepScreenAwake = (next: boolean) => {
     setKeepScreenAwake(next);
     setKeepScreenAwakeSetting(next);
@@ -187,12 +155,14 @@ export function SettingsScreen() {
   const pickSeconds = (
     title: string,
     options: number[],
+    currentValue: number,
     onSelect: (sec: number) => void
   ) => {
     showPlatformActionSheet({
       title,
       options: options.map((s) => ({
         label: `${s}초`,
+        selected: s === currentValue,
         onPress: () => onSelect(s),
       })),
     });
@@ -218,14 +188,14 @@ export function SettingsScreen() {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = 'voicecast-subscriptions.opml';
+        anchor.download = 'podcast-books-subscriptions.opml';
         document.body.appendChild(anchor);
         anchor.click();
         document.body.removeChild(anchor);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         return;
       }
-      const file = new File(Paths.cache, 'voicecast-subscriptions.opml');
+      const file = new File(Paths.cache, 'podcast-books-subscriptions.opml');
       file.write(xml);
       await Sharing.shareAsync(file.uri, {
         mimeType: 'text/x-opml',
@@ -323,8 +293,8 @@ export function SettingsScreen() {
             <Pressable
               onPress={() =>
                 openProGate(
-                  '팟냥이 Pro 멤버십',
-                  '일괄 다운로드, 폴더 내보내기, 이북 모드 및 어학모드를 사용할 수 있습니다.'
+                  'Podcast Books Pro 멤버십',
+                  '일괄 다운로드, 폴더 내보내기, 이북 모드 및 집중모드를 사용할 수 있습니다.'
                 )
               }
               style={[
@@ -361,7 +331,7 @@ export function SettingsScreen() {
                       },
                     ]}
                   >
-                    {isPro ? '팟냥이 Pro 활성' : '무료 플랜 (Pro 업그레이드)'}
+                    {isPro ? 'Podcast Books Pro 활성' : '무료 플랜 (Pro 업그레이드)'}
                   </Text>
                 </View>
                 <ChevronRight size={18} color={colors.textSecondary} />
@@ -415,7 +385,12 @@ export function SettingsScreen() {
         >
             <Pressable
               onPress={() =>
-                pickSeconds(t('settings.rewind'), [3, 5, 10, 15, 30], setQuickLoopSec)
+                pickSeconds(
+                  t('settings.rewind'),
+                  [3, 5, 10, 15, 30],
+                  quickLoopSec,
+                  setQuickLoopSec
+                )
               }
               style={[
                 styles.row,
@@ -436,7 +411,12 @@ export function SettingsScreen() {
 
             <Pressable
               onPress={() =>
-                pickSeconds(t('settings.forward'), [10, 15, 30, 45, 60], setSkipForwardSec)
+                pickSeconds(
+                  t('settings.forward'),
+                  [3, 5, 10, 15, 30],
+                  skipForwardSec,
+                  setSkipForwardSec
+                )
               }
               style={[
                 styles.row,
@@ -609,13 +589,7 @@ export function SettingsScreen() {
               </View>
             </Pressable>
 
-            <View
-              style={[
-                styles.row,
-                styles.rowBorder,
-                { borderBottomColor: colors.borderSubtle },
-              ]}
-            >
+            <View style={styles.row}>
               <Text style={[TYPOGRAPHY.body, { color: colors.textPrimary }]}>
                 화면 자동 꺼짐 방지
               </Text>
@@ -625,48 +599,13 @@ export function SettingsScreen() {
                 trackColor={{ true: colors.brandAccent }}
               />
             </View>
-
-            <View style={styles.row}>
-              <Text style={[TYPOGRAPHY.body, { color: colors.textPrimary }]}>
-                {t('settings.explicitCharts')}
-              </Text>
-              <Switch
-                value={allowExplicit}
-                onValueChange={toggleAllowExplicit}
-                trackColor={{ true: colors.brandAccent }}
-              />
-            </View>
         </SettingsSection>
 
         <SettingsSection
-          title="카탈로그 및 데이터"
+          title="구독 및 데이터"
           textSecondary={colors.textSecondary}
           cardBg={colors.bgElevated}
         >
-            <Pressable
-              onPress={() => setPluginSheetOpen(true)}
-              style={[
-                styles.row,
-                styles.rowBorder,
-                { borderBottomColor: colors.borderSubtle },
-              ]}
-            >
-              <Text style={[TYPOGRAPHY.body, { color: colors.textPrimary }]}>
-                {t('settings.curationCatalog')}
-              </Text>
-              <View style={styles.rowRight}>
-                <Text
-                  style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}
-                  numberOfLines={1}
-                >
-                  {pluginStatus.source === 'plugin'
-                    ? `${pluginStatus.version} (${pluginStatus.totalChannels}개)`
-                    : `내장 (${pluginStatus.totalChannels}개)`}
-                </Text>
-                <ChevronRight size={18} color={colors.textSecondary} />
-              </View>
-            </Pressable>
-
             <Pressable
               onPress={() => void handleExportOpml()}
               style={[
@@ -734,12 +673,6 @@ export function SettingsScreen() {
           })}
         </BottomSheetScrollView>
       </BottomSheet>
-
-      <CurationPluginSheet
-        visible={pluginSheetOpen}
-        onClose={() => setPluginSheetOpen(false)}
-        onStatusChange={setPluginStatus}
-      />
 
       {Platform.OS === 'web' ? (
         <BottomSheet

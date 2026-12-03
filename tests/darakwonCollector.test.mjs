@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseDarakwonInput, parseDarakwonListHtml } from '../scripts/darakwon-mp3.mjs';
+import {
+  parseDarakwonBookSpecsHtml,
+  parseDarakwonInput,
+  parseDarakwonListHtml,
+} from '../scripts/darakwon-mp3.mjs';
 
 describe('Darakwon MP3 collector inputs', () => {
   it('recognizes the free textbook MP3 list URL', () => {
@@ -21,5 +25,23 @@ describe('Darakwon MP3 collector inputs', () => {
         coverImageUrl: 'https://www.darakwon.co.kr/cover.jpg',
       }),
     ]);
+  });
+
+  it('parses 등록 date with full day and metadata from Darakwon detailProduct HTML', () => {
+    const html = `
+      <ul>
+        <li><span class="item_tit">저자</span> 김신한</li>
+        <li><span class="item_tit">등록</span> 2005.04.15</li>
+        <li><span class="item_tit">가격</span> <span class='preprice'>정가 14,500원</span></li>
+        <li><span class="item_tit">ISBN</span> 9788972552468</li>
+        <li><span class="item_tit">서지</span> 248쪽 | 600g</li>
+      </ul>`;
+    expect(parseDarakwonBookSpecsHtml(html)).toMatchObject({
+      author: '김신한',
+      publishedDate: '2005-04-15',
+      price: '14,500원',
+      isbn: '9788972552468',
+      pageCount: '248쪽',
+    });
   });
 });

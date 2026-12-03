@@ -9,19 +9,18 @@ import {
   View,
 } from 'react-native';
 import { showPlatformAlert } from '../../utils/platformAlert';
-import {
-  AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Circle,
-  Download,
-  Inbox,
-  MoreHorizontal,
-  Play,
-  Star,
-} from 'lucide-react-native';
+import AlertCircle from 'lucide-react-native/icons/alert-circle';
+import ArrowLeft from 'lucide-react-native/icons/arrow-left';
+import Check from 'lucide-react-native/icons/check';
+import CheckCircle2 from 'lucide-react-native/icons/check-circle-2';
+import ChevronLeft from 'lucide-react-native/icons/chevron-left';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Circle from 'lucide-react-native/icons/circle';
+import Download from 'lucide-react-native/icons/download';
+import Inbox from 'lucide-react-native/icons/inbox';
+import MoreHorizontal from 'lucide-react-native/icons/more-horizontal';
+import Play from 'lucide-react-native/icons/play';
+import Star from 'lucide-react-native/icons/star';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BatchDownloadSheet } from '../../components/BatchDownloadSheet';
 import { usePlayer } from '../../context/PlayerContext';
@@ -37,6 +36,7 @@ import { formatTime } from '../../utils/formatTime';
 import { ChannelSettingsOverlay } from '../home/components/ChannelSettingsOverlay';
 import { ShowDetailHeader } from './components/ShowDetailHeader';
 import { useShowDetail } from './hooks/useShowDetail';
+import { isEpisodeCompleted } from './utils/bookProgress';
 
 interface ShowDetailScreenProps {
   navigation: ShowDetailNavigationProp;
@@ -83,6 +83,13 @@ export function ShowDetailScreen({ navigation, route }: ShowDetailScreenProps) {
     const isDownloading = detail.downloadingIds.has(item.id);
     const isSelected = detail.selectedEpIds.has(item.id);
     const savedPos = detail.savedPositions.get(item.id);
+    const isCompleted = isEpisodeCompleted(item, savedPos);
+    const dateLabel = item.publishedAt ? item.publishedAt.slice(0, 10) : '';
+    const resumeLabel =
+      !isCompleted && savedPos && savedPos.positionSec > 5
+        ? `${formatTime(savedPos.positionSec)} 이어듣기`
+        : '';
+    const metaText = [dateLabel, resumeLabel].filter(Boolean).join(' · ');
 
     const translated = detail.translations.showTitleTranslation
       ? detail.translations.getTranslatedTitle(item.title)
@@ -125,14 +132,39 @@ export function ShowDetailScreen({ navigation, route }: ShowDetailScreenProps) {
           )}
 
           <View style={{ flex: 1 }}>
-            <View style={styles.episodeMetaTop}>
-              <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary }]}>
-                {item.publishedAt ? item.publishedAt.slice(0, 10) : ''}
-                {savedPos && savedPos.positionSec > 5
-                  ? ` · ${formatTime(savedPos.positionSec)} 이어듣기`
-                  : ''}
-              </Text>
-            </View>
+            {(metaText || isCompleted) ? (
+              <View style={styles.episodeMetaTop}>
+                {metaText ? (
+                  <Text
+                    style={[TYPOGRAPHY.footnote, { color: colors.textSecondary }]}
+                  >
+                    {metaText}
+                  </Text>
+                ) : null}
+                {isCompleted ? (
+                  <View
+                    style={[
+                      styles.completedBadge,
+                      { backgroundColor: colors.accentSuccess + '18' },
+                    ]}
+                  >
+                    <Check
+                      size={11}
+                      color={colors.accentSuccess}
+                      strokeWidth={2.5}
+                    />
+                    <Text
+                      style={[
+                        styles.completedBadgeText,
+                        { color: colors.accentSuccess },
+                      ]}
+                    >
+                      완료
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
 
             <Text
               style={[
@@ -366,7 +398,9 @@ export function ShowDetailScreen({ navigation, route }: ShowDetailScreenProps) {
       );
     }
 
-    const isFiltered = Boolean(detail.epQuery || detail.epYear);
+    const isFiltered = Boolean(
+      detail.epQuery || detail.epYear || detail.onlyUnfinished
+    );
     return (
       <View style={styles.emptyContainer}>
         <Inbox size={30} color={colors.textSecondary} />
@@ -380,6 +414,8 @@ export function ShowDetailScreen({ navigation, route }: ShowDetailScreenProps) {
             ? `"${detail.epQuery}" 검색 결과 없음`
             : detail.epYear
             ? `${detail.epYear}년도 에피소드 없음`
+            : detail.onlyUnfinished
+            ? '미완료 에피소드가 없습니다'
             : '에피소드가 없습니다'}
         </Text>
         <Text
@@ -388,16 +424,15 @@ export function ShowDetailScreen({ navigation, route }: ShowDetailScreenProps) {
             { color: colors.textSecondary, marginTop: 3, textAlign: 'center' },
           ]}
         >
-          {isFiltered
+          {detail.onlyUnfinished && !detail.epQuery && !detail.epYear
+            ? '모든 트랙을 완료했습니다.'
+            : isFiltered
             ? '선택한 조건에 맞는 에피소드가 없습니다.'
             : '등록된 에피소드가 아직 없습니다.'}
         </Text>
         {isFiltered ? (
           <Pressable
-            onPress={() => {
-              detail.setEpQuery('');
-              detail.handleSelectYear('');
-            }}
+            onPress={detail.resetFilters}
             style={[
               styles.resetFilterBtn,
               {
@@ -543,13 +578,15 @@ export function ShowDetailScreen({ navigation, route }: ShowDetailScreenProps) {
             handleOpenShowMenu={detail.handleOpenShowMenu}
             showTitleTranslation={detail.translations.showTitleTranslation}
             toggleTitleTranslation={detail.translations.toggleTitleTranslation}
-            latestEp={detail.primaryPlayTarget?.episode ?? detail.episodes[0]}
+            latestEp={detail.primaryPlayTarget?.episode}
             isResume={detail.primaryPlayTarget?.isResume ?? false}
             primaryPlayIndex={detail.primaryPlayTarget?.index ?? 0}
             selectMode={detail.selectMode}
             handlePlayEpisode={detail.handlePlayEpisode}
+            onPlayPrimary={detail.handlePlayPrimary}
             handleOpenEpisodeDetail={detail.handleOpenEpisodeDetail}
             filteredEpisodesLength={detail.filteredEpisodes.length}
+            loadedEpisodesLength={detail.episodes.length}
             epTotal={detail.epTotal}
             openBatchDownloadSheet={detail.openBatchDownloadSheet}
             handleOpenSortFilter={detail.handleOpenSortFilter}
@@ -559,6 +596,9 @@ export function ShowDetailScreen({ navigation, route }: ShowDetailScreenProps) {
             epYears={detail.epYears}
             epYear={detail.epYear}
             handleSelectYear={detail.handleSelectYear}
+            bookProgress={detail.bookProgress}
+            onlyUnfinished={detail.onlyUnfinished}
+            onToggleOnlyUnfinished={detail.toggleOnlyUnfinished}
           />
         }
         ListFooterComponent={renderFooter}
@@ -685,6 +725,21 @@ const styles = StyleSheet.create({
   episodeMetaTop: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  completedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  completedBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: -0.1,
   },
   episodeActionRow: {
     flexDirection: 'row',

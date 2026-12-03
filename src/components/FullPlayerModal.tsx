@@ -26,7 +26,6 @@ import { StudyWaveformBar } from './StudyWaveformBar';
 import { VadQuickSettingsSheet } from './VadQuickSettingsSheet';
 import {
   cyclePlaybackRate,
-  pickSleepTimer,
   PlayerControllerBar,
   PlayerEbookModal,
   PlayerHandleBar,
@@ -161,6 +160,8 @@ function FullPlayerModalContent({
     hasLocalAudioAvailable,
     switchToLocalAudio,
     rate,
+    playbackRepeatMode,
+    togglePlaybackRepeatMode,
     quickLoopSec,
     skipForwardSec,
     waveformVisible,
@@ -171,7 +172,6 @@ function FullPlayerModalContent({
     setVolume,
     abLoop,
     savedAbLoops,
-    sleepTimerMinutes,
     togglePlayPause,
     quickLoop,
     skipForward,
@@ -184,7 +184,6 @@ function FullPlayerModalContent({
     activateSavedAbLoop,
     deleteSavedAbLoop,
     clearCurrentAbLoop,
-    setSleepTimer,
     studyModeEnabled,
     studyModeActive,
     toggleStudyMode,
@@ -393,6 +392,9 @@ function FullPlayerModalContent({
       return;
     }
     void selectStageTab('script');
+    if (studyModeActive) {
+      setEbookVisible(true);
+    }
   }, [
     cues.length,
     cuesLoading,
@@ -401,13 +403,14 @@ function FullPlayerModalContent({
     selectStageTab,
     stageTab,
     setEbookVisible,
+    studyModeActive,
   ]);
 
   const handleOpenEbook = useCallback(() => {
     if (!isPro) {
       openProGate(
         '이북 정독 모드',
-        '원문·번역 전환, 글자 크기 조절 및 PDF 인쇄를 지원하는 이북 리더는 팟냥이 Pro 멤버십에서 이용할 수 있습니다.',
+        '원문·번역 전환, 글자 크기 조절 및 PDF 인쇄를 지원하는 이북 리더는 Podcast Books Pro 멤버십에서 이용할 수 있습니다.',
         openEbookUnlocked
       );
       return;
@@ -418,6 +421,14 @@ function FullPlayerModalContent({
   const handleDismissPlayer = useCallback(() => {
     onClose();
   }, [onClose]);
+
+  const handleToggleStudyMode = useCallback(() => {
+    const toggled = toggleStudyMode();
+    if (toggled) {
+      setIsQueueOpen(false);
+    }
+    return toggled;
+  }, [toggleStudyMode]);
 
   const handleOpenHeaderMore = useCallback(() => {
     if (!currentEpisode) return;
@@ -527,7 +538,10 @@ function FullPlayerModalContent({
             onClose={handleDismissPlayer}
             translateY={modalTranslateY}
             channelTitle={currentEpisode.channelTitle}
+            episodeTitle={currentEpisode.title}
             artworkUrl={currentEpisode.artworkUrl}
+            studyModeActive={studyModeActive}
+            onExitStudyMode={handleToggleStudyMode}
             onPressChannel={() => void handleOpenChannelHome()}
             onPressMore={handleOpenHeaderMore}
           />
@@ -599,7 +613,7 @@ function FullPlayerModalContent({
             }
           }}
           onSeekTranscript={handleTranscriptSeek}
-          onToggleStudyMode={toggleStudyMode}
+          onToggleStudyMode={handleToggleStudyMode}
           onOpenVadSettings={() => setVadSheetOpen(true)}
           onToggleDownload={() => void handleToggleDownload()}
           onOpenChannelHome={() => void handleOpenChannelHome()}
@@ -609,16 +623,20 @@ function FullPlayerModalContent({
           onCancelTranscribe={cancelTranscribe}
           onClearTranscript={clearTranscript}
           onRegenerateTranscript={() => void regenerateTranscript()}
+          onOpenEbook={studyModeActive ? handleOpenEbook : undefined}
           onClose={handleDismissPlayer}
         />
 
-        {/* 하단 컨트롤 그룹: 컴팩트하게 밀착시켜 스크립트 공간 최대 확보 */}
+        {/* 하단 컨트롤 그룹: 집중모드는 파형 + 슬라이더 + 슬림 바, 일반모드는 슬라이더 + 2줄 도크 */}
         <View
           style={styles.bottomControls}
           onLayout={handleBottomControlsLayout}
         >
           {studyModeActive && waveformVisible ? (
-            <StudyWaveformBar bookmarkPositions={bookmarkPositions} />
+            <StudyWaveformBar
+              bookmarkPositions={bookmarkPositions}
+              onOpenSettings={() => setVadSheetOpen(true)}
+            />
           ) : null}
 
           <PlayerProgressBar
@@ -635,9 +653,9 @@ function FullPlayerModalContent({
             isLeftHanded={isLeftHanded}
             isPlaying={isPlaying}
             rate={rate}
+            playbackRepeatMode={playbackRepeatMode}
             quickLoopSec={quickLoopSec}
             skipForwardSec={skipForwardSec}
-            sleepTimerMinutes={sleepTimerMinutes}
             abLoop={abLoop}
             isEpisodeListOpen={isQueueOpen}
             studyModeEnabled={studyModeEnabled}
@@ -663,16 +681,21 @@ function FullPlayerModalContent({
             }}
             playPressHandlers={playPressHandlers}
             onCycleRate={() => cyclePlaybackRate(rate, setPlaybackRate, studyModeActive)}
+            onTogglePlaybackRepeatMode={togglePlaybackRepeatMode}
             onToggleSegmentRepeat={toggleSegmentRepeat}
-            onPickTimer={() => pickSleepTimer(setSleepTimer)}
             onToggleAbLoop={toggleAbLoopPoint}
             onToggleEpisodeList={toggleQueue}
-            onToggleStudyMode={toggleStudyMode}
+            onToggleStudyMode={handleToggleStudyMode}
             onOpenVadSettings={() => setVadSheetOpen(true)}
             onOpenEbook={studyModeActive ? handleOpenEbook : undefined}
             onClose={handleDismissPlayer}
-            canPlayPreviousEpisode={queueIndex > 0}
-            canPlayNextEpisode={queueIndex < queue.length - 1}
+            canPlayPreviousEpisode={
+              queue.length > 1 && (playbackRepeatMode === 'all' || queueIndex > 0)
+            }
+            canPlayNextEpisode={
+              queue.length > 1 &&
+              (playbackRepeatMode === 'all' || queueIndex < queue.length - 1)
+            }
             onPlayPreviousEpisode={() => void playPreviousEpisode()}
             onPlayNextEpisode={() => void playNextEpisode()}
             middleSlot={
@@ -688,7 +711,7 @@ function FullPlayerModalContent({
         </View>
 
         <PlayerQueueOverlay
-          visible={isQueueOpen}
+          visible={isQueueOpen && !studyModeActive}
           currentEpisode={currentEpisode}
           queue={queue}
           queueIndex={queueIndex}

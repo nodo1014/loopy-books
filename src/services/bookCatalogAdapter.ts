@@ -21,7 +21,7 @@ interface BookCatalogIndex {
   episodesByShowId: Map<string, PodcastEpisode[]>;
 }
 
-function buildBookCatalogIndex(rawCatalog: CuratedCatalogFeed): BookCatalogIndex {
+export function buildBookCatalogIndex(rawCatalog: CuratedCatalogFeed): BookCatalogIndex {
   const audioCatalog = filterAudioOnlyCatalog(rawCatalog);
   const publishersById = new Map<string, Publisher>();
   for (const pub of audioCatalog.publishers) {
@@ -50,7 +50,7 @@ function buildBookCatalogIndex(rawCatalog: CuratedCatalogFeed): BookCatalogIndex
       audioUrl: ep.audioUri,
       artworkUrl: ep.thumbUrl || show.coverImageUrl || '',
       durationSec: ep.durationSeconds || 0,
-      publishedAt: ep.publishedAt || show.publishedAt || show.updatedAt || '',
+      publishedAt: ep.publishedAt || show.publishedAt || show.publicationDate || '',
       episodeNumber: ep.uploadOrder || ep.orderIndex,
     };
     const list = episodesByShowId.get(ep.showId) ?? [];
@@ -151,6 +151,15 @@ export function getBookChannelById(channelId?: string | null): PodcastChannel | 
     activeIndex.channels.find((ch) => ch.id === channelId) ??
     getBookChannelByFeedUrl(`${BOOK_SHOW_FEED_PREFIX}${channelId}`)
   );
+}
+
+export function getBookAllEpisodes(
+  feedUrl: string,
+  sort: 'newest' | 'oldest' = 'oldest'
+): PodcastEpisode[] {
+  const showId = extractBookShowIdFromFeedUrl(feedUrl);
+  const raw = activeIndex.episodesByShowId.get(showId) ?? [];
+  return sort === 'newest' ? [...raw].reverse() : [...raw];
 }
 
 export function getBookEpisodesPage(

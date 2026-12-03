@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { BookOpen, ChevronDown, GraduationCap, ListMusic, Lock, Moon } from 'lucide-react-native';
+import { BookOpen, ChevronDown, ListMusic, Lock } from 'lucide-react-native';
+import AudioLines from 'lucide-react-native/icons/audio-lines';
+import Repeat from 'lucide-react-native/icons/repeat';
+import Repeat1 from 'lucide-react-native/icons/repeat-1';
+import type { PlaybackRepeatMode } from '../../context/player/playbackOrder';
 import { HIT_SLOP_44 } from '../../theme/tokens';
 import { RepeatLoopIcon } from '../RepeatLoopIcon';
 import { formatRateLabel } from './playerUtils';
@@ -28,7 +32,7 @@ export const SpeedCapsuleBtn = React.memo(function SpeedCapsuleBtn({
       onPress={onCycleRate}
       hitSlop={SUBDOCK_HIT_SLOP}
       style={styles.dockItemBtn}
-      accessibilityLabel={`어학모드 배속 전환 (현재 ${rateLabel}, 원터치 0.7배 · 1배)`}
+      accessibilityLabel={`집중모드 배속 전환 (현재 ${rateLabel}, 원터치 0.7배 · 1배)`}
     >
       <View style={styles.dockIconSlot}>
         <View
@@ -109,39 +113,62 @@ export const SegmentRepeatBtn = React.memo(function SegmentRepeatBtn({
   );
 });
 
-export const TimerBtn = React.memo(function TimerBtn({
-  sleepTimerMinutes,
+export const PlaybackOrderBtn = React.memo(function PlaybackOrderBtn({
+  playbackRepeatMode,
   colors,
-  onPickTimer,
+  isDark = false,
+  onTogglePlaybackRepeatMode,
 }: {
-  sleepTimerMinutes: number | null;
+  playbackRepeatMode: PlaybackRepeatMode;
   colors: ThemeColors;
-  onPickTimer: () => void;
+  isDark?: boolean;
+  onTogglePlaybackRepeatMode: () => void;
 }) {
-  const isActive = Boolean(sleepTimerMinutes);
+  const isRepeatOne = playbackRepeatMode === 'one';
+  const label = isRepeatOne ? '1곡' : '전체';
 
   return (
     <Pressable
-      onPress={onPickTimer}
+      onPress={onTogglePlaybackRepeatMode}
       hitSlop={SUBDOCK_HIT_SLOP}
       style={styles.dockItemBtn}
+      accessibilityRole="button"
       accessibilityLabel={
-        sleepTimerMinutes ? `취침 타이머 (${sleepTimerMinutes}분 설정됨)` : '취침 타이머 설정'
+        isRepeatOne
+          ? '재생순서: 1곡 반복 (탭하여 전체반복으로 전환)'
+          : '재생순서: 전체반복 (탭하여 1곡 반복으로 전환)'
       }
     >
-      <View style={styles.dockIconSlot}>
-        <Moon
-          size={22}
-          color={isActive ? colors.brandAccent : colors.textPrimary}
-        />
-        {isActive ? (
-          <View
-            style={[
-              styles.activeBadgeDot,
-              { backgroundColor: colors.brandAccent },
-            ]}
-          />
-        ) : null}
+      <View
+        style={[
+          styles.orderPill,
+          {
+            backgroundColor: isRepeatOne
+              ? isDark
+                ? 'rgba(56, 189, 248, 0.16)'
+                : 'rgba(14, 165, 233, 0.12)'
+              : colors.bgGrouped,
+            borderColor: isRepeatOne ? colors.accentLoop : colors.borderSubtle,
+          },
+        ]}
+      >
+        {isRepeatOne ? (
+          <Repeat1 size={15} color={colors.accentLoop} strokeWidth={2.2} />
+        ) : (
+          <Repeat size={15} color={colors.textPrimary} strokeWidth={2} />
+        )}
+        <Text
+          style={[
+            styles.orderText,
+            {
+              color: isRepeatOne ? colors.accentLoop : colors.textPrimary,
+              fontWeight: isRepeatOne ? '800' : '700',
+            },
+          ]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
       </View>
     </Pressable>
   );
@@ -375,8 +402,8 @@ export const StudyModeSubBtn = React.memo(function StudyModeSubBtn({
       style={styles.dockItemBtn}
       accessibilityLabel={
         isActive
-          ? '학습모드 끄기 (길게 누르면 VAD 설정)'
-          : '학습모드 켜기 (길게 누르면 VAD 설정)'
+          ? '집중모드 끄기 (길게 누르면 분석 설정)'
+          : '집중모드 켜기 (길게 누르면 분석 설정)'
       }
     >
       <View
@@ -390,10 +417,10 @@ export const StudyModeSubBtn = React.memo(function StudyModeSubBtn({
           },
         ]}
       >
-        <GraduationCap
-          size={24}
+        <AudioLines
+          size={22}
           color={isActive ? colors.accentLoop : colors.textPrimary}
-          strokeWidth={isActive ? 2.3 : 1.8}
+          strokeWidth={isActive ? 2.3 : 1.9}
         />
         {isActive ? (
           <View
@@ -551,6 +578,22 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+    letterSpacing: -0.2,
+  },
+  orderPill: {
+    minWidth: 56,
+    height: 30,
+    paddingHorizontal: 8,
+    borderRadius: 15,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  orderText: {
+    fontSize: 12,
+    lineHeight: 15,
     letterSpacing: -0.2,
   },
 });

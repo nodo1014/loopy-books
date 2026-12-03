@@ -34,6 +34,11 @@ import { inferEpisodeLanguageCode } from '../../services/sttLanguageConfig';
 import { syncWidgetPlaybackData } from '../../services/widgetBridge';
 import { resolveZipTrackToLocalFile } from '../../services/zipTrackStreamService';
 import type { AbLoop, PodcastChannel, PodcastEpisode } from '../../types/podcast';
+import {
+  resolveManualStepIndex,
+  resolveTrackFinishAction,
+  type PlaybackRepeatMode,
+} from './playbackOrder';
 import type { PlayQueueOptions } from './types';
 import { useLocalAudioUpgrade } from './useLocalAudioUpgrade';
 
@@ -72,7 +77,26 @@ interface UsePlayerQueueArgs {
   setAbLoop: React.Dispatch<React.SetStateAction<AbLoop | null>>;
   currentChannelRef: React.MutableRefObject<PodcastChannel | null>;
   lockScreenOptionsRef?: React.MutableRefObject<AudioLockScreenOptions>;
+  playbackRepeatModeRef: React.MutableRefObject<PlaybackRepeatMode>;
+  studyModeActiveRef: React.MutableRefObject<boolean>;
+  onSeekSnap?: (sec: number) => void;
+  onSyncVadSeek?: (sec: number) => void;
   onPlaybackIntentChange?: (wantsPlaying: boolean) => void;
+}
+
+function resolveTrackIntroStartSec(
+  episodeId: string,
+  skipIntroSec?: number | null
+): number {
+  const marks = getBookmarks(episodeId);
+  const startMark = marks.find((b) => b.title?.includes('#시작'));
+  if (startMark && startMark.positionSec > 0) {
+    return startMark.positionSec;
+  }
+  if (skipIntroSec && skipIntroSec > 0) {
+    return skipIntroSec;
+  }
+  return 0;
 }
 
 export function usePlayerQueue({
@@ -85,6 +109,10 @@ export function usePlayerQueue({
   setAbLoop,
   currentChannelRef,
   lockScreenOptionsRef,
+  playbackRepeatModeRef,
+  studyModeActiveRef,
+  onSeekSnap,
+  onSyncVadSeek,
   onPlaybackIntentChange,
 }: UsePlayerQueueArgs) {
   const [currentEpisode, setCurrentEpisode] = useState<PodcastEpisode | null>(null);
@@ -180,7 +208,8 @@ export function usePlayerQueue({
       episode: PodcastEpisode,
       startAtSec?: number,
       autoPlay = true,
-      channel?: PodcastChannel | null
+      channel?: PodcastChannel | null,
+      options?: { forceStartFromBeginning?: boolean }
     ) => {
       const seq = ++loadTrackSeqRef.current;
       completedMarkedIdRef.current = '';
@@ -340,7 +369,9 @@ export function usePlayerQueue({
         lockScreenEpisodeIdRef.current = null;
       }
       let resumeSec = startAtSec;
-      if (resumeSec == null || resumeSec === 0) {
+      if (options?.forceStartFromBeginning) {
+        resumeSec = resolveTrackIntroStartSec(episode.id, chCfg?.skipIntroSec);
+      } else if (resumeSec == null || resumeSec === 0) {
         const saved = getPlaybackPosition(episode.id);
         if (
           saved &&
@@ -354,13 +385,7 @@ export function usePlayerQueue({
           );
         } else {
           // 트랙마크에 시작지점 등록돼있으면 자동 건너뛰기로 진행
-          const marks = getBookmarks(episode.id);
-          const startMark = marks.find((b) => b.title?.includes('#시작'));
-          if (startMark && startMark.positionSec > 0) {
-            resumeSec = startMark.positionSec;
-          } else if (chCfg?.skipIntroSec && chCfg.skipIntroSec > 0) {
-            resumeSec = chCfg.skipIntroSec;
-          }
+          resumeSec = resolveTrackIntroStartSec(episode.id, chCfg?.skipIntroSec);
         }
       }
       if (resumeSec != null && resumeSec > 0) {
@@ -461,7 +486,80 @@ export function usePlayerQueue({
     [loadTrack, setAbLoop, currentChannelRef, vadCancelRepeatPauseRef, syncQueue]
   );
 
-  // Auto-advance to next episode in queue when current finishes (respecting per-channel setting)
+  const restartCurrentTrack = useCallback(
+    (episode: PodcastEpisode, skipIntroSec?: number | null) => {
+      const startSec = resolveTrackIntroStartSec(episode.id, skipIntroSec);
+      completedMarkedIdRef.current = '';
+      endingAdvanceLockRef.current = false;
+      currentTimeRef.current = startSec;
+      onSeekSnap?.(startSec);
+      onSyncVadSeek?.(startSec);
+      onPlaybackIntentChange?.(true);
+      void player
+        .seekTo(startSec, 0, 0)
+        .then(() => {
+          player.play();
+        })
+        .catch(() => {
+          player.play();
+        });
+    },
+    [player, onSeekSnap, onSyncVadSeek, onPlaybackIntentChange]
+  );
+
+  const handleTrackFinishOrEnding = useCallback(
+    (
+      episode: PodcastEpisode,
+      channelContinuousPlay: boolean,
+      skipIntroSec?: number | null,
+      lockEndingAdvance = false
+    ) => {
+      const action = resolveTrackFinishAction({
+        studyModeActive: studyModeActiveRef.current,
+        playbackRepeatMode: playbackRepeatModeRef.current,
+        queueLength: queueRef.current.length,
+        queueIndex: queueIndexRef.current,
+        channelContinuousPlay,
+        ignoreContinuousSetting: ignoreContinuousSettingRef.current,
+      });
+
+      if (action.type === 'repeat_one') {
+        restartCurrentTrack(episode, skipIntroSec);
+        return;
+      }
+
+      if (action.type === 'advance') {
+        if (lockEndingAdvance) {
+          endingAdvanceLockRef.current = true;
+        }
+        queueIndexRef.current = action.nextIndex;
+        setQueueIndex(action.nextIndex);
+        const nextEp = queueRef.current[action.nextIndex];
+        currentTimeRef.current = 0;
+        setAbLoop(getAbLoop(nextEp.id));
+        setCurrentEpisode(nextEp);
+        void loadTrack(nextEp, undefined, true, undefined, {
+          forceStartFromBeginning: true,
+        });
+        return;
+      }
+
+      ignoreContinuousSettingRef.current = false;
+      onPlaybackIntentChange?.(false);
+      player.pause();
+    },
+    [
+      studyModeActiveRef,
+      playbackRepeatModeRef,
+      restartCurrentTrack,
+      setAbLoop,
+      loadTrack,
+      onPlaybackIntentChange,
+      player,
+    ]
+  );
+
+  // Auto-advance or repeat when current episode finishes
   useEffect(() => {
     if (!status.didJustFinish) {
       finishHandledRef.current = false;
@@ -475,34 +573,23 @@ export function usePlayerQueue({
     if (currentEpisode) {
       markEpisodeCompleted(currentEpisode.id);
     }
-    const activeCh = currentChannelRef.current;
-    if (
-      !ignoreContinuousSettingRef.current &&
-      activeCh &&
-      !getChannelSettings(activeCh).continuousPlay
-    ) {
+    const activeCh = currentChannelRef.current ?? currentEpisode?.channelId;
+    const chCfg = activeCh ? getChannelSettings(activeCh) : null;
+    if (!currentEpisode) {
+      ignoreContinuousSettingRef.current = false;
       onPlaybackIntentChange?.(false);
       return;
     }
-    const nextIdx = queueIndexRef.current + 1;
-    if (nextIdx < queueRef.current.length) {
-      queueIndexRef.current = nextIdx;
-      setQueueIndex(nextIdx);
-      const nextEp = queueRef.current[nextIdx];
-      currentTimeRef.current = 0;
-      setAbLoop(getAbLoop(nextEp.id));
-      setCurrentEpisode(nextEp);
-      void loadTrack(nextEp, undefined, true);
-    } else {
-      ignoreContinuousSettingRef.current = false;
-      onPlaybackIntentChange?.(false);
-    }
+    handleTrackFinishOrEnding(
+      currentEpisode,
+      chCfg?.continuousPlay ?? true,
+      chCfg?.skipIntroSec
+    );
   }, [
     currentEpisode,
     status.didJustFinish,
-    loadTrack,
-    setAbLoop,
     currentChannelRef,
+    handleTrackFinishOrEnding,
     onPlaybackIntentChange,
   ]);
 
@@ -571,26 +658,12 @@ export function usePlayerQueue({
         ) {
           completedMarkedIdRef.current = `${currentEpisode.id}_ending`;
           markEpisodeCompleted(currentEpisode.id);
-          if (ignoreContinuousSettingRef.current || chCfg.continuousPlay) {
-            const nextIdx = queueIndexRef.current + 1;
-            if (nextIdx < queueRef.current.length) {
-              endingAdvanceLockRef.current = true;
-              queueIndexRef.current = nextIdx;
-              setQueueIndex(nextIdx);
-              const nextEp = queueRef.current[nextIdx];
-              currentTimeRef.current = 0;
-              setAbLoop(getAbLoop(nextEp.id));
-              setCurrentEpisode(nextEp);
-              void loadTrack(nextEp, undefined, true);
-            } else {
-              ignoreContinuousSettingRef.current = false;
-              onPlaybackIntentChange?.(false);
-              player.pause();
-            }
-          } else {
-            onPlaybackIntentChange?.(false);
-            player.pause();
-          }
+          handleTrackFinishOrEnding(
+            currentEpisode,
+            chCfg.continuousPlay,
+            chCfg.skipIntroSec,
+            true
+          );
         }
       }
     } catch {
@@ -601,11 +674,9 @@ export function usePlayerQueue({
     durationSec,
     status.playing,
     oneSecBucket,
-    loadTrack,
-    setAbLoop,
     player,
     currentChannelRef,
-    onPlaybackIntentChange,
+    handleTrackFinishOrEnding,
   ]);
 
   // Standby restoration on cold boot
@@ -652,10 +723,16 @@ export function usePlayerQueue({
   }, [loadTrack, currentChannelRef, syncQueue]);
 
   const playNextEpisode = useCallback(async () => {
-    const nextIdx = queueIndexRef.current + 1;
-    if (nextIdx >= queueRef.current.length) {
+    const nextIdx = resolveManualStepIndex({
+      direction: 'next',
+      queueLength: queueRef.current.length,
+      queueIndex: queueIndexRef.current,
+      playbackRepeatMode: playbackRepeatModeRef.current,
+    });
+    if (nextIdx == null) {
       return false;
     }
+    vadCancelRepeatPauseRef.current();
     queueIndexRef.current = nextIdx;
     setQueueIndex(nextIdx);
     const nextEp = queueRef.current[nextIdx];
@@ -663,13 +740,19 @@ export function usePlayerQueue({
     setCurrentEpisode(nextEp);
     await loadTrack(nextEp, undefined, true);
     return true;
-  }, [loadTrack, setAbLoop]);
+  }, [loadTrack, setAbLoop, playbackRepeatModeRef, vadCancelRepeatPauseRef]);
 
   const playPreviousEpisode = useCallback(async () => {
-    const prevIdx = queueIndexRef.current - 1;
-    if (prevIdx < 0) {
+    const prevIdx = resolveManualStepIndex({
+      direction: 'prev',
+      queueLength: queueRef.current.length,
+      queueIndex: queueIndexRef.current,
+      playbackRepeatMode: playbackRepeatModeRef.current,
+    });
+    if (prevIdx == null) {
       return false;
     }
+    vadCancelRepeatPauseRef.current();
     queueIndexRef.current = prevIdx;
     setQueueIndex(prevIdx);
     const prevEp = queueRef.current[prevIdx];
@@ -677,7 +760,7 @@ export function usePlayerQueue({
     setCurrentEpisode(prevEp);
     await loadTrack(prevEp, undefined, true);
     return true;
-  }, [loadTrack, setAbLoop]);
+  }, [loadTrack, setAbLoop, playbackRepeatModeRef, vadCancelRepeatPauseRef]);
 
   const addToPlayNext = useCallback((ep: PodcastEpisode) => {
     const curIdx = queueIndexRef.current;

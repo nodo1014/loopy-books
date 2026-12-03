@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import BookOpen from 'lucide-react-native/icons/book-open';
+import Lock from 'lucide-react-native/icons/lock';
 import { usePlayer } from '../../context/PlayerContext';
 import {
   getSettingBool,
@@ -43,12 +45,14 @@ export interface StudyFocusViewProps {
   learnerLang: string;
   sourceLangHint?: string | null;
   skipTranslation?: boolean;
+  isPro?: boolean;
   isDark?: boolean;
   colors: ThemeColors;
+  onOpenEbook?: () => void;
 }
 
 /**
- * 어학모드 포커스 캔버스.
+ * 집중모드 포커스 캔버스.
  *
  * 화면 전체를 제스처 표면으로 유지하면서, 여러 문장 맥락과 현재 문장
  * 하이라이트(원문 + 번역)를 넓게 표시한다.
@@ -61,8 +65,10 @@ export function StudyFocusView({
   learnerLang,
   sourceLangHint,
   skipTranslation = false,
+  isPro = true,
   isDark = false,
   colors,
+  onOpenEbook,
 }: StudyFocusViewProps) {
   const {
     segments,
@@ -230,63 +236,92 @@ export function StudyFocusView({
           ) : null}
         </View>
 
-        {hasTimedCues ? (
-          <View
-            style={[
-              styles.syncControlPill,
-              {
-                backgroundColor: colors.bgGrouped,
-                borderColor: colors.borderSubtle,
-              },
-            ]}
-          >
-            <Pressable
-              onPress={() => updateOffset(offsetSec - SYNC_STEP_SEC)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
-              style={styles.syncStepBtn}
-              accessibilityRole="button"
-              accessibilityLabel="자막 싱크 0.5초 느리게"
+        <View style={styles.topRightGroup} pointerEvents="box-none">
+          {hasTimedCues ? (
+            <View
+              style={[
+                styles.syncControlPill,
+                {
+                  backgroundColor: colors.bgGrouped,
+                  borderColor: colors.borderSubtle,
+                },
+              ]}
             >
-              <Text style={[styles.syncStepGlyph, { color: colors.textSecondary }]}>
-                −
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                if (Math.abs(offsetSec) >= 0.05) updateOffset(0);
-              }}
-              hitSlop={{ top: 8, bottom: 8, left: 2, right: 2 }}
-              style={styles.syncLabelBtn}
-              accessibilityRole="button"
-              accessibilityLabel="자막 싱크 오프셋 초기화"
-            >
-              <Text
-                style={[
-                  styles.syncLabelText,
-                  {
-                    color:
-                      Math.abs(offsetSec) >= 0.05
-                        ? colors.brandAccent
-                        : colors.textSecondary,
-                  },
-                ]}
+              <Pressable
+                onPress={() => updateOffset(offsetSec - SYNC_STEP_SEC)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
+                style={styles.syncStepBtn}
+                accessibilityRole="button"
+                accessibilityLabel="자막 싱크 0.5초 느리게"
               >
-                {formatOffsetLabel(offsetSec)}
-              </Text>
-            </Pressable>
+                <Text style={[styles.syncStepGlyph, { color: colors.textSecondary }]}>
+                  −
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  if (Math.abs(offsetSec) >= 0.05) updateOffset(0);
+                }}
+                hitSlop={{ top: 8, bottom: 8, left: 2, right: 2 }}
+                style={styles.syncLabelBtn}
+                accessibilityRole="button"
+                accessibilityLabel="자막 싱크 오프셋 초기화"
+              >
+                <Text
+                  style={[
+                    styles.syncLabelText,
+                    {
+                      color:
+                        Math.abs(offsetSec) >= 0.05
+                          ? colors.brandAccent
+                          : colors.textSecondary,
+                    },
+                  ]}
+                >
+                  {formatOffsetLabel(offsetSec)}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => updateOffset(offsetSec + SYNC_STEP_SEC)}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
+                style={styles.syncStepBtn}
+                accessibilityRole="button"
+                accessibilityLabel="자막 싱크 0.5초 빠르게"
+              >
+                <Text style={[styles.syncStepGlyph, { color: colors.textSecondary }]}>
+                  +
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {onOpenEbook ? (
             <Pressable
-              onPress={() => updateOffset(offsetSec + SYNC_STEP_SEC)}
-              hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
-              style={styles.syncStepBtn}
+              onPress={onOpenEbook}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 8 }}
+              style={({ pressed }) => [
+                styles.floatingEbookBtn,
+                {
+                  backgroundColor: colors.bgElevated,
+                  borderColor: colors.borderSubtle,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}
               accessibilityRole="button"
-              accessibilityLabel="자막 싱크 0.5초 빠르게"
+              accessibilityLabel={isPro ? '이북 모드 열기' : '이북 모드 (Pro 기능)'}
             >
-              <Text style={[styles.syncStepGlyph, { color: colors.textSecondary }]}>
-                +
-              </Text>
+              <BookOpen
+                size={17}
+                color={isPro === false ? colors.textSecondary : colors.textPrimary}
+              />
+              {isPro === false ? (
+                <View style={styles.floatingEbookLock}>
+                  <Lock size={9} color={colors.brandAccent} />
+                </View>
+              ) : null}
             </Pressable>
-          </View>
-        ) : null}
+          ) : null}
+        </View>
       </View>
 
       {/* Main multi-sentence subtitle stream */}
@@ -495,7 +530,7 @@ const OnboardingOverlay = React.memo(function OnboardingOverlay({
         ]}
       >
         <Text style={[styles.onboardingTitle, { color: colors.textPrimary }]}>
-          어학모드 제스처
+          집중모드 제스처
         </Text>
         <Text
           style={[styles.onboardingSubtitle, { color: colors.textSecondary }]}
@@ -588,7 +623,7 @@ const styles = StyleSheet.create({
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    opacity: 0.34,
+    opacity: 0.14,
   },
   topUtilityRow: {
     flexDirection: 'row',
@@ -603,6 +638,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  topRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  floatingEbookBtn: {
+    position: 'relative',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.14,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  floatingEbookLock: {
+    position: 'absolute',
+    top: 3,
+    right: 3,
   },
   statusPill: {
     paddingHorizontal: 10,

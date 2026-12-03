@@ -223,7 +223,7 @@ export const NextActionBtn = React.memo(function NextActionBtn({
 
 export const PrevEpisodeBtn = React.memo(function PrevEpisodeBtn({
   canPlay = true,
-  size = 22,
+  size = 19,
   colors,
   onPress,
 }: {
@@ -237,10 +237,22 @@ export const PrevEpisodeBtn = React.memo(function PrevEpisodeBtn({
       onPress={canPlay ? onPress : undefined}
       disabled={!canPlay || !onPress}
       hitSlop={ROW1_ACTION_HIT_SLOP}
-      style={[styles.dockItemBtn, !canPlay && styles.disabledBtn]}
-      accessibilityLabel="이전 에피소드 재생"
+      style={({ pressed }) => [
+        styles.episodeStepBtn,
+        !canPlay && styles.disabledBtn,
+        pressed && canPlay && { opacity: 0.72 },
+      ]}
+      accessibilityLabel="이전 트랙 재생"
     >
-      <View style={styles.dockIconSlot}>
+      <View
+        style={[
+          styles.episodeStepPill,
+          {
+            backgroundColor: colors.bgGrouped,
+            borderColor: colors.borderSubtle,
+          },
+        ]}
+      >
         <SkipBack
           size={size}
           color={canPlay ? colors.textPrimary : colors.textSecondary}
@@ -253,7 +265,7 @@ export const PrevEpisodeBtn = React.memo(function PrevEpisodeBtn({
 
 export const NextEpisodeBtn = React.memo(function NextEpisodeBtn({
   canPlay = true,
-  size = 22,
+  size = 19,
   colors,
   onPress,
 }: {
@@ -267,10 +279,22 @@ export const NextEpisodeBtn = React.memo(function NextEpisodeBtn({
       onPress={canPlay ? onPress : undefined}
       disabled={!canPlay || !onPress}
       hitSlop={ROW1_ACTION_HIT_SLOP}
-      style={[styles.dockItemBtn, !canPlay && styles.disabledBtn]}
-      accessibilityLabel="다음 에피소드 재생"
+      style={({ pressed }) => [
+        styles.episodeStepBtn,
+        !canPlay && styles.disabledBtn,
+        pressed && canPlay && { opacity: 0.72 },
+      ]}
+      accessibilityLabel="다음 트랙 재생"
     >
-      <View style={styles.dockIconSlot}>
+      <View
+        style={[
+          styles.episodeStepPill,
+          {
+            backgroundColor: colors.bgGrouped,
+            borderColor: colors.borderSubtle,
+          },
+        ]}
+      >
         <SkipForward
           size={size}
           color={canPlay ? colors.textPrimary : colors.textSecondary}
@@ -288,8 +312,22 @@ const styles = StyleSheet.create({
     minWidth: 52,
     minHeight: 52,
   },
+  episodeStepBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 44,
+    minHeight: 52,
+  },
+  episodeStepPill: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   disabledBtn: {
-    opacity: 0.32,
+    opacity: 0.3,
   },
   dockIconSlot: {
     alignItems: 'center',

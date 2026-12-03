@@ -11,9 +11,9 @@ export const PlayerControllerBar = React.memo(function PlayerControllerBar({
   isLeftHanded,
   isPlaying,
   rate,
+  playbackRepeatMode,
   quickLoopSec,
   skipForwardSec,
-  sleepTimerMinutes,
   abLoop,
   isEpisodeListOpen,
   studyModeEnabled,
@@ -33,8 +33,8 @@ export const PlayerControllerBar = React.memo(function PlayerControllerBar({
   onFastSkip,
   playPressHandlers,
   onCycleRate,
+  onTogglePlaybackRepeatMode,
   onToggleSegmentRepeat,
-  onPickTimer,
   onToggleAbLoop,
   onToggleEpisodeList,
   onToggleStudyMode,
@@ -75,19 +75,35 @@ export const PlayerControllerBar = React.memo(function PlayerControllerBar({
       {studyModeActive ? (
         <PlayerStudyDock
           isLeftHanded={isLeftHanded}
+          rate={rate}
+          abLoop={abLoop}
+          segmentsCount={segmentsCount}
+          segmentRepeatEnabled={segmentRepeatEnabled}
+          colors={colors}
+          isDark={isDark}
+          onCycleRate={onCycleRate}
+          onToggleSegmentRepeat={onToggleSegmentRepeat}
+          onToggleAbLoop={onToggleAbLoop}
+          canPlayPreviousEpisode={canPlayPreviousEpisode}
+          canPlayNextEpisode={canPlayNextEpisode}
+          onPlayPreviousEpisode={onPlayPreviousEpisode}
+          onPlayNextEpisode={onPlayNextEpisode}
+          middleSlot={middleSlot}
+        />
+      ) : (
+        <PlayerNormalDock
+          isLeftHanded={isLeftHanded}
           isPlaying={isPlaying}
           hasVadSegments={hasVadSegments}
           rate={rate}
+          playbackRepeatMode={playbackRepeatMode}
           quickLoopSec={quickLoopSec}
           skipForwardSec={skipForwardSec}
-          sleepTimerMinutes={sleepTimerMinutes}
           abLoop={abLoop}
           isEpisodeListOpen={isEpisodeListOpen}
           studyModeActive={studyModeActive}
           studyModeEnabled={studyModeEnabled}
           isPro={isPro}
-          segmentsCount={segmentsCount}
-          segmentRepeatEnabled={segmentRepeatEnabled}
           colors={colors}
           isDark={isDark}
           playPressHandlers={playPressHandlers}
@@ -97,39 +113,7 @@ export const PlayerControllerBar = React.memo(function PlayerControllerBar({
           onSkipForward={onSkipForward}
           onFastSkip={onFastSkip}
           onCycleRate={onCycleRate}
-          onToggleSegmentRepeat={onToggleSegmentRepeat}
-          onPickTimer={onPickTimer}
-          onToggleAbLoop={onToggleAbLoop}
-          onToggleEpisodeList={onToggleEpisodeList}
-          onToggleStudyMode={onToggleStudyMode}
-          onOpenVadSettings={onOpenVadSettings}
-          onOpenEbook={onOpenEbook}
-          onClose={onClose}
-          middleSlot={middleSlot}
-        />
-      ) : (
-        <PlayerNormalDock
-          isLeftHanded={isLeftHanded}
-          isPlaying={isPlaying}
-          hasVadSegments={hasVadSegments}
-          rate={rate}
-          quickLoopSec={quickLoopSec}
-          skipForwardSec={skipForwardSec}
-          sleepTimerMinutes={sleepTimerMinutes}
-          abLoop={abLoop}
-          isEpisodeListOpen={isEpisodeListOpen}
-          studyModeActive={studyModeActive}
-          studyModeEnabled={studyModeEnabled}
-          isPro={isPro}
-          colors={colors}
-          playPressHandlers={playPressHandlers}
-          onPrev={onPrev}
-          onNext={onNext}
-          onQuickLoop={onQuickLoop}
-          onSkipForward={onSkipForward}
-          onFastSkip={onFastSkip}
-          onCycleRate={onCycleRate}
-          onPickTimer={onPickTimer}
+          onTogglePlaybackRepeatMode={onTogglePlaybackRepeatMode}
           onToggleAbLoop={onToggleAbLoop}
           onToggleEpisodeList={onToggleEpisodeList}
           onToggleStudyMode={onToggleStudyMode}

@@ -3,9 +3,12 @@ import type { useAudioPlayer } from 'expo-audio';
 import {
   getSettingBool,
   getSettingNumber,
+  getSettingString,
   setSettingBool,
   setSettingNumber,
+  setSettingString,
 } from '../../db/storage';
+import type { PlaybackRepeatMode } from './playbackOrder';
 import { ensurePlayerSetup } from '../../services/playerService';
 import {
   getSttLanguageSetting,
@@ -36,6 +39,26 @@ interface UsePlayerSettingsArgs {
   currentChannelRef: React.MutableRefObject<PodcastChannel | null>;
 }
 
+const QUICK_LOOP_3S_MIGRATED_KEY = 'quick_loop_default_3s_migrated';
+const SKIP_FORWARD_3S_MIGRATED_KEY = 'skip_forward_default_3s_migrated';
+
+function loadSkipSetting(
+  settingKey: 'quickLoopSec' | 'skipForwardSec',
+  migratedKey: string,
+  defaultSec: number,
+  legacyDefaults: readonly number[]
+): number {
+  const val = getSettingNumber(settingKey, defaultSec);
+  if (!getSettingBool(migratedKey, false)) {
+    setSettingBool(migratedKey, true);
+    if (legacyDefaults.includes(val)) {
+      setSettingNumber(settingKey, defaultSec);
+      return defaultSec;
+    }
+  }
+  return val;
+}
+
 export function usePlayerSettings({
   player,
   currentChannelRef,
@@ -47,22 +70,27 @@ export function usePlayerSettings({
     playerRef.current = player;
   });
 
-  const [quickLoopSec, setQuickLoopSecState] = useState(() => {
-    const val = getSettingNumber('quickLoopSec', DEFAULT_QUICK_LOOP_SEC);
-    if (val === 5) {
-      setSettingNumber('quickLoopSec', DEFAULT_QUICK_LOOP_SEC);
-      return DEFAULT_QUICK_LOOP_SEC;
-    }
-    return val;
-  });
-  const [skipForwardSec, setSkipForwardSecState] = useState(() => {
-    const val = getSettingNumber('skipForwardSec', DEFAULT_SKIP_FORWARD_SEC);
-    if (val === 15) {
-      setSettingNumber('skipForwardSec', DEFAULT_SKIP_FORWARD_SEC);
-      return DEFAULT_SKIP_FORWARD_SEC;
-    }
-    return val;
-  });
+  const [playbackRepeatMode, setPlaybackRepeatModeState] =
+    useState<PlaybackRepeatMode>(() =>
+      getSettingString('playback_repeat_mode', 'all') === 'one' ? 'one' : 'all'
+    );
+
+  const [quickLoopSec, setQuickLoopSecState] = useState(() =>
+    loadSkipSetting(
+      'quickLoopSec',
+      QUICK_LOOP_3S_MIGRATED_KEY,
+      DEFAULT_QUICK_LOOP_SEC,
+      [5, 15]
+    )
+  );
+  const [skipForwardSec, setSkipForwardSecState] = useState(() =>
+    loadSkipSetting(
+      'skipForwardSec',
+      SKIP_FORWARD_3S_MIGRATED_KEY,
+      DEFAULT_SKIP_FORWARD_SEC,
+      [15, 30]
+    )
+  );
   const [waveformVisible, setWaveformVisibleState] = useState(
     () => getSettingBool('waveform_visible', true)
   );
@@ -88,6 +116,19 @@ export function usePlayerSettings({
   const [keyboardSecondaryMode, setKeyboardSecondaryModeState] =
     useState<KeyboardSecondaryMode>(() => getKeyboardSecondaryModeSetting());
   const [volume, setVolumeState] = useState(1.0);
+
+  const setPlaybackRepeatMode = useCallback((mode: PlaybackRepeatMode) => {
+    setPlaybackRepeatModeState(mode);
+    setSettingString('playback_repeat_mode', mode);
+  }, []);
+
+  const togglePlaybackRepeatMode = useCallback(() => {
+    setPlaybackRepeatModeState((prev) => {
+      const next: PlaybackRepeatMode = prev === 'all' ? 'one' : 'all';
+      setSettingString('playback_repeat_mode', next);
+      return next;
+    });
+  }, []);
 
   const setQuickLoopSec = useCallback((sec: number) => {
     setQuickLoopSecState(sec);
@@ -178,6 +219,9 @@ export function usePlayerSettings({
     rate,
     setRate,
     globalRateRef,
+    playbackRepeatMode,
+    setPlaybackRepeatMode,
+    togglePlaybackRepeatMode,
     quickLoopSec,
     setQuickLoopSec,
     skipForwardSec,

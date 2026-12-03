@@ -9,11 +9,14 @@ import { decodeHtmlEntities } from '../../utils/cleanHtml';
 import { RetryImage } from '../RetryImage';
 import {
   NextActionBtn,
+  NextEpisodeBtn,
   PlayCircleBtn,
   PrevActionBtn,
+  PrevEpisodeBtn,
 } from '../player/PlayerControlButtons';
 import { PlayerProgressBar } from '../player/PlayerProgressBar';
 import {
+  PlaybackOrderBtn,
   RateSubBtn,
   SpeedCapsuleBtn,
   StudyModeSubBtn,
@@ -34,6 +37,12 @@ export function DesktopPlayerBar({ onExpand }: DesktopPlayerBarProps) {
     isPlaying,
     durationSec,
     rate,
+    playbackRepeatMode,
+    togglePlaybackRepeatMode,
+    queue,
+    queueIndex,
+    playPreviousEpisode,
+    playNextEpisode,
     quickLoopSec,
     skipForwardSec,
     volume,
@@ -137,6 +146,18 @@ export function DesktopPlayerBar({ onExpand }: DesktopPlayerBarProps) {
             />
           )}
 
+          {!studyModeActive ? (
+            <PrevEpisodeBtn
+              canPlay={
+                queue.length > 1 &&
+                (playbackRepeatMode === 'all' || queueIndex > 0)
+              }
+              size={16}
+              colors={colors}
+              onPress={() => void playPreviousEpisode()}
+            />
+          ) : null}
+
           <PrevActionBtn
             hasVadSegments={hasVadSegments}
             quickLoopSec={quickLoopSec}
@@ -163,6 +184,27 @@ export function DesktopPlayerBar({ onExpand }: DesktopPlayerBarProps) {
             onFastSkip={() => void skipForward(60)}
           />
 
+          {!studyModeActive ? (
+            <NextEpisodeBtn
+              canPlay={
+                queue.length > 1 &&
+                (playbackRepeatMode === 'all' || queueIndex < queue.length - 1)
+              }
+              size={16}
+              colors={colors}
+              onPress={() => void playNextEpisode()}
+            />
+          ) : null}
+
+          {!studyModeActive ? (
+            <PlaybackOrderBtn
+              playbackRepeatMode={playbackRepeatMode}
+              colors={colors}
+              isDark={isDark}
+              onTogglePlaybackRepeatMode={togglePlaybackRepeatMode}
+            />
+          ) : null}
+
           <StudyModeSubBtn
             studyModeActive={studyModeActive}
             studyModeEnabled={studyModeEnabled}
@@ -171,8 +213,8 @@ export function DesktopPlayerBar({ onExpand }: DesktopPlayerBarProps) {
             onToggleStudyMode={toggleStudyMode}
             onOpenVadSettings={() =>
               openProGate(
-                '팟냥이 Pro 어학모드',
-                '어학모드에서는 문장 구간 이동, 0.7x 배속, 이북 정독 리더를 사용할 수 있습니다.'
+                'Podcast Books Pro 집중모드',
+                '집중모드에서는 파형·제스처 기반 문장 구간 이동, 0.7x 배속, 이북 정독 리더를 사용할 수 있습니다.'
               )
             }
           />

@@ -7,9 +7,12 @@ import type {
   KeyboardArrowsMode,
   KeyboardSecondaryMode,
 } from '../../services/remoteControlConfig';
+import type { PlaybackRepeatMode } from './playbackOrder';
 
-export const DEFAULT_QUICK_LOOP_SEC = 15;
-export const DEFAULT_SKIP_FORWARD_SEC = 30;
+export type { PlaybackRepeatMode };
+
+export const DEFAULT_QUICK_LOOP_SEC = 3;
+export const DEFAULT_SKIP_FORWARD_SEC = 3;
 export const AB_SEEK_DEBOUNCE_MS = 450;
 
 export interface SeekSnap {
@@ -33,6 +36,7 @@ export interface PlayerContextValue {
   hasLocalAudioAvailable: boolean;
   switchToLocalAudio: (targetSeekSec?: number, autoPlay?: boolean) => Promise<boolean>;
   rate: number;
+  playbackRepeatMode: PlaybackRepeatMode;
   quickLoopSec: number;
   skipForwardSec: number;
   waveformVisible: boolean;
@@ -48,6 +52,8 @@ export interface PlayerContextValue {
   abLoop: AbLoop | null;
   savedAbLoops: SavedAbLoop[];
   sleepTimerMinutes: number | null;
+  setPlaybackRepeatMode: (mode: PlaybackRepeatMode) => void;
+  togglePlaybackRepeatMode: () => void;
   setQuickLoopSec: (sec: number) => void;
   setSkipForwardSec: (sec: number) => void;
   setWaveformVisible: (visible: boolean) => void;

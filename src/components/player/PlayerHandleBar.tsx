@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { ChevronRight, MoreHorizontal } from 'lucide-react-native';
+import X from 'lucide-react-native/icons/x';
 import { HIT_SLOP_44, TYPOGRAPHY } from '../../theme/tokens';
 import { decodeHtmlEntities } from '../../utils/cleanHtml';
 import { RetryImage } from '../RetryImage';
@@ -19,7 +20,10 @@ export const PlayerHandleBar = React.memo(function PlayerHandleBar({
   onClose,
   translateY,
   channelTitle,
+  episodeTitle,
   artworkUrl,
+  studyModeActive = false,
+  onExitStudyMode,
   onPressChannel,
   onPressMore,
 }: PlayerHandleBarProps) {
@@ -132,11 +136,22 @@ export const PlayerHandleBar = React.memo(function PlayerHandleBar({
   );
 
   const displayChannelTitle = decodeHtmlEntities(channelTitle);
+  const displayEpisodeTitle = decodeHtmlEntities(episodeTitle);
 
   return (
     <View style={styles.topRow}>
       <View style={styles.leftSlot}>
-        {displayChannelTitle && onPressChannel ? (
+        {studyModeActive ? (
+          displayEpisodeTitle ? (
+            <Text
+              style={[styles.focusTrackTitle, { color: colors.textSecondary }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {displayEpisodeTitle}
+            </Text>
+          ) : null
+        ) : displayChannelTitle && onPressChannel ? (
           <Pressable
             onPress={onPressChannel}
             hitSlop={HIT_SLOP_44}
@@ -177,7 +192,29 @@ export const PlayerHandleBar = React.memo(function PlayerHandleBar({
       </View>
 
       <View style={styles.rightSlot}>
-        {onPressMore ? (
+        {studyModeActive && onExitStudyMode ? (
+          <Pressable
+            onPress={onExitStudyMode}
+            hitSlop={HIT_SLOP_44}
+            style={[
+              styles.exitFocusPill,
+              {
+                backgroundColor: colors.bgGrouped,
+                borderColor: colors.borderSubtle,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="집중모드 끄기"
+          >
+            <Text
+              style={[styles.exitFocusText, { color: colors.textPrimary }]}
+              numberOfLines={1}
+            >
+              집중 끄기
+            </Text>
+            <X size={13} color={colors.textSecondary} strokeWidth={2.2} />
+          </Pressable>
+        ) : onPressMore ? (
           <Pressable
             onPress={onPressMore}
             hitSlop={HIT_SLOP_44}
@@ -225,6 +262,26 @@ const styles = StyleSheet.create({
     ...TYPOGRAPHY.subhead,
     fontWeight: '600',
     flexShrink: 1,
+  },
+  focusTrackTitle: {
+    ...TYPOGRAPHY.caption,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  exitFocusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  exitFocusText: {
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   handleHitArea: {
     paddingVertical: 10,

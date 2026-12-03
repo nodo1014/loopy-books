@@ -24,6 +24,10 @@ import {
   updateChannelSettings,
 } from '../../../db/storage';
 import {
+  getBookAllEpisodes,
+  isBookShowFeedUrl,
+} from '../../../services/bookCatalogAdapter';
+import {
   deleteDownloadedEpisode,
   downloadEpisode,
 } from '../../../services/downloadService';
@@ -47,6 +51,7 @@ import {
   useChannelBatchOperations,
 } from '../../home/hooks/useChannelBatchOperations';
 import { useChannelTranslations } from '../../home/hooks/useChannelTranslations';
+import { computeBookProgress, isEpisodeCompleted } from '../utils/bookProgress';
 import {
   openEpisodeActionSheet,
   openShowActionSheet,
@@ -92,6 +97,7 @@ export function useShowDetail(
     () => initialSnapshot?.years ?? []
   );
   const [epYear, setEpYear] = useState<string>('');
+  const [onlyUnfinished, setOnlyUnfinished] = useState(false);
   const [subscribed, setSubscribed] = useState(() => isSubscribed(channel.id));
   const [favIds, setFavIds] = useState<Set<string>>(
     () => new Set(getFavorites().map((f) => f.id))
@@ -111,6 +117,7 @@ export function useShowDetail(
   });
 
   const activeChannelFeedRef = useRef<string>(normalizeFeedKey(channel.feedUrl || ''));
+  const pageRequestSeqRef = useRef(0);
   const translations = useChannelTranslations({ activeChannelFeedRef });
   const translationsRef = useRef(translations);
   useEffect(() => {
@@ -143,6 +150,7 @@ export function useShowDetail(
       }
       setEpisodesLoading(true);
       setLoadError(null);
+      const reqSeq = ++pageRequestSeqRef.current;
       try {
         const reqKey = normalizeFeedKey(ch.feedUrl);
         const res = await fetchPodcastEpisodesPage(
@@ -159,7 +167,10 @@ export function useShowDetail(
             forceRefresh,
           }
         );
-        if (activeChannelFeedRef.current && activeChannelFeedRef.current !== reqKey) {
+        if (
+          pageRequestSeqRef.current !== reqSeq ||
+          (activeChannelFeedRef.current && activeChannelFeedRef.current !== reqKey)
+        ) {
           return;
         }
         setEpisodes(res.episodes);
@@ -184,12 +195,15 @@ export function useShowDetail(
           console.warn('title translation error in loadChannelPage:', transErr);
         }
       } catch (err) {
+        if (pageRequestSeqRef.current !== reqSeq) return;
         console.warn('loadChannelPage error:', err);
         setLoadError(
           err instanceof Error ? err.message : '에피소드를 불러올 수 없습니다.'
         );
       } finally {
-        setEpisodesLoading(false);
+        if (pageRequestSeqRef.current === reqSeq) {
+          setEpisodesLoading(false);
+        }
       }
     },
     []
@@ -243,6 +257,15 @@ export function useShowDetail(
   }, []);
 
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current);
+        searchTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const handleSearchChange = useCallback(
     (q: string) => {
       setEpQuery(q);
@@ -255,6 +278,17 @@ export function useShowDetail(
     },
     [channel, epSort, epYear, loadChannelPage]
   );
+
+  const resetFilters = useCallback(() => {
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+    setEpQuery('');
+    setEpYear('');
+    setOnlyUnfinished(false);
+    void loadChannelPage(channel, 0, epSort, '', '');
+  }, [channel, epSort, loadChannelPage]);
 
   const toggleSubscribe = useCallback(() => {
     if (subscribed) {
@@ -324,7 +358,38 @@ export function useShowDetail(
     [channel]
   );
 
-  const filteredEpisodes = episodes;
+  const toggleOnlyUnfinished = useCallback(() => {
+    setOnlyUnfinished((prev) => !prev);
+  }, []);
+
+  const allBookEpisodes = useMemo(() => {
+    if (!channel?.feedUrl || !isBookShowFeedUrl(channel.feedUrl)) {
+      return null;
+    }
+    return getBookAllEpisodes(channel.feedUrl, epSort);
+  }, [channel?.feedUrl, epSort]);
+
+  const bookProgress = useMemo(
+    () =>
+      computeBookProgress(
+        allBookEpisodes && allBookEpisodes.length > 0 ? allBookEpisodes : episodes,
+        savedPositions
+      ),
+    [allBookEpisodes, episodes, savedPositions]
+  );
+
+  const filteredEpisodes = useMemo(() => {
+    if (!onlyUnfinished) return episodes;
+    // For book feeds without active search/year pagination, filter across all tracks so
+    // completing page 0 (tracks 1..30) still surfaces tracks 31+ in unfinished mode.
+    const source =
+      allBookEpisodes && allBookEpisodes.length > 0 && !epQuery && !epYear
+        ? allBookEpisodes
+        : episodes;
+    return source.filter(
+      (ep) => !isEpisodeCompleted(ep, savedPositions.get(ep.id))
+    );
+  }, [allBookEpisodes, epQuery, epYear, episodes, onlyUnfinished, savedPositions]);
 
   const toggleSelectEp = useCallback((epId: string) => {
     batch.setSelectedEpIds((prev) => {
@@ -560,16 +625,24 @@ export function useShowDetail(
   }, [batch.selectMode, channel, navigation, toggleSelectEp]);
 
   const handleOpenShowMenu = useCallback(() => {
+    const playableQueue =
+      filteredEpisodes.length > 0
+        ? filteredEpisodes
+        : allBookEpisodes && allBookEpisodes.length > 0
+        ? allBookEpisodes
+        : episodes;
     openShowActionSheet({
       channel,
       subscribed,
       onToggleSubscribe: toggleSubscribe,
-      onPlayFirst: episodes[0] ? () => void playQueue(filteredEpisodes, 0, channel) : undefined,
+      onPlayFirst: playableQueue[0]
+        ? () => void playQueue(playableQueue, 0, channel)
+        : undefined,
       onOpenBatchMenu: openBatchDownloadSheet,
       onOpenSettings: () => setChannelSettingsOpen(true),
       onRefreshFeed: () => void handleRefresh(),
     });
-  }, [channel, subscribed, toggleSubscribe, episodes, playQueue, filteredEpisodes, openBatchDownloadSheet, handleRefresh]);
+  }, [allBookEpisodes, channel, subscribed, toggleSubscribe, episodes, playQueue, filteredEpisodes, openBatchDownloadSheet, handleRefresh]);
 
   const handleOpenSortFilter = useCallback(() => {
     openSortFilterActionSheet({
@@ -654,14 +727,23 @@ export function useShowDetail(
   }, [downloadingIds, batch.downloadingIds]);
 
   const primaryPlayTarget = useMemo(() => {
-    if (episodes.length === 0) return null;
+    const basePool =
+      onlyUnfinished
+        ? filteredEpisodes
+        : allBookEpisodes && allBookEpisodes.length > 0 && !epQuery && !epYear
+        ? allBookEpisodes
+        : filteredEpisodes;
+    if (basePool.length === 0) return null;
 
     if (currentEpisode) {
-      const activeIdx = episodes.findIndex((ep) => ep.id === currentEpisode.id);
+      const activeIdx = basePool.findIndex(
+        (ep) => ep.id === currentEpisode.id
+      );
       if (activeIdx >= 0) {
         return {
-          episode: episodes[activeIdx],
+          episode: basePool[activeIdx],
           index: activeIdx,
+          queue: basePool,
           isResume: true,
         };
       }
@@ -669,12 +751,13 @@ export function useShowDetail(
 
     let bestPosIdx = -1;
     let bestUpdatedAt = -1;
-    for (let i = 0; i < episodes.length; i++) {
-      const pos = savedPositions.get(episodes[i].id);
+    for (let i = 0; i < basePool.length; i++) {
+      const ep = basePool[i];
+      const pos = savedPositions.get(ep.id);
       if (
         pos &&
         pos.positionSec > 5 &&
-        (!pos.durationSec || pos.positionSec < pos.durationSec - 5) &&
+        !isEpisodeCompleted(ep, pos) &&
         pos.updatedAt > bestUpdatedAt
       ) {
         bestUpdatedAt = pos.updatedAt;
@@ -683,8 +766,9 @@ export function useShowDetail(
     }
     if (bestPosIdx >= 0) {
       return {
-        episode: episodes[bestPosIdx],
+        episode: basePool[bestPosIdx],
         index: bestPosIdx,
+        queue: basePool,
         isResume: true,
       };
     }
@@ -692,9 +776,11 @@ export function useShowDetail(
     const inboxStates = getEpisodeInboxStates();
     let hasCompletedAny = false;
     let firstUncompletedIdx = -1;
-    for (let i = 0; i < episodes.length; i++) {
-      const st = inboxStates.get(episodes[i].id);
-      if (st?.completed) {
+    for (let i = 0; i < basePool.length; i++) {
+      const ep = basePool[i];
+      const st = inboxStates.get(ep.id);
+      const completed = Boolean(st?.completed) || isEpisodeCompleted(ep, savedPositions.get(ep.id));
+      if (completed) {
         hasCompletedAny = true;
       } else if (firstUncompletedIdx === -1) {
         firstUncompletedIdx = i;
@@ -702,23 +788,37 @@ export function useShowDetail(
     }
     if (hasCompletedAny && firstUncompletedIdx >= 0) {
       return {
-        episode: episodes[firstUncompletedIdx],
+        episode: basePool[firstUncompletedIdx],
         index: firstUncompletedIdx,
+        queue: basePool,
         isResume: true,
       };
     }
 
     return {
-      episode: episodes[0],
+      episode: basePool[0],
       index: 0,
+      queue: basePool,
       isResume: false,
     };
-  }, [currentEpisode, episodes, savedPositions]);
+  }, [allBookEpisodes, currentEpisode, epQuery, epYear, filteredEpisodes, onlyUnfinished, savedPositions]);
+
+  const handlePlayPrimary = useCallback(() => {
+    if (!primaryPlayTarget) return;
+    void playQueue(primaryPlayTarget.queue, primaryPlayTarget.index, channel);
+    setPlayerExpanded(true);
+  }, [channel, playQueue, primaryPlayTarget, setPlayerExpanded]);
 
   return {
     episodes,
     filteredEpisodes,
+    bookProgress,
+    onlyUnfinished,
+    setOnlyUnfinished,
+    toggleOnlyUnfinished,
+    resetFilters,
     primaryPlayTarget,
+    handlePlayPrimary,
     episodesLoading,
     loadError,
     epPage,

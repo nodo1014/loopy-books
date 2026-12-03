@@ -51,7 +51,7 @@ export const PRO_FEATURES: OnboardingFeature[] = [
   },
   {
     key: 'pro_repeat',
-    title: '학습 모드 구간 자동 반복',
+    title: '집중모드 구간 자동 반복',
     desc: '현재 문장 자동 반복, A·B 구간 루프, 0.7배속 재생으로 쉐도잉과 집중 듣기 학습을 도와줍니다.',
     accent: '#06B6D4',
     icon: 'repeat',

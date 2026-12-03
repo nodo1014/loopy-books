@@ -36,7 +36,7 @@ export function MyHomeGuideFooter({
               { color: colors.textPrimary, fontWeight: '600' },
             ]}
           >
-            팟냥이 주요 기능 안내 🐾
+            Podcast Books 주요 기능 안내
           </Text>
         </View>
         {expanded ? (

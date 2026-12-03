@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-02T18:32:38.582Z",
+  "updatedAt": "2026-12-03T05:06:55.719Z",
   "channels": [
     {
       "publisherId": "pub_gilbut_books",
@@ -446,6 +446,2963 @@
           "level": "LV2_BASIC",
           "defaultWpm": 120,
           "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn004396",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN004396",
+          "gilbutBookCode": "BN004396",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN004396/rn_view_BN004396.jpg",
+          "publishedAt": "2025-04-20",
+          "title": "하루 20분 한줌영어",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn004364",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN004364",
+          "gilbutBookCode": "BN004364",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN004364/rn_view_BN004364.jpg",
+          "publishedAt": "2025-02-28",
+          "title": "네이티브는 쉬운 영어로 말한다",
+          "description": "Speak Simple",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn004452",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN004452",
+          "gilbutBookCode": "BN004452",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN004452/rn_view_BN004452.jpg",
+          "publishedAt": "2025-01-30",
+          "title": "66일 영어회화 비밀과외",
+          "description": "현직 동시통역사에게 직접 배우는",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn004227",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN004227",
+          "gilbutBookCode": "BN004227",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN004227/rn_view_BN004227.jpg",
+          "publishedAt": "2024-11-01",
+          "title": "노 패닉(No Panic!) 여행영어",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn004213",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN004213",
+          "gilbutBookCode": "BN004213",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN004213/rn_view_BN004213.jpg",
+          "publishedAt": "2024-10-01",
+          "title": "디즈니, 픽사 베스트 컬렉션 - 주토피아 Zootopia",
+          "description": "국내 유일 전체 대본 수록!",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn004208",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN004208",
+          "gilbutBookCode": "BN004208",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN004208/rn_view_BN004208.jpg",
+          "publishedAt": "2024-09-30",
+          "title": "디즈니, 픽사 베스트 컬렉션 - 인사이드 아웃 2 Inside Out 2",
+          "description": "국내 유일 전체 대본 수록!",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn004178",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN004178",
+          "gilbutBookCode": "BN004178",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN004178/rn_view_BN004178.jpg",
+          "publishedAt": "2024-08-11",
+          "title": "외우지 않는 편안함 동사 X 전치사 도감",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn004130",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN004130",
+          "gilbutBookCode": "BN004130",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN004130/rn_view_BN004130.jpg",
+          "publishedAt": "2024-07-01",
+          "title": "디즈니, 픽사 베스트 컬렉션 - 인사이드 아웃 Inside Out",
+          "description": "국내 유일 전체 대본 수록!",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn004066",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN004066",
+          "gilbutBookCode": "BN004066",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN004066/rn_view_BN004066.jpg",
+          "publishedAt": "2024-05-10",
+          "title": "교과서 밖 진짜 영어들",
+          "description": "왜 원어민은 내가 안 배운 영어만 써?",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003934",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003934",
+          "gilbutBookCode": "BN003934",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003934/rn_view_BN003934.jpg",
+          "publishedAt": "2023-12-30",
+          "title": "영어어원 백과사전",
+          "description": "교양의 아카이브",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003971",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003971",
+          "gilbutBookCode": "BN003971",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003971/rn_view_BN003971.jpg",
+          "publishedAt": "2023-12-25",
+          "title": "디즈니, 픽사 베스트 컬렉션 - 엘리멘탈 Elemental",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003121",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003121",
+          "gilbutBookCode": "BN003121",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003121/rn_view_BN003121.jpg",
+          "publishedAt": "2023-11-20",
+          "title": "네이티브는 쉬운 영어로 말한다 200대화편(2023)",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003847",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003847",
+          "gilbutBookCode": "BN003847",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003847/rn_view_BN003847.jpg",
+          "publishedAt": "2023-09-01",
+          "title": "Hi, BREAD! 영어로 즐기는 브레드이발소",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003830",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003830",
+          "gilbutBookCode": "BN003830",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003830/rn_view_BN003830.jpg",
+          "publishedAt": "2023-08-14",
+          "title": "여행영어 무작정 따라하기(2023~2024)",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003818",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003818",
+          "gilbutBookCode": "BN003818",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003818/rn_view_BN003818.jpg",
+          "publishedAt": "2023-07-30",
+          "title": "5000번 소리내어 말했다 드디어 영어가 터졌다(5000번 영어)",
+          "description": "영어발화훈련 90일의 기적",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003736",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003736",
+          "gilbutBookCode": "BN003736",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003736/rn_view_BN003736.jpg",
+          "publishedAt": "2023-05-30",
+          "title": "쓰이는 영문법 2",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "GRAMMAR_SYNTAX",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003734",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003734",
+          "gilbutBookCode": "BN003734",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003734/rn_view_BN003734.jpg",
+          "publishedAt": "2023-05-30",
+          "title": "쓰이는 영문법 1",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "GRAMMAR_SYNTAX",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003687",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003687",
+          "gilbutBookCode": "BN003687",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003687/rn_view_BN003687.jpg",
+          "publishedAt": "2023-03-02",
+          "title": "영어 프레젠테이션 절대 공식",
+          "description": "구조부터 표현까지",
+          "language": "en",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "EMAIL_PRESENTATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003615",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003615",
+          "gilbutBookCode": "BN003615",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003615/rn_view_BN003615.jpg",
+          "publishedAt": "2023-01-30",
+          "title": "비즈니스 영어회화 & 이메일 표현사전",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "BIZ_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003613",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003613",
+          "gilbutBookCode": "BN003613",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003613/rn_view_BN003613.jpg",
+          "publishedAt": "2023-01-15",
+          "title": "영어회화 핵심패턴 233 중고급편",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003599",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003599",
+          "gilbutBookCode": "BN003599",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003599/rn_view_BN003599.jpg",
+          "publishedAt": "2023-01-15",
+          "title": "영어회화 핵심패턴 233",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003476",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003476",
+          "gilbutBookCode": "BN003476",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003476/rn_view_BN003476.jpg",
+          "publishedAt": "2022-07-21",
+          "title": "스크린 영어회화-라따뚜이(스크립트북+워크북+mp3파일무료다운로드)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003291",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003291",
+          "gilbutBookCode": "BN003291",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003291/rn_view_BN003291.jpg",
+          "publishedAt": "2021-12-24",
+          "title": "네이티브는 쉬운 영어로 말한다_경제뉴스 헤드라인 편",
+          "description": "영어 경제뉴스 전문 앵커의 헤드라인 리딩 훈련",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003220",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003220",
+          "gilbutBookCode": "BN003220",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003220/rn_view_BN003220.jpg",
+          "publishedAt": "2021-11-20",
+          "title": "엄마 아빠 영어 공부 무작정 따라하기",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003203",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003203",
+          "gilbutBookCode": "BN003203",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003203/rn_view_BN003203.jpg",
+          "publishedAt": "2021-10-15",
+          "title": "스크린 영어회화 - 루카",
+          "description": "30장면만 익히면 영어 왕초보도 영화 주인공처럼 말할 수 있다!",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003117",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003117",
+          "gilbutBookCode": "BN003117",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003117/rn_view_BN003117.jpg",
+          "publishedAt": "2021-06-30",
+          "title": "스크린 영어회화 - 라야와 마지막 드래곤",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003110",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003110",
+          "gilbutBookCode": "BN003110",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003110/rn_view_BN003110.jpg",
+          "publishedAt": "2021-06-22",
+          "title": "디즈니 영어회화 핵심패턴 233",
+          "description": "디즈니 애니메이션에 꼭 나오는 패턴으로 훈련한다",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003081",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003081",
+          "gilbutBookCode": "BN003081",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003081/rn_view_BN003081.jpg",
+          "publishedAt": "2021-05-25",
+          "title": "네이티브 영어회화 1000제",
+          "description": "객관식으로 끝내는 초단기 영어회화 완성 코스",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003057",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003057",
+          "gilbutBookCode": "BN003057",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003057/rn_view_BN003057.jpg",
+          "publishedAt": "2021-04-10",
+          "title": "천만 명이 선택한 영어 표현",
+          "description": "‘케이크’ 앱에서 우선 순위 1% 회화 표현만 뽑았다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003047",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003047",
+          "gilbutBookCode": "BN003047",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003047/rn_view_BN003047.jpg",
+          "publishedAt": "2021-03-20",
+          "title": "스크린 영어회화 : 소울 (스크립트북 + 워크북 + MP3 무료다운로드)",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn003035",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN003035",
+          "gilbutBookCode": "BN003035",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN003035/rn_view_BN003035.jpg",
+          "publishedAt": "2021-03-20",
+          "title": "66일 영어회화 비밀과외",
+          "description": "현직 동시통역사에게 직접 배우는",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002943",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002943",
+          "gilbutBookCode": "BN002943",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002943/rn_view_BN002943.jpg",
+          "publishedAt": "2021-01-10",
+          "title": "1일 1패턴 영어회화 90일 끝장팩",
+          "description": "미국인이 매일 쓰는 패턴만 모아",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002947",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002947",
+          "gilbutBookCode": "BN002947",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002947/rn_view_BN002947.jpg",
+          "publishedAt": "2020-12-10",
+          "title": "네이티브는 쉬운 영어로 말한다 : 디즈니 1000문장 편",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002903",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002903",
+          "gilbutBookCode": "BN002903",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002903/rn_view_BN002903.jpg",
+          "publishedAt": "2020-11-15",
+          "title": "영알남의 영어의 진실 : 영어회화",
+          "description": "영어회화, 실수에서 배워라!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002850",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002850",
+          "gilbutBookCode": "BN002850",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002850/rn_view_BN002850.jpg",
+          "publishedAt": "2020-09-20",
+          "title": "스크린 영어회화 : 뮬란 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002822",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002822",
+          "gilbutBookCode": "BN002822",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002822/rn_view_BN002822.jpg",
+          "publishedAt": "2020-08-10",
+          "title": "스피킹 매트릭스 : 0 제로",
+          "description": "모국어처럼 유창한 영어 말하기의 시작",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002791",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002791",
+          "gilbutBookCode": "BN002791",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002791/rn_view_BN002791.jpg",
+          "publishedAt": "2020-07-20",
+          "title": "스피킹 매트릭스 30초 영어 말하기(2020개정판)",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002813",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002813",
+          "gilbutBookCode": "BN002813",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002813/rn_view_BN002813.jpg",
+          "publishedAt": "2020-07-15",
+          "title": "영어 면접 핵심패턴 233",
+          "description": "단어만 갈아 끼우면 합격이 보인다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002780",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002780",
+          "gilbutBookCode": "BN002780",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002780/rn_view_BN002780.jpg",
+          "publishedAt": "2020-06-19",
+          "title": "친절한 대학의 다시 배우는 영어 교실 : 영단어",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002781",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002781",
+          "gilbutBookCode": "BN002781",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002781/rn_view_BN002781.jpg",
+          "publishedAt": "2020-06-19",
+          "title": "스크린 영어회화 - 온워드",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002762",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002762",
+          "gilbutBookCode": "BN002762",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002762/rn_view_BN002762.jpg",
+          "publishedAt": "2020-05-30",
+          "title": "스피킹 매트릭스 : 3분 영어 말하기",
+          "description": "국내 1위 영어 스피킹 훈련 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002761",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002761",
+          "gilbutBookCode": "BN002761",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002761/rn_view_BN002761.jpg",
+          "publishedAt": "2020-05-30",
+          "title": "스피킹 매트릭스 : 2분 영어 말하기",
+          "description": "국내 1위 영어 스피킹 훈련 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002760",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002760",
+          "gilbutBookCode": "BN002760",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002760/rn_view_BN002760.jpg",
+          "publishedAt": "2020-05-30",
+          "title": "스피킹 매트릭스 : 1분 영어 말하기",
+          "description": "국내 1위 영어 스피킹 훈련 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002749",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002749",
+          "gilbutBookCode": "BN002749",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002749/rn_view_BN002749.jpg",
+          "publishedAt": "2020-05-06",
+          "title": "스크린 영어회화 : 겨울왕국 2 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002685",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002685",
+          "gilbutBookCode": "BN002685",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002685/rn_view_BN002685.jpg",
+          "publishedAt": "2020-01-31",
+          "title": "친절한 대학의 다시 배우는 영어 교실 2",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002662",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002662",
+          "gilbutBookCode": "BN002662",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002662/rn_view_BN002662.jpg",
+          "publishedAt": "2019-12-31",
+          "title": "친절한 대학의 다시 배우는 영어 교실 1",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002618",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002618",
+          "gilbutBookCode": "BN002618",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002618/rn_view_BN002618.jpg",
+          "publishedAt": "2019-12-20",
+          "title": "즐거운 영어생활 : 3교시 사회생활 영어회화",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002617",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002617",
+          "gilbutBookCode": "BN002617",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002617/rn_view_BN002617.jpg",
+          "publishedAt": "2019-12-20",
+          "title": "즐거운 영어생활 : 2교시 여가생활 영어회화",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002616",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002616",
+          "gilbutBookCode": "BN002616",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002616/rn_view_BN002616.jpg",
+          "publishedAt": "2019-12-20",
+          "title": "즐거운 영어생활 : 1교시 일상생활 영어회화",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002513",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002513",
+          "gilbutBookCode": "BN002513",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002513/rn_view_BN002513.jpg",
+          "publishedAt": "2019-09-09",
+          "title": "스크린 영어회화 : 라이온 킹 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002482",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002482",
+          "gilbutBookCode": "BN002482",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002482/rn_view_BN002482.jpg",
+          "publishedAt": "2019-07-30",
+          "title": "스크린 영어회화 : 토이 스토리 4 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002437",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002437",
+          "gilbutBookCode": "BN002437",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002437/rn_view_BN002437.jpg",
+          "publishedAt": "2019-06-10",
+          "title": "스크린 영어회화 : 알라딘 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002383",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002383",
+          "gilbutBookCode": "BN002383",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002383/rn_view_BN002383.jpg",
+          "publishedAt": "2019-03-20",
+          "title": "블록영어",
+          "description": "레고보다 간단한 신개념 조립식 영어",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002361",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002361",
+          "gilbutBookCode": "BN002361",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002361/rn_view_BN002361.jpg",
+          "publishedAt": "2019-01-22",
+          "title": "1일 1패턴 여행영어",
+          "description": "하루에 딱 하나만! 30일 후면 나도 자유여행 간다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002254",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002254",
+          "gilbutBookCode": "BN002254",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002254/rn_view_BN002254.jpg",
+          "publishedAt": "2018-11-30",
+          "title": "영알남의 영어의 진실 : 영단어",
+          "description": "영단어, 빅픽처를 그려라!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002247",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002247",
+          "gilbutBookCode": "BN002247",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002247/rn_view_BN002247.jpg",
+          "publishedAt": "2018-11-10",
+          "title": "스크린 영어회화 : 업 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002094",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002094",
+          "gilbutBookCode": "BN002094",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002094/rn_view_BN002094.jpg",
+          "publishedAt": "2018-09-10",
+          "title": "스크린 영어회화 : 인크레더블 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002059",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002059",
+          "gilbutBookCode": "BN002059",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002059/rn_view_BN002059.jpg",
+          "publishedAt": "2018-08-10",
+          "title": "스크린 영어회화 : 인크레더블 2 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn002024",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN002024",
+          "gilbutBookCode": "BN002024",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN002024/rn_view_BN002024.jpg",
+          "publishedAt": "2018-07-20",
+          "title": "영어 회화 핵심패턴 233 기초편",
+          "description": "중학교 영어로 일상회화가 해결된다!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001985",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001985",
+          "gilbutBookCode": "BN001985",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001985/rn_view_BN001985.jpg",
+          "publishedAt": "2018-04-30",
+          "title": "스크린 영어회화 : 라푼젤 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001952",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001952",
+          "gilbutBookCode": "BN001952",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001952/rn_view_BN001952.jpg",
+          "publishedAt": "2018-03-10",
+          "title": "1일 1패턴 영어회화 : 도전 4단어 패턴",
+          "description": "하루에 딱 하나만! 나를 바꾸는 매일 영어 습관",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001950",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001950",
+          "gilbutBookCode": "BN001950",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001950/rn_view_BN001950.jpg",
+          "publishedAt": "2018-03-10",
+          "title": "1일 1패턴 영어회화 : 기초 3단어 패턴",
+          "description": "하루에 딱 하나만! 나를 바꾸는 매일 영어 습관",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001949",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001949",
+          "gilbutBookCode": "BN001949",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001949/rn_view_BN001949.jpg",
+          "publishedAt": "2018-03-10",
+          "title": "1일 1패턴 영어회화 : 왕초보 2단어 패턴",
+          "description": "하루에 딱 하나만! 나를 바꾸는 매일 영어 습관",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001951",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001951",
+          "gilbutBookCode": "BN001951",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001951/rn_view_BN001951.jpg",
+          "publishedAt": "2018-02-20",
+          "title": "스크린 영어회화 : 코코 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001944",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001944",
+          "gilbutBookCode": "BN001944",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001944/rn_view_BN001944.jpg",
+          "publishedAt": "2018-01-30",
+          "title": "스피킹 매트릭스 : 직장인을 위한 3분 영어 말하기",
+          "description": "과학적 3단계 영어 스피킹 훈련 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001943",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001943",
+          "gilbutBookCode": "BN001943",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001943/rn_view_BN001943.jpg",
+          "publishedAt": "2018-01-30",
+          "title": "스피킹 매트릭스 : 직장인을 위한 2분 영어 말하기",
+          "description": "과학적 3단계 영어 스피킹 훈련 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001942",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001942",
+          "gilbutBookCode": "BN001942",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001942/rn_view_BN001942.jpg",
+          "publishedAt": "2018-01-30",
+          "title": "스피킹 매트릭스 : 직장인을 위한 1분 영어 말하기",
+          "description": "과학적 3단계 영어 스피킹 훈련 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001790",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001790",
+          "gilbutBookCode": "BN001790",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001790/rn_view_BN001790.jpg",
+          "publishedAt": "2017-07-20",
+          "title": "스크린 영어회화 : 카 3 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001791",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001791",
+          "gilbutBookCode": "BN001791",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001791/rn_view_BN001791.jpg",
+          "publishedAt": "2017-07-20",
+          "title": "세 토막 영어회화",
+          "description": "왕초보가 영어를 말하는 가장 빠른 방법",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001738",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001738",
+          "gilbutBookCode": "BN001738",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001738/rn_view_BN001738.jpg",
+          "publishedAt": "2017-06-16",
+          "title": "여행 영어 무작정 따라하기",
+          "description": "말이 통하면 여행의 품격이 달라진다",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001728",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001728",
+          "gilbutBookCode": "BN001728",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001728/rn_view_BN001728.jpg",
+          "publishedAt": "2017-05-20",
+          "title": "영어회화 핵심패턴 233 실력편",
+          "description": "더 빠르게! 더 다양하게! 더 유창하게!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001730",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001730",
+          "gilbutBookCode": "BN001730",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001730/rn_view_BN001730.jpg",
+          "publishedAt": "2017-05-15",
+          "title": "미드 영어회화 핵심패턴 233",
+          "description": "233개 패턴으로 미드를 자막 없이 즐긴다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001698",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001698",
+          "gilbutBookCode": "BN001698",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001698/rn_view_BN001698.jpg",
+          "publishedAt": "2017-04-15",
+          "title": "스크린 영어회화 : 미녀와 야수 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001671",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001671",
+          "gilbutBookCode": "BN001671",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001671/rn_view_BN001671.jpg",
+          "publishedAt": "2017-03-06",
+          "title": "영어 리딩 무작정 따라하기 (정답 및 가지치기 확인용 소책자 + 음성 강의 무료)",
+          "description": "뼈대가 보이는",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001664",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001664",
+          "gilbutBookCode": "BN001664",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001664/rn_view_BN001664.jpg",
+          "publishedAt": "2017-01-30",
+          "title": "스크린 영어회화 : 모아나 (스크립트북 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001607",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001607",
+          "gilbutBookCode": "BN001607",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001607/rn_view_BN001607.jpg",
+          "publishedAt": "2016-11-25",
+          "title": "Try again! 중학교 영어로 다시 시작하는 영어회화 2 : 토픽 50",
+          "description": "KBS 굿모닝 팝스 이근철의",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001606",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001606",
+          "gilbutBookCode": "BN001606",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001606/rn_view_BN001606.jpg",
+          "publishedAt": "2016-11-25",
+          "title": "Try again! 중학교 영어로 다시 시작하는 영어회화 1 : 패턴 50",
+          "description": "KBS 굿모닝 팝스 이근철의",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001556",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001556",
+          "gilbutBookCode": "BN001556",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001556/rn_view_BN001556.jpg",
+          "publishedAt": "2016-10-20",
+          "title": "영문법 무작정 따라하기",
+          "description": "스피킹 라이팅 토익 공무원 시험 모든 시험에 통하는 영문법",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "GRAMMAR_SYNTAX",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001554",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001554",
+          "gilbutBookCode": "BN001554",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001554/rn_view_BN001554.jpg",
+          "publishedAt": "2016-10-10",
+          "title": "스크린 영어회화 : 디즈니 OST",
+          "description": "팝송으로 배우는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001534",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001534",
+          "gilbutBookCode": "BN001534",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001534/rn_view_BN001534.jpg",
+          "publishedAt": "2016-09-10",
+          "title": "스크린 영어회화 : 디즈니&픽사 편",
+          "description": "명장면 명대사로 배우는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001533",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001533",
+          "gilbutBookCode": "BN001533",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001533/rn_view_BN001533.jpg",
+          "publishedAt": "2016-09-10",
+          "title": "스크린 영어회화 : 디즈니 편",
+          "description": "명장면 명대사로 배우는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001418",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001418",
+          "gilbutBookCode": "BN001418",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001418/rn_view_BN001418.jpg",
+          "publishedAt": "2016-09-02",
+          "title": "문단열의 하루 3분 영어회화 (고급2) : 언제 어디서나 내 손 안에! 하루 3분 영어회화",
+          "description": "언제 어디서나 내 손 안에! 하루 3분 영어회화",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001499",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001499",
+          "gilbutBookCode": "BN001499",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001499/rn_view_BN001499.jpg",
+          "publishedAt": "2016-08-15",
+          "title": "영어회화 필수 단어 무작정 따라하기",
+          "description": "기초 회화를 위해 엄선한 필수 단어 1,600개! | 어설픈 문장보다 확실한 단어로 말해라!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001522",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001522",
+          "gilbutBookCode": "BN001522",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001522/rn_view_BN001522.png",
+          "publishedAt": "2016-08-15",
+          "title": "비즈니스 영어회화 &이메일 핵심패턴 233 (본책 + 예문 듣기 MP3 파일 무료 다운로드 + 음성 강의 무료 다운로드 + 정답 및 훈련용 소책자)",
+          "description": "비즈니스 회화와 이메일을 패턴으로 정복한다",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001521",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001521",
+          "gilbutBookCode": "BN001521",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001521/rn_view_BN001521.jpg",
+          "publishedAt": "2016-08-15",
+          "title": "영어 회화 핵심패턴 233 (본책 + 예문 듣기 MP3 파일 무료 다운로드 + 음성 강의 무료 다운로드 + 정답 및 훈련용 소책자)",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001505",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001505",
+          "gilbutBookCode": "BN001505",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001505/rn_view_BN001505.jpg",
+          "publishedAt": "2016-07-30",
+          "title": "스크린 영어회화 : 도리를 찾아서 (전체 대본 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001480",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001480",
+          "gilbutBookCode": "BN001480",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001480/rn_view_BN001480.jpg",
+          "publishedAt": "2016-07-20",
+          "title": "배트면 영어회화",
+          "description": "3분에 5문장씩 무조건 입에서 나온다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001459",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001459",
+          "gilbutBookCode": "BN001459",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001459/rn_view_BN001459.jpg",
+          "publishedAt": "2016-06-10",
+          "title": "비즈니스 실무 영작 무작정 따라하기",
+          "description": "영문 이메일부터 SNS, 보고서까지! 커뮤니케이션 전문가에게 배우는 비즈니스 영작문 특급 전략!",
+          "language": "en",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "BIZ_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001458",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001458",
+          "gilbutBookCode": "BN001458",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001458/rn_view_BN001458.jpg",
+          "publishedAt": "2016-06-10",
+          "title": "비즈니스 영어회화 무작정 따라하기",
+          "description": "전화, 회의, 협상, 출장, 접대까지 | 글로벌 전문가에게 배우는 비즈니스 영어회화 특급 전략",
+          "language": "en",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "BIZ_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001451",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001451",
+          "gilbutBookCode": "BN001451",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001451/rn_view_BN001451.jpg",
+          "publishedAt": "2016-06-10",
+          "title": "영어 프레젠테이션 무작정 따라하기",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "EMAIL_PRESENTATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001426",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001426",
+          "gilbutBookCode": "BN001426",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001426/rn_view_BN001426.jpg",
+          "publishedAt": "2016-03-30",
+          "title": "생활 속 영어회화 무작정 따라하기",
+          "description": "매일 쓰는 말, 늘 하는 행동을 영어로 하면 내가 있는 곳이 미국이 된다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001419",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001419",
+          "gilbutBookCode": "BN001419",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001419/rn_view_BN001419.jpg",
+          "publishedAt": "2016-03-15",
+          "title": "영어회화 표현사전",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001402",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001402",
+          "gilbutBookCode": "BN001402",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001402/rn_view_BN001402.jpg",
+          "publishedAt": "2016-03-10",
+          "title": "스피킹 매트릭스 - 30초 영어 말하기",
+          "description": "영어 스피킹 입문 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001414",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001414",
+          "gilbutBookCode": "BN001414",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001414/rn_view_BN001414.jpg",
+          "publishedAt": "2016-02-25",
+          "title": "문단열의 하루 3분 영어회화 (초급2) : 언제 어디서나 내 손 안에! 하루 3분 영어회화",
+          "description": "언제 어디서나 내 손 안에! 하루 3분 영어회화",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001415",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001415",
+          "gilbutBookCode": "BN001415",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001415/rn_view_BN001415.jpg",
+          "publishedAt": "2016-02-22",
+          "title": "[eBook 전용] 문단열의 하루 3분 영어회화 (중급1)",
+          "description": "언제 어디서나 내 손 안에! 하루 3분 영어회화",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001413",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001413",
+          "gilbutBookCode": "BN001413",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001413/rn_view_BN001413.jpg",
+          "publishedAt": "2016-02-22",
+          "title": "[eBook 전용] 문단열의 하루 3분 영어회화 (초급1)",
+          "description": "언제 어디서나 내 손 안에! 하루 3분 영어회화",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001417",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001417",
+          "gilbutBookCode": "BN001417",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001417/rn_view_BN001417.jpg",
+          "publishedAt": "2016-02-18",
+          "title": "[eBook 전용] 문단열의 하루 3분 영어회화 (고급1)",
+          "description": "언제 어디서나 내 손 안에! 하루 3분 영어회화",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001416",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001416",
+          "gilbutBookCode": "BN001416",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001416/rn_view_BN001416.jpg",
+          "publishedAt": "2016-02-18",
+          "title": "[eBook 전용] 문단열의 하루 3분 영어회화 (중급2)",
+          "description": "언제 어디서나 내 손 안에! 하루 3분 영어회화",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001348",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001348",
+          "gilbutBookCode": "BN001348",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001348/rn_view_BN001348.jpg",
+          "publishedAt": "2015-12-25",
+          "title": "영어 리스닝 무작정 따라하기",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001319",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001319",
+          "gilbutBookCode": "BN001319",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001319/rn_view_BN001319.jpg",
+          "publishedAt": "2015-12-01",
+          "title": "비즈니스 영어 단어 무작정 따라하기",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001332",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001332",
+          "gilbutBookCode": "BN001332",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001332/rn_view_BN001332.jpg",
+          "publishedAt": "2015-11-30",
+          "title": "앤더슨의 돌직구 문법",
+          "description": "회화에 바로 통하는 초강력 영문법 패턴 120",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "GRAMMAR_SYNTAX",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001312",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001312",
+          "gilbutBookCode": "BN001312",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001312/rn_view_BN001312.jpg",
+          "publishedAt": "2015-11-20",
+          "title": "앤더슨의 돌직구 회화",
+          "description": "실전에 즉시 써먹는 초강력 영어회화 패턴 240",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001301",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001301",
+          "gilbutBookCode": "BN001301",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001301/rn_view_BN001301.jpg",
+          "publishedAt": "2015-10-25",
+          "title": "미국 영어발음 무작정 따라하기",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001246",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001246",
+          "gilbutBookCode": "BN001246",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001246/rn_view_BN001246.jpg",
+          "publishedAt": "2015-07-20",
+          "title": "육하원칙 영어회화",
+          "description": "6개 의문사로 네이티브와 막힘없이 대화하기",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001245",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001245",
+          "gilbutBookCode": "BN001245",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001245/rn_view_BN001245.jpg",
+          "publishedAt": "2015-07-09",
+          "title": "스크린 영어회화 : 인사이드 아웃 (전체 대본 + 워크북 + MP3 무료다운로드)",
+          "description": "30 장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001198",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001198",
+          "gilbutBookCode": "BN001198",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001198/rn_view_BN001198.jpg",
+          "publishedAt": "2015-05-20",
+          "title": "영어회화 벼락치기 3 : 비즈니스 600",
+          "description": "20일 안에 600표현 단숨에 끝내기",
+          "language": "en",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "BIZ_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001197",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001197",
+          "gilbutBookCode": "BN001197",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001197/rn_view_BN001197.jpg",
+          "publishedAt": "2015-05-20",
+          "title": "영어회화 벼락치기 2 : 일상생활 600",
+          "description": "20일 안에 600표현 단숨에 끝내기",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001196",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001196",
+          "gilbutBookCode": "BN001196",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001196/rn_view_BN001196.jpg",
+          "publishedAt": "2015-05-20",
+          "title": "영어회화 벼락치기 1 : 기초회화 600",
+          "description": "20일 안에 600표현 단숨에 끝내기",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001140",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001140",
+          "gilbutBookCode": "BN001140",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001140/rn_view_BN001140.jpg",
+          "publishedAt": "2015-03-20",
+          "title": "영어 말문트기 30일 패턴훈련",
+          "description": "영어로 입이 트이는 가장 쉽고 빠른 방법!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001136",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001136",
+          "gilbutBookCode": "BN001136",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001136/rn_view_BN001136.jpg",
+          "publishedAt": "2015-02-15",
+          "title": "미국 현지 영어회화 무작정 따라하기",
+          "description": "미국 여행, 출장, 유학, 이민까지 모두 통하는 맞춤 영어회화!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001124",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001124",
+          "gilbutBookCode": "BN001124",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001124/rn_view_BN001124.jpg",
+          "publishedAt": "2015-01-30",
+          "title": "비즈니스 영어회화 &이메일 표현사전",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "BUSINESS",
+          "subCategory": "BIZ_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001114",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001114",
+          "gilbutBookCode": "BN001114",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001114/rn_view_BN001114.jpg",
+          "publishedAt": "2015-01-10",
+          "title": "영어실천 프로젝트 52",
+          "description": "작심삼일 마니아를 위한 가장 현실적이고 실천하기 쉬운 영어 학습법!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001043",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001043",
+          "gilbutBookCode": "BN001043",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001043/rn_view_BN001043.jpg",
+          "publishedAt": "2014-11-15",
+          "title": "컴플레인 잉글리시",
+          "description": "해외 직구, 해외여행에서 겪는 부당함에 영어로 항의하라!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001011",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001011",
+          "gilbutBookCode": "BN001011",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001011/rn_view_BN001011.jpg",
+          "publishedAt": "2014-11-15",
+          "title": "영어회화 무작정 따라하기",
+          "description": "10년 넘게 실패한 영어 초보자도 100일이면 다시 태어난다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn001020",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN001020",
+          "gilbutBookCode": "BN001020",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN001020/rn_view_BN001020.jpg",
+          "publishedAt": "2014-11-01",
+          "title": "네이티브는 쉬운 영어로 말한다 : 1000문장 편",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000966",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000966",
+          "gilbutBookCode": "BN000966",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000966/rn_view_BN000966.jpg",
+          "publishedAt": "2014-09-01",
+          "title": "어학연수 현지회화 무작정 따라하기",
+          "description": "여권 없이 떠나는 미국 어학연수!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000967",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000967",
+          "gilbutBookCode": "BN000967",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000967/rn_view_BN000967.jpg",
+          "publishedAt": "2014-09-01",
+          "title": "영작문 무작정 따라하기",
+          "description": "50가지 영작 공식만 따라 하면 영어가 우리말처럼 술술 써진다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000960",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000960",
+          "gilbutBookCode": "BN000960",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000960/rn_view_BN000960.jpg",
+          "publishedAt": "2014-08-15",
+          "title": "영순법 기초 영어 Step 1 짧은 문장 만들기",
+          "description": "단어만 이어 붙이면 영어가 되는",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000961",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000961",
+          "gilbutBookCode": "BN000961",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000961/rn_view_BN000961.jpg",
+          "publishedAt": "2014-08-10",
+          "title": "영순법 기초 영어 Step 2 긴 문장 만들기",
+          "description": "단어만 이어 붙이면 영어가 되는",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000955",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000955",
+          "gilbutBookCode": "BN000955",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000955/rn_view_BN000955.jpg",
+          "publishedAt": "2014-07-28",
+          "title": "제프스터디 영어명언 100강",
+          "description": "나를 위한 하루 10분 영어 선물",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000847",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000847",
+          "gilbutBookCode": "BN000847",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000847/rn_view_BN000847.jpg",
+          "publishedAt": "2014-01-30",
+          "title": "스크린 영어회화 : 겨울왕국 (전체 대본 + 워크북 + MP3 CD 1장)",
+          "description": "30 장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000823",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000823",
+          "gilbutBookCode": "BN000823",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000823/rn_view_BN000823.jpg",
+          "publishedAt": "2014-01-10",
+          "title": "스피킹 매트릭스 - 3분 영어 말하기",
+          "description": "과학적 3단계 영어 스피킹 훈련 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000822",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000822",
+          "gilbutBookCode": "BN000822",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000822/rn_view_BN000822.jpg",
+          "publishedAt": "2014-01-10",
+          "title": "스피킹 매트릭스 - 2분 영어 말하기",
+          "description": "과학적 3단계 영어 스피킹 훈련 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000821",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000821",
+          "gilbutBookCode": "BN000821",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000821/rn_view_BN000821.jpg",
+          "publishedAt": "2014-01-10",
+          "title": "스피킹 매트릭스 - 1분 영어 말하기",
+          "description": "과학적 3단계 영어 스피킹 훈련 프로그램",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000741",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000741",
+          "gilbutBookCode": "BN000741",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000741/rn_view_BN000741.jpg",
+          "publishedAt": "2013-10-08",
+          "title": "술술 풀리는 영문법",
+          "description": "20일 완성 영문법 첫걸음",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "GRAMMAR_SYNTAX",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000724",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000724",
+          "gilbutBookCode": "BN000724",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000724/rn_view_BN000724.jpg",
+          "publishedAt": "2013-09-13",
+          "title": "스크린 영어회화 : 몬스터 대학교 (전체 대본 + 워크북 + MP3 CD 1장)",
+          "description": "30장면으로 끝내는",
+          "language": "en",
+          "primaryCategory": "NEWS_CULTURE",
+          "subCategory": "SCREEN_ENGLISH",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000625",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000625",
+          "gilbutBookCode": "BN000625",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000625/rn_view_BN000625.jpg",
+          "publishedAt": "2013-03-25",
+          "title": "가지치기 속독훈련 The Best Reading 50 - 토플(TOEFL) 편",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000566",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000566",
+          "gilbutBookCode": "BN000566",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000566/rn_view_BN000566.jpg",
+          "publishedAt": "2012-12-31",
+          "title": "영어회화 핵심패턴 233-중고급편",
+          "description": "영어 실력을 고급으로 이끄는 233개 패턴!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000537",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000537",
+          "gilbutBookCode": "BN000537",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000537/rn_view_BN000537.jpg",
+          "publishedAt": "2012-12-07",
+          "title": "Try again! 중학교 교과서로 다시 시작하는 영작문 (책 + mp3 CD 1장)",
+          "description": "혁신 개정판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000484",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000484",
+          "gilbutBookCode": "BN000484",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000484/rn_view_BN000484.jpg",
+          "publishedAt": "2012-10-18",
+          "title": "영어 발음 & 리듬 훈련노트 (책 + 오디오 CD + DVD 1장)",
+          "description": "리듬을 실으면 영어 발음이 완성된다!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000451",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000451",
+          "gilbutBookCode": "BN000451",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000451/rn_view_BN000451.jpg",
+          "publishedAt": "2012-08-16",
+          "title": "가지치기 속독훈련 The Best Reading 50 - 영어학습법 편",
+          "description": "문장의 잔가지를 쳐내라! 독해 속도가 2배 빨라진다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000401",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000401",
+          "gilbutBookCode": "BN000401",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000401/rn_view_BN000401.jpg",
+          "publishedAt": "2012-06-11",
+          "title": "영단어 훈련노트 2",
+          "description": "그림으로 영단어를 머리에 새긴다!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000400",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000400",
+          "gilbutBookCode": "BN000400",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000400/rn_view_BN000400.jpg",
+          "publishedAt": "2012-06-11",
+          "title": "영단어 훈련노트 1",
+          "description": "그림으로 영단어를 머리에 새긴다!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000383",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000383",
+          "gilbutBookCode": "BN000383",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000383/rn_view_BN000383.jpg",
+          "publishedAt": "2012-05-23",
+          "title": "가지치기 속독훈련 The Best Reading 50 - 토익(TOEIC) 편",
+          "description": "문장의 잔가지를 쳐내라! 독해 속도가 2배 빨라진다!",
+          "language": "en",
+          "primaryCategory": "TEST_PREP",
+          "subCategory": "TOEIC",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000352",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000352",
+          "gilbutBookCode": "BN000352",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000352/rn_view_BN000352.jpg",
+          "publishedAt": "2012-03-14",
+          "title": "영어회화 핵심패턴 233 기초편(2012)",
+          "description": "중학교 영어 실력으로 일상회화가 해결된다!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000284",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000284",
+          "gilbutBookCode": "BN000284",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000284/rn_view_BN000284.jpg",
+          "publishedAt": "2012-01-20",
+          "title": "가지치기 속독훈련 The Best Reading 50 - 세계여행 편",
+          "description": "문장의 잔가지를 쳐내라! 독해 속도가 2배 빨라진다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "TRAVEL_SITUATIONAL",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000286",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000286",
+          "gilbutBookCode": "BN000286",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000286/rn_view_BN000286.jpg",
+          "publishedAt": "2011-12-30",
+          "title": "비즈니스 영어회화 & 이메일 핵심패턴 233",
+          "description": "비즈니스 회화와 이메일을 패턴으로 정복한다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000243",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000243",
+          "gilbutBookCode": "BN000243",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000243/rn_view_BN000243.jpg",
+          "publishedAt": "2011-11-30",
+          "title": "가지치기 속독훈련 The Best Reading 50 - 자기계발 편",
+          "description": "문장의 잔가지를 쳐내라! 독해 속도가 2배 빨라진다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000223",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000223",
+          "gilbutBookCode": "BN000223",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000223/rn_view_BN000223.jpg",
+          "publishedAt": "2011-11-15",
+          "title": "영어 동사, 전치사 무작정 따라하기",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000122",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000122",
+          "gilbutBookCode": "BN000122",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000122/rn_view_BN000122.jpg",
+          "publishedAt": "2011-05-20",
+          "title": "영어 첫걸음 무작정 따라하기",
+          "description": "다시 시작하는 성인들을 위한 영어 공략법!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bn000058",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BN000058",
+          "gilbutBookCode": "BN000058",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BN000058/rn_view_BN000058.jpg",
+          "publishedAt": "2011-01-10",
+          "title": "영어회화 훈련노트 : 대한민국 영어말하기 첫걸음",
+          "description": "이제는 영어로 말할 수 있다!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bc018812",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BC018812",
+          "gilbutBookCode": "BC018812",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BC018812/rn_view_BC018812.jpg",
+          "publishedAt": "2010-12-15",
+          "title": "영어 리스닝 핵심패턴 233",
+          "description": "발음을 몰라서 안 들린다? 패턴을 몰라서 못 듣는 거다!",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bc017819",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BC017819",
+          "gilbutBookCode": "BC017819",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BC017819/rn_view_BC017819.jpg",
+          "publishedAt": "2010-09-10",
+          "title": "텅 트위스터 Tongue Twister (교재 + 각인 학습용 DVD)",
+          "description": "획기적 영어 발음 훈련 프로그램!",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bc015820",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BC015820",
+          "gilbutBookCode": "BC015820",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BC015820/rn_view_BC015820.jpg",
+          "publishedAt": "2010-02-05",
+          "title": "교실영어 핵심패턴 233",
+          "description": "영어 수업, 어떤 상황에서도 막히지 않는다",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "PATTERN_DRILL",
+          "skills": [
+            "PATTERN",
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bc015341",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BC015341",
+          "gilbutBookCode": "BC015341",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BC015341/rn_view_BC015341.jpg",
+          "publishedAt": "2009-12-22",
+          "title": "Try again! 필수 영단어",
+          "description": "하루 20분, 6주면 끝나는 단어 암기법",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bc014837",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BC014837",
+          "gilbutBookCode": "BC014837",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BC014837/rn_view_BC014837.jpg",
+          "publishedAt": "2009-11-20",
+          "title": "직장인을 위한 영어회화 무작정 따라하기",
+          "description": "IT, 어학, 자기계발, 재테크, 인문, 여행 등 학습과 실용 분야 출판",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_gilbut_bc013139",
+          "sourceKind": "gilbut_book",
+          "playlistId": "gilbut_BC013139",
+          "gilbutBookCode": "BC013139",
+          "coverImageUrl": "https://gimg.gilbut.co.kr/book/BC013139/rn_view_BC013139.jpg",
+          "publishedAt": "2009-05-11",
+          "title": "영어 토론 무작정 따라하기",
+          "description": "영어 면접·스피킹 시험 완벽대비",
+          "language": "en",
+          "primaryCategory": "SPEAKING",
+          "subCategory": "DAILY_CONVERSATION",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
+          "defaultWpm": 120,
+          "showType": "course"
         }
       ]
     },
@@ -566,6 +3523,35 @@
             "LISTENING"
           ],
           "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        }
+      ]
+    },
+    {
+      "publisherId": "pub_nexus_books",
+      "publisherName": "넥서스북 · MP3 ZIP",
+      "youtubeChannelId": "nexus_books",
+      "countryCode": "kr",
+      "playlists": [
+        {
+          "showId": "show_nexus_6067",
+          "sourceKind": "nexus_zip",
+          "playlistId": "nexus_6067",
+          "nexusBookId": "6067",
+          "nexusZipUrl": "https://www.nexusbook.com/_mp3/2024/2039/2024_2039(1).ZIP",
+          "coverImageUrl": "https://www.nexusbook.com/fileData/thumbnail/books/thum_bookCover_6067_215.jpg",
+          "publishedAt": "2024-07-01",
+          "title": "쉬운 단어로 1분 영어 말하기",
+          "description": "쉬운 단어로 1분 영어 말하기 (에스텔(권소진)) 공식 MP3",
+          "language": "en",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "VOCAB_IDIOMS",
+          "skills": [
+            "VOCAB",
+            "LISTENING"
+          ],
+          "level": "LV2_BASIC",
           "defaultWpm": 120,
           "showType": "course"
         }

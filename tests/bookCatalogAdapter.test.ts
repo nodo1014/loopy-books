@@ -27,6 +27,7 @@ mod._load = function patchedLoad(request: string, parent: unknown, isMain: boole
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const {
+  buildBookCatalogIndex,
   getBookPodcastChannels,
   getBookEpisodesPage,
   isBookShowFeedUrl,
@@ -91,4 +92,171 @@ test('bookCategories classifies catalog strictly using textbook taxonomy without
     allBooks.length
   );
   assert.ok(getBookChannelCategoryLabel(allBooks[0]).length > 0);
+});
+
+test('buildBookCatalogIndex never falls back to show.updatedAt for episode publishedAt', () => {
+  const index = buildBookCatalogIndex({
+    version: 3,
+    updatedAt: '2026-12-03T04:00:00.000Z',
+    publishers: [
+      {
+        publisherId: 'pub_test',
+        name: 'Test Pub',
+        language: 'en',
+        countryCode: 'kr',
+        partnershipStatus: 'curated',
+        isActive: true,
+      },
+    ],
+    shows: [
+      {
+        showId: 'show_no_date',
+        publisherId: 'pub_test',
+        title: 'Undated Book',
+        description: 'desc',
+        coverImageUrl: 'https://example.com/cover.jpg',
+        showType: 'course',
+        primaryCategory: 'SPEAKING',
+        subCategory: 'DAILY_CONVERSATION',
+        skills: ['SPEAKING'],
+        level: 'LV2_BASIC',
+        language: 'en',
+        countryCode: 'kr',
+        episodeCount: 1,
+        updatedAt: '2026-12-03T04:00:00.000Z',
+      },
+      {
+        showId: 'show_with_date',
+        publisherId: 'pub_test',
+        title: 'Dated Book',
+        description: 'desc',
+        coverImageUrl: 'https://example.com/cover2.jpg',
+        showType: 'course',
+        primaryCategory: 'SPEAKING',
+        subCategory: 'DAILY_CONVERSATION',
+        skills: ['SPEAKING'],
+        level: 'LV2_BASIC',
+        language: 'en',
+        countryCode: 'kr',
+        publishedAt: '2025-04-15',
+        publicationDate: '2025-04-15',
+        episodeCount: 1,
+        updatedAt: '2026-12-03T04:00:00.000Z',
+      },
+    ],
+    episodes: [
+      {
+        episodeId: 'ep_no_date_1',
+        showId: 'show_no_date',
+        orderIndex: 1,
+        uploadOrder: 1,
+        title: 'Track 1',
+        durationSeconds: 120,
+        sourceType: 'podcast_rss_mp3',
+        audioUri: 'https://example.com/1.mp3',
+        embeddable: true,
+        isShort: false,
+        subCategory: 'DAILY_CONVERSATION',
+        skills: ['SPEAKING'],
+        level: 'LV2_BASIC',
+        wpm: 120,
+        lastCheckedAt: '2026-12-03T04:00:00.000Z',
+      },
+      {
+        episodeId: 'ep_with_date_1',
+        showId: 'show_with_date',
+        orderIndex: 1,
+        uploadOrder: 1,
+        title: 'Track 1',
+        durationSeconds: 120,
+        sourceType: 'podcast_rss_mp3',
+        audioUri: 'https://example.com/2.mp3',
+        embeddable: true,
+        isShort: false,
+        subCategory: 'DAILY_CONVERSATION',
+        skills: ['SPEAKING'],
+        level: 'LV2_BASIC',
+        wpm: 120,
+        lastCheckedAt: '2026-12-03T04:00:00.000Z',
+      },
+    ],
+  });
+
+  const undatedEps = index.episodesByShowId.get('show_no_date') ?? [];
+  assert.equal(undatedEps.length, 1);
+  assert.equal(undatedEps[0].publishedAt, '');
+
+  const datedEps = index.episodesByShowId.get('show_with_date') ?? [];
+  assert.equal(datedEps.length, 1);
+  assert.equal(datedEps[0].publishedAt, '2025-04-15');
+});
+
+test('parseDarakwonBookSpecsHtml extracts exact 등록 date and book metadata', async () => {
+  const path = require('node:path') as typeof import('node:path');
+  const { pathToFileURL } = require('node:url') as typeof import('node:url');
+  const darakwonModUrl = pathToFileURL(
+    path.resolve(process.cwd(), 'scripts/darakwon-mp3.mjs')
+  ).href;
+  const dynamicImport = new Function('u', 'return import(u)') as (u: string) => Promise<any>;
+  const { parseDarakwonBookSpecsHtml } = await dynamicImport(darakwonModUrl);
+
+  const html = `
+    <div class="info_box">
+      <div class="detail_info_l">
+        <ul>
+          <li><span class="item_tit">저자</span> 이창수</li>
+          <li><span class="item_tit">등록</span> 2026.07.03</li>
+          <li><span class="item_tit">가격</span> <span class='preprice'>정가 25,000원</span> <span class='saleprice'>22,500원</span></li>
+        </ul>
+      </div>
+      <div class="detail_info_r">
+        <ul>
+          <li><span class="item_tit">ISBN</span> 978-89-277-0250-4</li>
+          <li><span class="item_tit">서지</span> 480쪽 | 170x240mm</li>
+          <li><span class="item_tit">레벨</span> 중급</li>
+        </ul>
+      </div>
+    </div>
+    <div class="detail_cont">
+      <div class="dcont_tit">책소개</div>
+      <div class="dcont_txt"><p>어휘 확장 솔루션입니다.</p></div>
+      <div class="dcont_tit">목차보기</div>
+      <div class="dcont_txt mb40"><p>Unit 01 가다</p><p>Unit 02 먹다</p></div>
+    </div>
+  `;
+
+  const specs = parseDarakwonBookSpecsHtml(html);
+  assert.equal(specs.publishedDate, '2026-07-03');
+  assert.equal(specs.author, '이창수');
+  assert.equal(specs.price, '25,000원');
+  assert.equal(specs.isbn, '9788927702504');
+  assert.equal(specs.pageCount, '480쪽');
+  assert.equal(specs.bookLevelLabel, '중급');
+  assert.equal(specs.bookIntro, '어휘 확장 솔루션입니다.');
+  assert.equal(specs.tableOfContents, 'Unit 01 가다\nUnit 02 먹다');
+});
+
+test('decodeHtmlEntities decodes &darr; and named entities in both cleanHtml and source-parsers', async () => {
+  const path = require('node:path') as typeof import('node:path');
+  const { pathToFileURL } = require('node:url') as typeof import('node:url');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { decodeHtmlEntities: decodeClientHtml } = require('../src/utils/cleanHtml') as typeof import('../src/utils/cleanHtml');
+  const parsersUrl = pathToFileURL(
+    path.resolve(process.cwd(), 'scripts/source-parsers.mjs')
+  ).href;
+  const dynamicImport = new Function('u', 'return import(u)') as (u: string) => Promise<any>;
+  const { decodeHtmlEntities: decodeScraperHtml, htmlFragmentToPlainText } = await dynamicImport(parsersUrl);
+
+  assert.equal(
+    decodeClientHtml('[STEP1]<br>&darr;<br>&lsquo;생긴&rsquo; &amp;darr;'),
+    '[STEP1]<br>↓<br>‘생긴’ ↓'
+  );
+  assert.equal(
+    decodeScraperHtml('[STEP1] &darr; &lsquo;생긴&rsquo; &amp;darr;'),
+    '[STEP1] ↓ ‘생긴’ ↓'
+  );
+  assert.equal(
+    htmlFragmentToPlainText('<p>[STEP1]</p><p>&darr;</p><p>[STEP2]</p>'),
+    '[STEP1]\n↓\n[STEP2]'
+  );
 });

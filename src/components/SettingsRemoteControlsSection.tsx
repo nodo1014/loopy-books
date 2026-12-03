@@ -112,7 +112,7 @@ export function SettingsRemoteControlsSection() {
         >
           <View style={styles.rowTextWrap}>
             <Text style={[TYPOGRAPHY.body, { color: colors.textPrimary }]}>
-              이어폰·잠금화면 (어학모드)
+              이어폰·잠금화면 (집중모드)
             </Text>
             <Text
               style={[
@@ -186,7 +186,7 @@ export function SettingsRemoteControlsSection() {
                   ]}
                   numberOfLines={1}
                 >
-                  A/D와 별개로 ←/→의 어학모드 동작 지정
+                  A/D와 별개로 ←/→의 집중모드 동작 지정
                 </Text>
               </View>
               <View style={styles.rowRight}>
@@ -215,7 +215,7 @@ export function SettingsRemoteControlsSection() {
                   ]}
                   numberOfLines={1}
                 >
-                  어학모드 구간 반복 토글 또는 다시 듣기
+                  집중모드 구간 반복 토글 또는 다시 듣기
                 </Text>
               </View>
               <View style={styles.rowRight}>
@@ -234,7 +234,7 @@ export function SettingsRemoteControlsSection() {
 
       <BottomSheet
         visible={activePicker === 'earphone'}
-        title="이어폰·잠금화면 (어학모드)"
+        title="이어폰·잠금화면 (집중모드)"
         subtitle="에어팟/블루투스 이어폰 2·3번 누르기 및 잠금화면 제어 방식"
         onClose={() => setActivePicker(null)}
       >

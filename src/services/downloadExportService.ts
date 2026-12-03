@@ -317,7 +317,7 @@ async function exportWebAsZip(
       if (signal?.aborted) {
         return { succeededIds: [], failedCount: 0, canceled: true };
       }
-      triggerSingleZipDownload(zipBlob, `podnyangi-downloads-${formatDateStamp()}.zip`);
+      triggerSingleZipDownload(zipBlob, `podcast-books-downloads-${formatDateStamp()}.zip`);
     } catch (err) {
       if (isUserCanceledError(err) || signal?.aborted) {
         return { succeededIds: [], failedCount: 0, canceled: true };

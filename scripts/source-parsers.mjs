@@ -5,6 +5,50 @@ const DEFAULT_TIMEOUT_MS = 20000;
 const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+const NAMED_HTML_ENTITIES = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  middot: '·',
+  bull: '•',
+  hellip: '…',
+  ndash: '–',
+  mdash: '—',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  lsaquo: '‹',
+  rsaquo: '›',
+  laquo: '«',
+  raquo: '»',
+  larr: '←',
+  uarr: '↑',
+  rarr: '→',
+  darr: '↓',
+  harr: '↔',
+  lArr: '⇐',
+  uArr: '⇑',
+  rArr: '⇒',
+  dArr: '⇓',
+  hArr: '⇔',
+  times: '×',
+  divide: '÷',
+  plusmn: '±',
+  deg: '°',
+  tilde: '~',
+  circ: '^',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  check: '✓',
+  star: '☆',
+  starf: '★',
+};
+
 /**
  * Decode common XML/HTML character references and strip CDATA wrappers.
  */
@@ -12,13 +56,7 @@ export function decodeHtmlEntities(str = '') {
   return String(str)
     .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, '$1')
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&middot;/g, '·')
+    .replace(/&amp;(#\d+|#x[0-9a-f]+|[a-zA-Z]+);/gi, '&$1;')
     .replace(/&#(\d+);/g, (_, num) => {
       const code = Number(num);
       return Number.isFinite(code) ? String.fromCodePoint(code) : '';
@@ -26,6 +64,16 @@ export function decodeHtmlEntities(str = '') {
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
       const code = parseInt(hex, 16);
       return Number.isFinite(code) ? String.fromCodePoint(code) : '';
+    })
+    .replace(/&([a-zA-Z]+);/g, (full, name) => {
+      if (Object.prototype.hasOwnProperty.call(NAMED_HTML_ENTITIES, name)) {
+        return NAMED_HTML_ENTITIES[name];
+      }
+      const lower = name.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(NAMED_HTML_ENTITIES, lower)) {
+        return NAMED_HTML_ENTITIES[lower];
+      }
+      return full;
     });
 }
 
@@ -714,6 +762,11 @@ export async function fetchRssAudioFeed(rssUrl) {
     ['url']
   );
   const coverImageUrl = normalizePublicUrl(itunesImg || channelImg);
+  const channelPubRaw = extractXmlTag(channelHeader, ['pubDate', 'lastBuildDate', 'dc:date']);
+  const channelPubTs = channelPubRaw ? Date.parse(channelPubRaw) : NaN;
+  const channelPublishedDate = Number.isFinite(channelPubTs)
+    ? new Date(channelPubTs).toISOString().slice(0, 10)
+    : '';
 
   const itemBlocks = xml.split(/<item\b[^>]*>/i).slice(1);
   const tracks = [];
@@ -737,7 +790,7 @@ export async function fetchRssAudioFeed(rssUrl) {
     seenUrls.add(audioUri);
 
     const itemTitle = stripHtmlTags(extractXmlTag(block, ['title'])) || `Episode ${tracks.length + 1}`;
-    const pubDateRaw = extractXmlTag(block, ['pubDate']);
+    const pubDateRaw = extractXmlTag(block, ['pubDate', 'dc:date', 'published', 'updated']);
     const parsedTs = pubDateRaw ? Date.parse(pubDateRaw) : NaN;
     const publishedAt = Number.isFinite(parsedTs) ? new Date(parsedTs).toISOString() : undefined;
     const durationSeconds = parseItunesDuration(extractXmlTag(block, ['itunes:duration'])) || 180;
@@ -753,10 +806,17 @@ export async function fetchRssAudioFeed(rssUrl) {
     });
   }
 
+  const latestTrackDate = tracks
+    .map((t) => (t.publishedAt ? t.publishedAt.slice(0, 10) : ''))
+    .filter(Boolean)
+    .sort()
+    .pop() || '';
+
   return {
     rssUrl: cleanUrl,
     title,
     description,
+    publishedDate: channelPublishedDate || latestTrackDate,
     coverImageUrl,
     languageHint: rawLang.startsWith('ja')
       ? 'ja'
@@ -831,12 +891,14 @@ export async function parseZipCentralDirectoryOverHttp(zipUrl, { referer = '' } 
 
   let acceptRanges = '';
   let totalSize = 0;
+  let lastModifiedRaw = '';
 
   try {
     const headRes = await fetch(cleanUrl, { method: 'HEAD', headers: baseHeaders });
     if (headRes.ok) {
       acceptRanges = (headRes.headers.get('accept-ranges') || '').toLowerCase();
       totalSize = Number(headRes.headers.get('content-length') || 0);
+      lastModifiedRaw = headRes.headers.get('last-modified') || '';
     }
   } catch {
     // Some servers/CDNs reject HEAD; fall back to 1-byte Range GET below
@@ -848,6 +910,9 @@ export async function parseZipCentralDirectoryOverHttp(zipUrl, { referer = '' } 
     });
     if (probeRes.status !== 206 && probeRes.status !== 200) {
       throw new Error(`ZIP 메타 조회 실패 (HTTP ${probeRes.status})`);
+    }
+    if (!lastModifiedRaw) {
+      lastModifiedRaw = probeRes.headers.get('last-modified') || '';
     }
     const contentRange = probeRes.headers.get('content-range') || '';
     const crMatch = contentRange.match(/\/(\d+)\s*$/);
@@ -948,9 +1013,12 @@ export async function parseZipCentralDirectoryOverHttp(zipUrl, { referer = '' } 
   }
 
   tracks.sort((a, b) => naturalCompareStrings(a.zipPath, b.zipPath));
+  const lmTs = lastModifiedRaw ? Date.parse(lastModifiedRaw) : NaN;
+  const lastModifiedDate = Number.isFinite(lmTs) ? new Date(lmTs).toISOString().slice(0, 10) : '';
   return {
     zipUrl: cleanUrl,
     totalZipBytes: totalSize,
+    lastModifiedDate,
     tracks,
   };
 }
@@ -998,6 +1066,7 @@ export async function fetchPublicZipAudio(rawZipUrl, { referer = '' } = {}) {
     zipUrl: parsed.zipUrl,
     title,
     description: `${title} MP3 ZIP 오디오`,
+    publishedDate: parsed.lastModifiedDate || '',
     totalZipBytes: parsed.totalZipBytes,
     tracks: parsed.tracks,
     trackCount: parsed.tracks.length,
@@ -1181,7 +1250,9 @@ export async function fetchNexusbookBookPublicZipAudio(rawBookID) {
   const title = stripHtmlTags(titleMatch ? titleMatch[1] : '') || `Nexus Book ${bookID}`;
   const authorMatch = html.match(/저자[\s\S]*?<span[^>]*class=['"][^'"]*fill[^'"]*['"][^>]*>([\s\S]*?)<\/span>/i);
   const author = stripHtmlTags(authorMatch ? authorMatch[1] : '');
-  const pubMatch = html.match(/발행일[\s\S]*?<span[^>]*class=['"]fill['"][^>]*>([\s\S]*?)<\/span>/i);
+  const pubMatch =
+    html.match(/발행일[\s\S]*?<span[^>]*class=['"]fill['"][^>]*>([\s\S]*?)<\/span>/i) ||
+    html.match(/(?:출간일|출간|등록일|등록)[\s\S]*?<span[^>]*class=['"]fill['"][^>]*>([\s\S]*?)<\/span>/i);
   const publishedDate = normalizeIsoDate(stripHtmlTags(pubMatch ? pubMatch[1] : ''));
   const isbnMatch = html.match(/ISBN[\s\S]*?<span[^>]*class=['"][^'"]*fill[^'"]*['"][^>]*>([\s\S]*?)<\/span>/i);
   const pageMatch = html.match(/분량[\s\S]*?<span[^>]*class=['"][^'"]*fill[^'"]*['"][^>]*>([\s\S]*?)<\/span>/i);

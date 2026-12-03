@@ -1,18 +1,17 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Check } from 'lucide-react-native';
+import Check from 'lucide-react-native/icons/check';
 import { BottomSheet, BottomSheetScrollView } from '../../../components/BottomSheet';
 import { useTheme } from '../../../context/ThemeContext';
 import { useI18n } from '../../../i18n';
-import {
-  normalizeStudyLanguageFilter,
-  STUDY_REGIONS,
-} from '../../../constants/languages';
+import { normalizeStudyLanguageFilter } from '../../../constants/languages';
 import { TYPOGRAPHY } from '../../../theme/tokens';
+import { getVisibleStudyRegions } from '../homeUtils';
 
 interface CountryPickerBottomSheetProps {
   visible: boolean;
   activeRegion: string;
+  regionCounts?: Record<string, number>;
   onSelectRegion: (code: string) => void;
   onClose: () => void;
 }
@@ -20,6 +19,7 @@ interface CountryPickerBottomSheetProps {
 export function CountryPickerBottomSheet({
   visible,
   activeRegion,
+  regionCounts,
   onSelectRegion,
   onClose,
 }: CountryPickerBottomSheetProps) {
@@ -28,6 +28,10 @@ export function CountryPickerBottomSheet({
   const { height: screenHeight } = useWindowDimensions();
 
   const normalizedRegion = normalizeStudyLanguageFilter(activeRegion);
+  const visibleRegions = useMemo(
+    () => getVisibleStudyRegions(activeRegion, regionCounts),
+    [activeRegion, regionCounts]
+  );
 
   return (
     <BottomSheet
@@ -59,8 +63,9 @@ export function CountryPickerBottomSheet({
               },
             ]}
           >
-            {STUDY_REGIONS.map((c, idx) => {
+            {visibleRegions.map((c, idx) => {
               const active = normalizedRegion === c.code;
+              const count = regionCounts?.[c.code];
               return (
                 <Pressable
                   key={c.code}
@@ -93,7 +98,9 @@ export function CountryPickerBottomSheet({
                         { color: colors.textSecondary },
                       ]}
                     >
-                      {c.langLabel}
+                      {typeof count === 'number'
+                        ? `${c.langLabel} · ${count}권`
+                        : c.langLabel}
                     </Text>
                     {active ? (
                       <Check size={16} color={colors.brandAccent} />

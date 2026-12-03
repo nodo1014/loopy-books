@@ -291,10 +291,10 @@ export const PlayerProgressBar = React.memo(function PlayerProgressBar({
 
 const styles = StyleSheet.create({
   progressSection: {
-    gap: 2,
+    gap: 4,
   },
   touchArea: {
-    height: 20,
+    height: 30,
     justifyContent: 'center',
   },
   track: {
