@@ -65,7 +65,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "web:build": "node -e \"const fs=require('fs');fs.mkdirSync('public/vendor',{recursive:true});fs.copyFileSync('node_modules/sql.js/dist/sql-wasm-browser.wasm','public/vendor/sql-wasm-browser.wasm');\" && NODE_OPTIONS=\"--max-old-space-size=4096\" expo export --platform web --output-dir web-dist && node scripts/post-web-build.mjs",
-    "deploy:cf": "npm run web:build && npx --yes wrangler pages deploy web-dist --project-name podcast-books",
+    "deploy:cf": "npm run web:build && npx --yes wrangler pages deploy web-dist --project-name loopy-books",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "sync:catalog": "node scripts/sync-source-feeds.mjs",
