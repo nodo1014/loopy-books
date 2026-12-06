@@ -24,6 +24,16 @@ interface UseVadRepeatStateMachineArgs {
   navSeekLockUntilMsRef: React.MutableRefObject<number>;
 }
 
+const FALLBACK_REPEAT_WINDOW_SEC = 5;
+
+function buildFallbackRepeatSegment(anchorSec: number): VadSegment {
+  const safeAnchor = Math.max(0, Number.isFinite(anchorSec) ? anchorSec : 0);
+  const start = Math.max(0, safeAnchor - FALLBACK_REPEAT_WINDOW_SEC);
+  const end =
+    start === 0 ? Math.max(FALLBACK_REPEAT_WINDOW_SEC, safeAnchor) : safeAnchor;
+  return { id: 'fallback_5s', start, end };
+}
+
 export function useVadRepeatStateMachine({
   studyModeActive,
   segments,
@@ -57,6 +67,7 @@ export function useVadRepeatStateMachine({
   const isRepeatPausedRef = useRef(false);
   const repeatPauseGenerationRef = useRef(0);
   const segmentRepeatActiveRef = useRef(false);
+  const fallbackRepeatSegRef = useRef<VadSegment | null>(null);
 
   const getLivePositionSecRef = useRef(getLivePositionSec);
   useLayoutEffect(() => {
@@ -94,8 +105,7 @@ export function useVadRepeatStateMachine({
     clearLoopSeekGuard();
   }, [clearBoundaryTimer, clearLoopSeekGuard]);
 
-  const segmentRepeatActive =
-    studyModeActive && segmentRepeatEnabled && segments.length > 0;
+  const segmentRepeatActive = studyModeActive && segmentRepeatEnabled;
   useLayoutEffect(() => {
     segmentRepeatActiveRef.current = segmentRepeatActive;
   }, [segmentRepeatActive]);
@@ -103,12 +113,13 @@ export function useVadRepeatStateMachine({
   useEffect(() => () => cancelRepeatPause(), [cancelRepeatPause]);
 
   useEffect(() => {
-    if (!studyModeActive || !segmentRepeatEnabled || segments.length === 0) {
+    if (!studyModeActive || !segmentRepeatEnabled) {
+      fallbackRepeatSegRef.current = null;
       if (isRepeatPausedRef.current) {
         cancelRepeatPause();
       }
     }
-  }, [studyModeActive, segmentRepeatEnabled, segments.length, cancelRepeatPause]);
+  }, [studyModeActive, segmentRepeatEnabled, cancelRepeatPause]);
 
   useEffect(() => {
     if (vadRepeatPause !== 'auto') {
@@ -239,24 +250,30 @@ export function useVadRepeatStateMachine({
       !isPlaying ||
       isRepeatPausedRef.current ||
       isLoopSeekingRef.current ||
-      Date.now() < navSeekLockUntilMsRef.current ||
-      segments.length === 0
+      Date.now() < navSeekLockUntilMsRef.current
     ) {
       return;
     }
 
-    if (
-      lockedSegmentIdxRef.current < 0 ||
-      lockedSegmentIdxRef.current >= segments.length
-    ) {
-      lockedSegmentIdxRef.current = findBestLockSegmentIndex(
-        segments,
-        currentTimeSec
-      );
+    let seg: VadSegment | undefined;
+    if (segments.length > 0) {
+      fallbackRepeatSegRef.current = null;
+      if (
+        lockedSegmentIdxRef.current < 0 ||
+        lockedSegmentIdxRef.current >= segments.length
+      ) {
+        lockedSegmentIdxRef.current = findBestLockSegmentIndex(
+          segments,
+          currentTimeSec
+        );
+      }
+      seg = segments[lockedSegmentIdxRef.current];
+    } else {
+      if (!fallbackRepeatSegRef.current) {
+        fallbackRepeatSegRef.current = buildFallbackRepeatSegment(currentTimeSec);
+      }
+      seg = fallbackRepeatSegRef.current;
     }
-
-    const lockedIdx = lockedSegmentIdxRef.current;
-    const seg = segments[lockedIdx];
     if (!seg) return;
 
     // Reject stale audio ticks from distant segments while seeking or transitioning
@@ -322,7 +339,8 @@ export function useVadRepeatStateMachine({
 
   const toggleSegmentRepeat = useCallback(() => {
     cancelRepeatPause();
-    if (!studyModeActive || segments.length === 0) {
+    if (!studyModeActive) {
+      fallbackRepeatSegRef.current = null;
       setSegmentRepeatEnabled(false);
       return;
     }
@@ -331,12 +349,21 @@ export function useVadRepeatStateMachine({
       if (next) {
         onClearAbLoopForSegmentRepeat();
         const liveSec = getLivePositionSecRef.current();
-        lockedSegmentIdxRef.current = findBestLockSegmentIndex(
-          segments,
-          Number.isFinite(liveSec) && liveSec >= 0 ? liveSec : latestTimeRef.current
-        );
+        const anchorSec =
+          Number.isFinite(liveSec) && liveSec >= 0 ? liveSec : latestTimeRef.current;
+        if (segments.length > 0) {
+          fallbackRepeatSegRef.current = null;
+          lockedSegmentIdxRef.current = findBestLockSegmentIndex(
+            segments,
+            anchorSec
+          );
+        } else {
+          lockedSegmentIdxRef.current = -1;
+          fallbackRepeatSegRef.current = buildFallbackRepeatSegment(anchorSec);
+        }
       } else {
         lockedSegmentIdxRef.current = -1;
+        fallbackRepeatSegRef.current = null;
       }
       return next;
     });
@@ -353,6 +380,7 @@ export function useVadRepeatStateMachine({
     cancelRepeatPause();
     setSegmentRepeatEnabled(false);
     lockedSegmentIdxRef.current = -1;
+    fallbackRepeatSegRef.current = null;
   }, [cancelRepeatPause, lockedSegmentIdxRef]);
 
   const syncLockAfterExternalSeek = useCallback(
@@ -360,8 +388,18 @@ export function useVadRepeatStateMachine({
       cancelRepeatPause();
       navSeekLockUntilMsRef.current = Date.now() + 850;
       latestTimeRef.current = targetSec;
-      if (!segmentRepeatEnabled || segments.length === 0) return;
-      lockedSegmentIdxRef.current = findBestLockSegmentIndex(segments, targetSec);
+      if (!segmentRepeatEnabled) return;
+      if (segments.length > 0) {
+        fallbackRepeatSegRef.current = null;
+        lockedSegmentIdxRef.current = findBestLockSegmentIndex(segments, targetSec);
+      } else {
+        const safeStart = Math.max(0, Number.isFinite(targetSec) ? targetSec : 0);
+        fallbackRepeatSegRef.current = {
+          id: 'fallback_5s',
+          start: safeStart,
+          end: safeStart + FALLBACK_REPEAT_WINDOW_SEC,
+        };
+      }
     },
     [cancelRepeatPause, segmentRepeatEnabled, segments, lockedSegmentIdxRef, latestTimeRef, navSeekLockUntilMsRef]
   );

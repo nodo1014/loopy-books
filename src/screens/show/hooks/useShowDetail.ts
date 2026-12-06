@@ -367,7 +367,8 @@ export function useShowDetail(
       return null;
     }
     return getBookAllEpisodes(channel.feedUrl, epSort);
-  }, [channel?.feedUrl, epSort]);
+    // Re-evaluate once web episode shard finishes async load (episodes.length changes 0 -> N)
+  }, [channel?.feedUrl, epSort, episodes.length]);
 
   const bookProgress = useMemo(
     () =>

@@ -43,15 +43,15 @@ export function HomeHeroBanner({
       <View style={styles.badgeRow}>
         <View style={[styles.highlightBadge, { backgroundColor: '#F59E0B22' }]}>
           <Sparkles size={12} color="#D97706" />
-          <Text style={styles.badgeText}>Podcast Books 추천 셀렉션</Text>
+          <Text style={styles.badgeText}>추천 학습 교재</Text>
         </View>
         {channel.isEnded ? (
           <View style={[styles.tagPill, { backgroundColor: isDark ? '#374151' : '#E5E7EB' }]}>
-            <Text style={[styles.tagText, { color: isDark ? '#D1D5DB' : '#4B5563' }]}>📻 종영 명작</Text>
+            <Text style={[styles.tagText, { color: isDark ? '#D1D5DB' : '#4B5563' }]}>📚 완독 추천</Text>
           </View>
         ) : channel.isLegend ? (
           <View style={[styles.tagPill, { backgroundColor: '#F59E0B20' }]}>
-            <Text style={[styles.tagText, { color: '#B45309' }]}>🌟 레전드</Text>
+            <Text style={[styles.tagText, { color: '#B45309' }]}>⭐ 대표 교재</Text>
           </View>
         ) : null}
       </View>
@@ -96,7 +96,7 @@ export function HomeHeroBanner({
             numberOfLines={1}
             style={[styles.author, { color: colors.textSecondary }]}
           >
-            {channel.author || '명작 오디오'}
+            {channel.author || channel.publisherName || '출판사 교재'}
           </Text>
 
           {channel.voiceDescription ? (

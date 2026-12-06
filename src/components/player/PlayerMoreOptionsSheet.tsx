@@ -100,7 +100,7 @@ export const PlayerMoreOptionsSheet = React.memo(function PlayerMoreOptionsSheet
   const destructiveColor = '#FF3B30';
 
   const handleShare = async () => {
-    const shareMessage = `${episode.title} - ${episode.channelTitle || '팟캐스트'}\n${episode.audioUrl || ''}`;
+    const shareMessage = `${episode.title} - ${episode.channelTitle || 'Podcast Books'}\n${episode.audioUrl || ''}`;
     try {
       await Share.share({
         title: episode.title,

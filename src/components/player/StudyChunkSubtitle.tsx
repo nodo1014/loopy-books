@@ -45,6 +45,8 @@ export interface StudyChunkSubtitleProps {
   learnerLang: string;
   sourceLangHint?: string | null;
   skipTranslation?: boolean;
+  showOriginal?: boolean;
+  showTranslation?: boolean;
   offsetSec?: number;
   segmentRepeatEnabled?: boolean;
   isDark?: boolean;
@@ -63,6 +65,8 @@ export function StudyChunkSubtitle({
   learnerLang,
   sourceLangHint,
   skipTranslation = false,
+  showOriginal = true,
+  showTranslation = true,
   offsetSec = 0,
   segmentRepeatEnabled = false,
   isDark = false,
@@ -89,6 +93,10 @@ export function StudyChunkSubtitle({
       onTargetChange(activeTarget);
     }
   });
+
+  if (!showOriginal && !showTranslation) {
+    return null;
+  }
 
   const windowInfo = resolveStudySubtitleWindow(
     allSentences,
@@ -131,6 +139,8 @@ export function StudyChunkSubtitle({
       learnerLang={learnerLang}
       sourceLangHint={sourceLangHint}
       skipTranslation={skipTranslation}
+      showOriginal={showOriginal}
+      showTranslation={showTranslation}
       offsetSec={offsetSec}
       segmentRepeatEnabled={segmentRepeatEnabled}
       isDark={isDark}
@@ -151,6 +161,8 @@ interface SubtitleWindowStreamProps {
   learnerLang: string;
   sourceLangHint?: string | null;
   skipTranslation: boolean;
+  showOriginal: boolean;
+  showTranslation: boolean;
   offsetSec: number;
   segmentRepeatEnabled: boolean;
   isDark: boolean;
@@ -169,6 +181,8 @@ const SubtitleWindowStream = React.memo(function SubtitleWindowStream({
   learnerLang,
   sourceLangHint,
   skipTranslation,
+  showOriginal,
+  showTranslation,
   offsetSec,
   segmentRepeatEnabled,
   isDark,
@@ -178,7 +192,7 @@ const SubtitleWindowStream = React.memo(function SubtitleWindowStream({
 
   // Batch prefetch translations for the active sentence and upcoming lines
   useEffect(() => {
-    if (skipTranslation || allSentences.length === 0) return;
+    if (!showTranslation || skipTranslation || allSentences.length === 0) return;
 
     const prefetchEnd = Math.min(
       allSentences.length - 1,
@@ -257,6 +271,7 @@ const SubtitleWindowStream = React.memo(function SubtitleWindowStream({
     learnerLang,
     sourceLangHint,
     skipTranslation,
+    showTranslation,
   ]);
 
   const segmentSet = useMemo(() => {
@@ -311,6 +326,7 @@ const SubtitleWindowStream = React.memo(function SubtitleWindowStream({
         if (isAnchor) {
           const translationKey = `${learnerLang}::${sentence.text}`;
           const shouldShowTranslation =
+            showTranslation &&
             !skipTranslation &&
             needsTranslation(
               sentence.text,
@@ -334,34 +350,55 @@ const SubtitleWindowStream = React.memo(function SubtitleWindowStream({
                 },
               ]}
             >
-              {sentence.timed ? (
-                <ActiveSentenceOriginalText
-                  sentence={sentence}
-                  offsetSec={offsetSec}
-                  isActivelySpeaking={isActivelySpeaking}
-                  isDark={isDark}
-                  colors={colors}
-                />
-              ) : (
-                <Text
-                  style={[styles.activeOriginalText, { color: colors.textPrimary }]}
-                  maxFontSizeMultiplier={1.4}
-                >
-                  {sentence.text}
-                </Text>
-              )}
+              {showOriginal ? (
+                sentence.timed ? (
+                  <ActiveSentenceOriginalText
+                    sentence={sentence}
+                    offsetSec={offsetSec}
+                    isActivelySpeaking={isActivelySpeaking}
+                    isDark={isDark}
+                    colors={colors}
+                  />
+                ) : (
+                  <Text
+                    style={[styles.activeOriginalText, { color: colors.textPrimary }]}
+                    maxFontSizeMultiplier={1.4}
+                  >
+                    {sentence.text}
+                  </Text>
+                )
+              ) : null}
 
-              {translation ? (
-                <Text
-                  style={[
-                    styles.activeTranslationText,
-                    { color: colors.textSecondary },
-                  ]}
-                  numberOfLines={4}
-                  maxFontSizeMultiplier={1.4}
-                >
-                  {translation}
-                </Text>
+              {showTranslation ? (
+                translation ? (
+                  <Text
+                    style={[
+                      styles.activeTranslationText,
+                      !showOriginal && styles.activeTranslationOnlyText,
+                      {
+                        color: showOriginal
+                          ? colors.textSecondary
+                          : colors.textPrimary,
+                      },
+                    ]}
+                    numberOfLines={showOriginal ? 4 : 6}
+                    maxFontSizeMultiplier={1.4}
+                  >
+                    {translation}
+                  </Text>
+                ) : !showOriginal ? (
+                  <Text
+                    style={[
+                      styles.activeTranslationPlaceholder,
+                      { color: colors.textSecondary },
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {shouldShowTranslation
+                      ? '번역 준비 중…'
+                      : '원어와 동일한 언어입니다'}
+                  </Text>
+                ) : null
               ) : null}
 
               {sentence.timed ? (
@@ -379,6 +416,10 @@ const SubtitleWindowStream = React.memo(function SubtitleWindowStream({
               ) : null}
             </View>
           );
+        }
+
+        if (!showOriginal) {
+          return null;
         }
 
         return (
@@ -602,6 +643,22 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     letterSpacing: -0.15,
     opacity: 0.94,
+  },
+  activeTranslationOnlyText: {
+    marginTop: 0,
+    fontFamily: FONTS.semiBold,
+    fontSize: 18,
+    fontWeight: '600',
+    lineHeight: 25,
+    letterSpacing: -0.25,
+    opacity: 1,
+  },
+  activeTranslationPlaceholder: {
+    fontFamily: FONTS.medium,
+    fontSize: 14,
+    fontWeight: '500',
+    lineHeight: 20,
+    opacity: 0.72,
   },
   progressTrack: {
     marginTop: 10,

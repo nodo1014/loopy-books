@@ -128,11 +128,10 @@ export function useStudyFocusGestures({
           emitFeedback('다시 듣기');
           fireStudyHaptic('light');
           replay(playingNow);
-        } else if (!segmentsReady) {
-          emitFeedback('구간 분석 중');
-          fireStudyHaptic('warning');
         } else {
-          emitFeedback(repeatOn ? '연속 반복 끔' : '연속 반복 켬');
+          const onLabel = segmentsReady ? '연속 반복 켬' : '5초 구간 반복 켬';
+          const offLabel = segmentsReady ? '연속 반복 끔' : '5초 구간 반복 끔';
+          emitFeedback(repeatOn ? offLabel : onLabel);
           fireStudyHaptic(repeatOn ? 'warning' : 'success');
           toggleRepeat();
         }

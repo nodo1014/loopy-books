@@ -176,7 +176,7 @@ export function useChannelEpisodes({
     if (!target || !target.feedUrl) {
       Alert.alert(
         '채널 정보 없음',
-        '이 에피소드의 팟캐스트 채널 피드를 찾을 수 없습니다.'
+        '이 트랙의 교재 정보를 찾을 수 없습니다.'
       );
       return;
     }

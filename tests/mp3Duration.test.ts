@@ -284,3 +284,102 @@ test('parseMp3DurationFromChunk handles VBRI headers and large ID3v2 follow-up b
     globalThis.fetch = originalFetch;
   }
 });
+
+test('probeRemoteMp3DurationSeconds probes partial DEFLATE prefix and large ID3v2 follow-up on #zip entries', async () => {
+  const { probeRemoteMp3DurationSeconds } = await loadMp3DurationModule();
+
+  // 1) Large compressible MP3 (96KB) with Xing header at byte 0: initial 32KB prefix suffices (no full download)
+  const largeMp3 = Buffer.alloc(96 * 1024, 0x11);
+  largeMp3[0] = 0xff;
+  largeMp3[1] = 0xfb;
+  largeMp3[2] = 0x90;
+  largeMp3[3] = 0x00;
+  largeMp3.write('Xing', 36, 'ascii');
+  largeMp3.writeUInt32BE(0x01, 40);
+  largeMp3.writeUInt32BE(3828, 44); // 3828 * 1152 / 44100 = 99.99s -> 100s
+
+  // Make payload incompressible enough that csize > 40KB (deterministic xorshift32 PRNG)
+  let seed = 0x12345678;
+  for (let i = 256; i < largeMp3.length; i += 1) {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    largeMp3[i] = seed & 0xff;
+  }
+  const largeDeflated = deflateRawSync(largeMp3);
+  assert.ok(largeDeflated.length > 40 * 1024, 'Expected deflated payload > 40KB');
+  const largeZipEntry = buildLocalZipEntry('track-large.mp3', largeDeflated, 8);
+
+  // 2) Deflated MP3 with 64KB incompressible ID3v2 tag before Xing frame -> requires 1 follow-up Range
+  const id3PayloadSize = 64 * 1024;
+  const id3TotalSize = 10 + id3PayloadSize;
+  const id3Mp3 = Buffer.alloc(id3TotalSize + 1024, 0);
+  id3Mp3.write('ID3', 0, 'ascii');
+  id3Mp3[3] = 3;
+  const [s0, s1, s2, s3] = buildSynchsafeInt(id3PayloadSize);
+  id3Mp3[6] = s0;
+  id3Mp3[7] = s1;
+  id3Mp3[8] = s2;
+  id3Mp3[9] = s3;
+  let id3Seed = 0x87654321;
+  for (let i = 10; i < id3TotalSize; i += 1) {
+    id3Seed ^= id3Seed << 13;
+    id3Seed ^= id3Seed >>> 17;
+    id3Seed ^= id3Seed << 5;
+    id3Mp3[i] = id3Seed & 0x7e; // avoid 0xff sync inside ID3
+  }
+  id3Mp3[id3TotalSize] = 0xff;
+  id3Mp3[id3TotalSize + 1] = 0xfb;
+  id3Mp3[id3TotalSize + 2] = 0x90;
+  id3Mp3[id3TotalSize + 3] = 0x00;
+  id3Mp3.write('Xing', id3TotalSize + 36, 'ascii');
+  id3Mp3.writeUInt32BE(0x01, id3TotalSize + 40);
+  id3Mp3.writeUInt32BE(2871, id3TotalSize + 44); // 2871 * 1152 / 44100 = 75s
+  const id3Deflated = deflateRawSync(id3Mp3);
+  const id3ZipEntry = buildLocalZipEntry('track-id3.mp3', id3Deflated, 8);
+
+  let largeRequests = 0;
+  let id3Requests = 0;
+  const originalFetch = globalThis.fetch;
+
+  const sliceRange = (buf: Buffer, rangeHeader: string) => {
+    const m = rangeHeader.match(/^bytes=(\d+)-(\d+)$/);
+    assert.ok(m, `Expected Range header, got ${rangeHeader}`);
+    const start = Number(m[1]);
+    const end = Math.min(buf.length - 1, Number(m[2]));
+    return new Response(new Uint8Array(buf.subarray(start, end + 1)), {
+      status: 206,
+      headers: { 'Content-Range': `bytes ${start}-${end}/${buf.length}` },
+    });
+  };
+
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    const range = (init?.headers as Record<string, string> | undefined)?.Range || '';
+    if (url === 'https://cdn.example.com/books/partial-prefix.zip') {
+      largeRequests += 1;
+      return sliceRange(largeZipEntry, range);
+    }
+    if (url === 'https://cdn.example.com/books/partial-id3.zip') {
+      id3Requests += 1;
+      return sliceRange(id3ZipEntry, range);
+    }
+    return new Response(null, { status: 404 });
+  }) as typeof fetch;
+
+  try {
+    const dur1 = await probeRemoteMp3DurationSeconds(
+      `https://cdn.example.com/books/partial-prefix.zip#zip=offset:0,csize:${largeDeflated.length},usize:${largeMp3.length},method:8`
+    );
+    assert.equal(dur1, 100);
+    assert.equal(largeRequests, 1, 'Expected single partial range request for prefix probe');
+
+    const dur2 = await probeRemoteMp3DurationSeconds(
+      `https://cdn.example.com/books/partial-id3.zip#zip=offset:0,csize:${id3Deflated.length},usize:${id3Mp3.length},method:8`
+    );
+    assert.equal(dur2, 75);
+    assert.equal(id3Requests, 2, 'Expected 2 range requests for large ID3v2 DEFLATE probe');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

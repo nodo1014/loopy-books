@@ -39,6 +39,38 @@ interface CatalogDocument {
 }
 
 function loadCatalog(): CatalogDocument {
+  const showsPath = path.resolve(process.cwd(), 'src/data/catalogShows.json');
+  const episodesDir = path.resolve(process.cwd(), 'src/data/episodes');
+  if (fs.existsSync(showsPath)) {
+    const showsDoc = JSON.parse(fs.readFileSync(showsPath, 'utf8')) as Omit<CatalogDocument, 'episodes'>;
+    const episodes: CatalogEpisode[] = [];
+    if (fs.existsSync(episodesDir)) {
+      for (const file of fs.readdirSync(episodesDir)) {
+        if (!file.endsWith('.json')) continue;
+        const shard = JSON.parse(fs.readFileSync(path.join(episodesDir, file), 'utf8')) as Record<
+          string,
+          [string, Array<[string, string, number, string?]>]
+        >;
+        for (const [showId, packed] of Object.entries(shard)) {
+          const [, tuples] = packed;
+          for (let i = 0; i < tuples.length; i += 1) {
+            const [title, , durationSeconds] = tuples[i];
+            const orderIndex = i + 1;
+            episodes.push({
+              episodeId: `ep_${showId}_${String(orderIndex).padStart(3, '0')}`,
+              showId,
+              title,
+              durationSeconds,
+              embeddable: true,
+              isShort: false,
+              uploadOrder: orderIndex,
+            } as CatalogEpisode);
+          }
+        }
+      }
+    }
+    return { ...showsDoc, episodes };
+  }
   const catalogPath = path.resolve(process.cwd(), 'src/data/curatedCatalog.json');
   const raw = fs.readFileSync(catalogPath, 'utf8');
   return JSON.parse(raw) as CatalogDocument;

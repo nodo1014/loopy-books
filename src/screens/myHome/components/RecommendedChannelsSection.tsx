@@ -65,7 +65,7 @@ export const RecommendedChannelsSection = React.memo(
           <View style={styles.sectionTitleGroup}>
             <Sparkles size={16} color={colors.brandAccent} />
             <Text style={[TYPOGRAPHY.title2, { color: colors.textPrimary }]}>
-              취향 맞춤 추천
+              맞춤 추천 교재
             </Text>
           </View>
         </View>

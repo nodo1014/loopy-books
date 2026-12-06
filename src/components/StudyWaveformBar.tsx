@@ -24,6 +24,7 @@ import { usePro } from '../context/ProContext';
 import { useTheme } from '../context/ThemeContext';
 import { resolveWaveformWindowDuration } from '../services/vadService';
 import { TYPOGRAPHY } from '../theme/tokens';
+import type { ThemeColors } from './player/types';
 
 /**
  * Isolates 10Hz `usePlayerPosition()` updates from `StudyWaveformBar` so
@@ -42,13 +43,19 @@ const TimelineClockBridge = React.memo(function TimelineClockBridge(
 interface StudyWaveformBarProps {
   bookmarkPositions: number[];
   onOpenSettings?: () => void;
+  colors?: ThemeColors;
+  isDark?: boolean;
 }
 
 export function StudyWaveformBar({
   bookmarkPositions,
   onOpenSettings,
+  colors: colorsProp,
+  isDark: isDarkProp,
 }: StudyWaveformBarProps) {
-  const { colors, isDark } = useTheme();
+  const theme = useTheme();
+  const colors = colorsProp ?? theme.colors;
+  const isDark = isDarkProp ?? theme.isDark;
   const { width, height } = useWindowDimensions();
   const { waveformWindow } = usePro();
   const isBuffering = usePlayerBuffering();

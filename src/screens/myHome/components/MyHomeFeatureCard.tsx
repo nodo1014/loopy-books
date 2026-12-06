@@ -1,15 +1,13 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import {
-  AudioLines,
-  Calendar,
-  Crown,
-  FileText,
-  Languages,
-  Repeat,
-  Sparkles,
-  Users,
-} from 'lucide-react-native';
+import AudioLines from 'lucide-react-native/icons/audio-lines';
+import BookOpen from 'lucide-react-native/icons/book-open';
+import Crown from 'lucide-react-native/icons/crown';
+import FileText from 'lucide-react-native/icons/file-text';
+import Hand from 'lucide-react-native/icons/hand';
+import Languages from 'lucide-react-native/icons/languages';
+import ListOrdered from 'lucide-react-native/icons/list-ordered';
+import Target from 'lucide-react-native/icons/target';
 import { useTheme } from '../../../context/ThemeContext';
 import { SPACING, TYPOGRAPHY } from '../../../theme/tokens';
 import {
@@ -27,18 +25,18 @@ export function MyHomeFeatureCard({ feature }: MyHomeFeatureCardProps) {
 
   const renderIcon = (icon: OnboardingFeature['icon'], color: string) => {
     switch (icon) {
-      case 'calendar':
-        return <Calendar size={18} color={color} />;
-      case 'users':
-        return <Users size={18} color={color} />;
-      case 'sparkles':
-        return <Sparkles size={18} color={color} />;
+      case 'book':
+        return <BookOpen size={18} color={color} />;
+      case 'listOrdered':
+        return <ListOrdered size={18} color={color} />;
+      case 'target':
+        return <Target size={18} color={color} />;
       case 'script':
         return <FileText size={18} color={color} />;
       case 'waveform':
         return <AudioLines size={18} color={color} />;
-      case 'repeat':
-        return <Repeat size={18} color={color} />;
+      case 'hand':
+        return <Hand size={18} color={color} />;
       case 'languages':
         return <Languages size={18} color={color} />;
     }

@@ -92,7 +92,7 @@ export function ChannelDownloadRow({
         pressed && { opacity: 0.85 },
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`${group.channelTitle || '기타 팟캐스트'} ${totalCount}개`}
+      accessibilityLabel={`${group.channelTitle || '기타 교재'} ${totalCount}개`}
     >
       <View style={styles.left}>
         {selectMode ? (
@@ -135,7 +135,7 @@ export function ChannelDownloadRow({
             ]}
             numberOfLines={1}
           >
-            {group.channelTitle || '기타 팟캐스트'}
+            {group.channelTitle || '기타 교재'}
           </Text>
 
           <View style={styles.badgeRow}>

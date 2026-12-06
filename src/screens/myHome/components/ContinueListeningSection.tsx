@@ -45,7 +45,7 @@ export function ContinueListeningSection({
           { color: colors.textPrimary, fontWeight: '700' },
         ]}
       >
-        내가 듣던 목소리
+        이어서 학습하기
       </Text>
       <View style={styles.resumeList}>
         {recentPlays.slice(0, 3).map((item) => {

@@ -261,7 +261,7 @@ export const ShowDetailHeader = React.memo(function ShowDetailHeader({
               ]}
               numberOfLines={1}
             >
-              {channel.author || '팟캐스트'}
+              {channel.author || channel.publisherName || '출판사 교재'}
             </Text>
           </View>
 

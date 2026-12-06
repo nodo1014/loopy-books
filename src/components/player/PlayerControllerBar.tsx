@@ -39,6 +39,7 @@ export const PlayerControllerBar = React.memo(function PlayerControllerBar({
   onToggleEpisodeList,
   onToggleStudyMode,
   onOpenVadSettings,
+  onOpenFocusOptions,
   onOpenEbook,
   onClose,
   canPlayPreviousEpisode,
@@ -84,10 +85,7 @@ export const PlayerControllerBar = React.memo(function PlayerControllerBar({
           onCycleRate={onCycleRate}
           onToggleSegmentRepeat={onToggleSegmentRepeat}
           onToggleAbLoop={onToggleAbLoop}
-          canPlayPreviousEpisode={canPlayPreviousEpisode}
-          canPlayNextEpisode={canPlayNextEpisode}
-          onPlayPreviousEpisode={onPlayPreviousEpisode}
-          onPlayNextEpisode={onPlayNextEpisode}
+          onOpenOptions={onOpenFocusOptions}
           middleSlot={middleSlot}
         />
       ) : (

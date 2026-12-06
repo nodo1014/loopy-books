@@ -11,7 +11,8 @@
  * - rss_audio (공개 오디오 RSS 피드)
  *
  * 사용법:
- *   node scripts/sync-source-feeds.mjs
+ *   node scripts/sync-source-feeds.mjs           (기본: 기존 동기화 도서 재사용, 신규/미동기화 도서만 증분 수집)
+ *   node scripts/sync-source-feeds.mjs --full    (전체 도서 출판사 원본 재수집)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +32,14 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const CHANNEL_FEEDS_JSON_PATH = path.join(ROOT_DIR, 'src/data/channelFeeds.json');
 const SOURCE_FEEDS_PATH = path.join(ROOT_DIR, 'src/data/sourceFeeds.ts');
 const OUTPUT_JSON_PATH = path.join(ROOT_DIR, 'src/data/curatedCatalog.json');
-const DURATION_PROBE_CONCURRENCY = 12;
+const CATALOG_SHOWS_PATH = path.join(ROOT_DIR, 'src/data/catalogShows.json');
+const EPISODES_DIR_PATH = path.join(ROOT_DIR, 'src/data/episodes');
+const DURATION_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/duration-cache.json');
+const FEED_CHECKPOINT_PATH = path.join(ROOT_DIR, 'tools/.cache/sync-feed-checkpoint.json');
+const FEED_FETCH_CONCURRENCY = 6;
+const FEED_CHECKPOINT_FLUSH_INTERVAL = 50;
+const DURATION_PROBE_CONCURRENCY = 20;
+const DURATION_CACHE_FLUSH_INTERVAL = 500;
 const DURATION_PROBE_SOURCE_KINDS = new Set([
   'gilbut_book',
   'darakwon_playlist',
@@ -63,27 +71,77 @@ async function runPool(items, limit, worker) {
 function loadCachedTrackDurations() {
   const map = new Map();
   try {
-    if (!fs.existsSync(OUTPUT_JSON_PATH)) return map;
-    const prev = JSON.parse(fs.readFileSync(OUTPUT_JSON_PATH, 'utf8'));
-    for (const ep of prev?.episodes || []) {
-      if (
-        ep?.audioUri &&
-        typeof ep.durationSeconds === 'number' &&
-        ep.durationSeconds > 0 &&
-        ep.durationSeconds !== 180
-      ) {
-        map.set(ep.audioUri, ep.durationSeconds);
+    if (fs.existsSync(EPISODES_DIR_PATH)) {
+      for (const file of fs.readdirSync(EPISODES_DIR_PATH)) {
+        if (!file.endsWith('.json')) continue;
+        const shard = JSON.parse(fs.readFileSync(path.join(EPISODES_DIR_PATH, file), 'utf8'));
+        for (const packed of Object.values(shard || {})) {
+          if (!Array.isArray(packed) || !Array.isArray(packed[1])) continue;
+          const [baseUrl, tuples] = packed;
+          for (const tuple of tuples) {
+            const relUri = tuple?.[1];
+            const sec = tuple?.[2];
+            const audioUri = baseUrl ? `${baseUrl}${relUri}` : relUri;
+            if (audioUri && typeof sec === 'number' && sec > 0 && sec !== 180) {
+              map.set(audioUri, sec);
+            }
+          }
+        }
+      }
+    } else if (fs.existsSync(OUTPUT_JSON_PATH)) {
+      const prev = JSON.parse(fs.readFileSync(OUTPUT_JSON_PATH, 'utf8'));
+      for (const ep of prev?.episodes || []) {
+        if (
+          ep?.audioUri &&
+          typeof ep.durationSeconds === 'number' &&
+          ep.durationSeconds > 0 &&
+          ep.durationSeconds !== 180
+        ) {
+          map.set(ep.audioUri, ep.durationSeconds);
+        }
       }
     }
   } catch {
     // Ignore unreadable prior catalog
   }
+  try {
+    if (fs.existsSync(DURATION_CACHE_PATH)) {
+      const cached = JSON.parse(fs.readFileSync(DURATION_CACHE_PATH, 'utf8'));
+      const entries = cached?.durations && typeof cached.durations === 'object' ? cached.durations : cached;
+      if (entries && typeof entries === 'object') {
+        for (const [uri, sec] of Object.entries(entries)) {
+          if (typeof sec === 'number' && sec > 0 && sec !== 180 && !map.has(uri)) {
+            map.set(uri, sec);
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore unreadable duration cache
+  }
   return map;
+}
+
+function saveDurationCache(durationMap) {
+  try {
+    fs.mkdirSync(path.dirname(DURATION_CACHE_PATH), { recursive: true });
+    const tmpPath = `${DURATION_CACHE_PATH}.tmp`;
+    const payload = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      durations: Object.fromEntries(durationMap),
+    };
+    fs.writeFileSync(tmpPath, JSON.stringify(payload));
+    fs.renameSync(tmpPath, DURATION_CACHE_PATH);
+  } catch {
+    // Ignore non-fatal cache persistence failure
+  }
 }
 
 /**
  * Probes actual MP3 durations over HTTP Range for tracks whose durationSeconds is missing or 180.
- * Reuses previously probed non-180 durations from curatedCatalog.json unless `forceProbe` is true.
+ * Reuses previously probed non-180 durations from curatedCatalog.json and duration-cache.json unless `forceProbe` is true.
+ * Persists probed durations incrementally so interrupted runs resume cleanly.
  * Mutates `track.durationSeconds` in place when probing succeeds (> 0); otherwise preserves fallback.
  *
  * @param {Array<{ showId: string, sourceKind: string }>} feeds
@@ -117,7 +175,7 @@ async function probeMissingTrackDurations(
   }
 
   if (reusedCount > 0) {
-    console.log(`Reused ${reusedCount} cached track durations from existing catalog.`);
+    console.log(`Reused ${reusedCount} cached track durations from existing catalog/cache.`);
   }
   if (targets.length === 0) return;
   if (skip) {
@@ -129,18 +187,42 @@ async function probeMissingTrackDurations(
 
   console.log(`Probing MP3 durations for ${targets.length} tracks (concurrency=${concurrency})...`);
   let probedCount = 0;
+  let completedCount = 0;
+  let dirtySinceFlush = 0;
+  let lastFlushMs = Date.now();
   const probedShows = new Set();
 
   await runPool(targets, concurrency, async ({ showId, track }) => {
     const probed = await probeRemoteMp3DurationSeconds(track.audioUri);
+    completedCount += 1;
     if (probed > 0) {
       track.durationSeconds = probed;
+      cachedDurations.set(track.audioUri, probed);
       probedCount += 1;
+      dirtySinceFlush += 1;
       probedShows.add(showId);
     } else {
       track.durationSeconds = track.durationSeconds || 180;
     }
+
+    if (
+      completedCount % DURATION_CACHE_FLUSH_INTERVAL === 0 ||
+      completedCount === targets.length
+    ) {
+      console.log(
+        `  [Duration Probe] ${completedCount}/${targets.length} checked (${probedCount} updated)`
+      );
+      if (dirtySinceFlush > 0 && (Date.now() - lastFlushMs >= 10000 || completedCount === targets.length)) {
+        saveDurationCache(cachedDurations);
+        dirtySinceFlush = 0;
+        lastFlushMs = Date.now();
+      }
+    }
   });
+
+  if (dirtySinceFlush > 0) {
+    saveDurationCache(cachedDurations);
+  }
 
   console.log(
     `MP3 duration probe complete: ${probedCount}/${targets.length} tracks updated across ${probedShows.size} shows.`
@@ -304,6 +386,114 @@ function loadFeedsFromRegistry() {
   );
 }
 
+function loadExistingCatalog() {
+  const showsById = new Map();
+  const episodesByShowId = new Map();
+  try {
+    if (fs.existsSync(CATALOG_SHOWS_PATH)) {
+      const prev = JSON.parse(fs.readFileSync(CATALOG_SHOWS_PATH, 'utf8'));
+      for (const show of prev?.shows || []) {
+        if (show?.showId) {
+          showsById.set(show.showId, show);
+        }
+      }
+      if (fs.existsSync(EPISODES_DIR_PATH)) {
+        for (const file of fs.readdirSync(EPISODES_DIR_PATH)) {
+          if (!file.endsWith('.json')) continue;
+          const shard = JSON.parse(fs.readFileSync(path.join(EPISODES_DIR_PATH, file), 'utf8'));
+          for (const [showId, packed] of Object.entries(shard || {})) {
+            if (!Array.isArray(packed) || !Array.isArray(packed[1])) continue;
+            const [baseUrl, tuples] = packed;
+            const show = showsById.get(showId);
+            const list = tuples.map((tuple, idx) => {
+              const [title, relUri, durationSeconds, publishedAt] = tuple;
+              return {
+                orderIndex: idx + 1,
+                uploadOrder: idx + 1,
+                title,
+                audioUri: baseUrl ? `${baseUrl}${relUri}` : relUri,
+                durationSeconds: durationSeconds || 180,
+                thumbUrl: show?.coverImageUrl || '',
+                ...(publishedAt ? { publishedAt } : {}),
+                lastCheckedAt: show?.updatedAt || prev.updatedAt,
+              };
+            });
+            episodesByShowId.set(showId, list);
+          }
+        }
+      }
+      return { showsById, episodesByShowId };
+    }
+    if (!fs.existsSync(OUTPUT_JSON_PATH)) {
+      return { showsById, episodesByShowId };
+    }
+    const prev = JSON.parse(fs.readFileSync(OUTPUT_JSON_PATH, 'utf8'));
+    for (const show of prev?.shows || []) {
+      if (show?.showId) {
+        showsById.set(show.showId, show);
+      }
+    }
+    for (const ep of prev?.episodes || []) {
+      if (!ep?.showId) continue;
+      let list = episodesByShowId.get(ep.showId);
+      if (!list) {
+        list = [];
+        episodesByShowId.set(ep.showId, list);
+      }
+      list.push(ep);
+    }
+    for (const list of episodesByShowId.values()) {
+      list.sort((a, b) => (a.orderIndex ?? a.uploadOrder ?? 0) - (b.orderIndex ?? b.uploadOrder ?? 0));
+    }
+  } catch {
+    // Ignore unreadable prior catalog
+  }
+  return { showsById, episodesByShowId };
+}
+
+function loadFeedCheckpoint() {
+  const map = new Map();
+  try {
+    if (!fs.existsSync(FEED_CHECKPOINT_PATH)) return map;
+    const doc = JSON.parse(fs.readFileSync(FEED_CHECKPOINT_PATH, 'utf8'));
+    const entries = doc?.feeds && typeof doc.feeds === 'object' ? doc.feeds : {};
+    for (const [showId, data] of Object.entries(entries)) {
+      if (data && Array.isArray(data.tracks) && data.tracks.length > 0) {
+        map.set(showId, data);
+      }
+    }
+  } catch {
+    // Ignore unreadable checkpoint
+  }
+  return map;
+}
+
+function saveFeedCheckpoint(checkpointMap) {
+  try {
+    fs.mkdirSync(path.dirname(FEED_CHECKPOINT_PATH), { recursive: true });
+    const tmpPath = `${FEED_CHECKPOINT_PATH}.tmp`;
+    const payload = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      feeds: Object.fromEntries(checkpointMap),
+    };
+    fs.writeFileSync(tmpPath, JSON.stringify(payload));
+    fs.renameSync(tmpPath, FEED_CHECKPOINT_PATH);
+  } catch {
+    // Ignore non-fatal checkpoint persistence failure
+  }
+}
+
+function clearFeedCheckpoint() {
+  try {
+    if (fs.existsSync(FEED_CHECKPOINT_PATH)) {
+      fs.unlinkSync(FEED_CHECKPOINT_PATH);
+    }
+  } catch {
+    // Ignore cleanup failure
+  }
+}
+
 async function main() {
   let feeds = loadFeedsFromRegistry();
   if (!feeds) {
@@ -311,10 +501,88 @@ async function main() {
     feeds = mod.SOURCE_PLAYLIST_FEEDS;
   }
   const nowIso = new Date().toISOString();
+  const forceFull = process.argv.includes('--full');
 
   const audioTracksByFeed = new Map();
-  console.log(`Fetching ${feeds.length} publisher MP3/ZIP/RSS feeds...`);
-  await runPool(feeds, 4, async (feed) => {
+  const feedCheckpointMap = forceFull ? new Map() : loadFeedCheckpoint();
+  const feedsToFetch = [];
+  let reusedFeedsCount = 0;
+  let resumedCheckpointCount = 0;
+
+  if (!forceFull) {
+    const { showsById, episodesByShowId } = loadExistingCatalog();
+    for (const feed of feeds) {
+      const existingShow = showsById.get(feed.showId);
+      const existingEps = episodesByShowId.get(feed.showId) || [];
+      if (feed.sourceKind !== 'rss_audio' && existingShow && existingEps.length > 0) {
+        const tracks = filterTracksByFeed(
+          existingEps.map((ep) => ({
+            title: ep.title,
+            audioUri: ep.audioUri,
+            durationSeconds: ep.durationSeconds,
+            thumbUrl: ep.thumbUrl,
+            publishedAt: ep.publishedAt,
+            lastCheckedAt: ep.lastCheckedAt,
+          })),
+          feed
+        );
+        if (tracks.length > 0) {
+          audioTracksByFeed.set(feed.showId, {
+            coverImageUrl: feed.coverImageUrl || existingShow.coverImageUrl || '',
+            publishedDate: feed.publishedAt || existingShow.publishedAt || '',
+            bookPurchaseUrl: existingShow.bookPurchaseUrl,
+            bookMeta: {
+              author: existingShow.author,
+              price: existingShow.price,
+              isbn: existingShow.isbn,
+              publicationDate: existingShow.publicationDate,
+              pageCount: existingShow.pageCount,
+              bookLevelLabel: existingShow.bookLevelLabel,
+              bookIntro: existingShow.bookIntro,
+              tableOfContents: existingShow.tableOfContents,
+            },
+            tracks,
+            reused: true,
+            prevUpdatedAt: existingShow.updatedAt,
+          });
+          reusedFeedsCount += 1;
+          continue;
+        }
+      }
+      const checkpointData = feedCheckpointMap.get(feed.showId);
+      if (feed.sourceKind !== 'rss_audio' && checkpointData && checkpointData.tracks.length > 0) {
+        const tracks = filterTracksByFeed(checkpointData.tracks, feed);
+        if (tracks.length > 0) {
+          audioTracksByFeed.set(feed.showId, {
+            ...checkpointData,
+            coverImageUrl: feed.coverImageUrl || checkpointData.coverImageUrl || '',
+            publishedDate: feed.publishedAt || checkpointData.publishedDate || '',
+            tracks,
+          });
+          resumedCheckpointCount += 1;
+          continue;
+        }
+      }
+      feedsToFetch.push(feed);
+    }
+  } else {
+    feedsToFetch.push(...feeds);
+  }
+
+  if (forceFull) {
+    console.log(`Full sync (--full): fetching all ${feedsToFetch.length} publisher MP3/ZIP/RSS feeds (concurrency=${FEED_FETCH_CONCURRENCY})...`);
+  } else {
+    console.log(
+      `Incremental sync: reusing ${reusedFeedsCount} synced shows` +
+      (resumedCheckpointCount > 0 ? ` + ${resumedCheckpointCount} checkpointed shows` : '') +
+      `, fetching ${feedsToFetch.length} new/unsynced feeds (concurrency=${FEED_FETCH_CONCURRENCY}; pass --full to re-fetch all)...`
+    );
+  }
+
+  let fetchedFeedCount = 0;
+  let dirtyCheckpointCount = 0;
+  if (feedsToFetch.length > 0) {
+  await runPool(feedsToFetch, FEED_FETCH_CONCURRENCY, async (feed) => {
     try {
       if (feed.sourceKind === 'gilbut_book' && feed.gilbutBookCode) {
         const parsed = await fetchGilbutBookPublicAudio(
@@ -428,8 +696,26 @@ async function main() {
       }
     } catch (err) {
       console.warn(`  ! Failed audio feed ${feed.showId}: ${err?.message || err}`);
+    } finally {
+      const fetchedData = audioTracksByFeed.get(feed.showId);
+      if (fetchedData && !fetchedData.reused && Array.isArray(fetchedData.tracks) && fetchedData.tracks.length > 0) {
+        feedCheckpointMap.set(feed.showId, fetchedData);
+        dirtyCheckpointCount += 1;
+      }
+      fetchedFeedCount += 1;
+      if (fetchedFeedCount % FEED_CHECKPOINT_FLUSH_INTERVAL === 0 || fetchedFeedCount === feedsToFetch.length) {
+        console.log(`  [Feeds] ${fetchedFeedCount}/${feedsToFetch.length} processed`);
+        if (dirtyCheckpointCount > 0) {
+          saveFeedCheckpoint(feedCheckpointMap);
+          dirtyCheckpointCount = 0;
+        }
+      }
     }
   });
+  if (dirtyCheckpointCount > 0) {
+    saveFeedCheckpoint(feedCheckpointMap);
+  }
+  }
 
   const skipDurationProbe = process.argv.includes('--skip-duration-probe');
   const forceDurationProbe = process.argv.includes('--force-duration-probe');
@@ -489,7 +775,7 @@ async function main() {
       ...(meta.tableOfContents ? { tableOfContents: meta.tableOfContents } : {}),
       ...(publishedAt ? { publishedAt } : {}),
       episodeCount: 0,
-      updatedAt: nowIso,
+      updatedAt: audioData.prevUpdatedAt || nowIso,
     });
 
     const list = [];
@@ -514,7 +800,7 @@ async function main() {
         level: feed.level,
         wpm: feed.defaultWpm,
         ...(track.publishedAt ? { publishedAt: track.publishedAt } : {}),
-        lastCheckedAt: nowIso,
+        lastCheckedAt: track.lastCheckedAt || nowIso,
       });
     });
     episodesByShowMap.set(feed.showId, list);
@@ -530,7 +816,7 @@ async function main() {
   }
 
   const payload = {
-    version: 3,
+    version: 4,
     updatedAt: nowIso,
     publishers: Array.from(publishersMap.values()),
     shows,
@@ -539,9 +825,115 @@ async function main() {
 
   validatePayload(payload);
 
-  fs.writeFileSync(OUTPUT_JSON_PATH, JSON.stringify(payload, null, 2) + '\n');
+  // Write compact split catalog: catalogShows.json + episodes/<publisherId>.json + episodes/index.ts
+  const showsDoc = {
+    version: 4,
+    updatedAt: nowIso,
+    publishers: payload.publishers,
+    shows: payload.shows,
+  };
+  const showsText = JSON.stringify(showsDoc);
+  const tmpShowsPath = `${CATALOG_SHOWS_PATH}.tmp`;
+  fs.writeFileSync(tmpShowsPath, showsText);
+  fs.renameSync(tmpShowsPath, CATALOG_SHOWS_PATH);
+
+  fs.mkdirSync(EPISODES_DIR_PATH, { recursive: true });
+  const showPubMap = new Map(payload.shows.map((s) => [s.showId, s.publisherId]));
+  const episodesByPub = new Map();
+  for (const ep of payload.episodes) {
+    const pubId = showPubMap.get(ep.showId);
+    if (!pubId) continue;
+    let pubShows = episodesByPub.get(pubId);
+    if (!pubShows) {
+      pubShows = new Map();
+      episodesByPub.set(pubId, pubShows);
+    }
+    let list = pubShows.get(ep.showId);
+    if (!list) {
+      list = [];
+      pubShows.set(ep.showId, list);
+    }
+    list.push(ep);
+  }
+
+  const activePubIds = Array.from(episodesByPub.keys()).sort();
+  const writtenShardFiles = new Set();
+  for (const pubId of activePubIds) {
+    const pubShows = episodesByPub.get(pubId);
+    const compacted = {};
+    for (const [showId, list] of pubShows.entries()) {
+      list.sort((a, b) => (a.orderIndex ?? a.uploadOrder ?? 0) - (b.orderIndex ?? b.uploadOrder ?? 0));
+      const firstUri = list[0]?.audioUri || '';
+      const hashIdx = firstUri.indexOf('#zip=');
+      let base =
+        hashIdx >= 0
+          ? firstUri.slice(0, hashIdx + 5)
+          : firstUri.slice(0, firstUri.lastIndexOf('/') + 1);
+      if (!base || !list.every((e) => (e.audioUri || '').startsWith(base))) {
+        base = '';
+      }
+      compacted[showId] = [
+        base,
+        list.map((e) => {
+          const rel = base ? e.audioUri.slice(base.length) : e.audioUri;
+          return e.publishedAt
+            ? [e.title, rel, e.durationSeconds || 180, e.publishedAt]
+            : [e.title, rel, e.durationSeconds || 180];
+        }),
+      ];
+    }
+    const shardName = `${pubId}.json`;
+    writtenShardFiles.add(shardName);
+    const shardPath = path.join(EPISODES_DIR_PATH, shardName);
+    const shardText = JSON.stringify(compacted);
+    fs.writeFileSync(`${shardPath}.tmp`, shardText);
+    fs.renameSync(`${shardPath}.tmp`, shardPath);
+    const shardMb = (Buffer.byteLength(shardText, 'utf8') / (1024 * 1024)).toFixed(2);
+    console.log(`  Wrote ${shardPath} (${shardMb} MiB)`);
+  }
+
+  // Remove stale publisher shard JSONs if a publisher was removed
+  for (const file of fs.readdirSync(EPISODES_DIR_PATH)) {
+    if (file.endsWith('.json') && !writtenShardFiles.has(file)) {
+      fs.unlinkSync(path.join(EPISODES_DIR_PATH, file));
+    }
+  }
+
+  const indexLines = [
+    '// Auto-generated by scripts/sync-source-feeds.mjs. Do not edit manually.',
+    'export type CompactEpisodeTuple = [title: string, relUri: string, durationSeconds: number, publishedAt?: string];',
+    'export type CompactShowEpisodes = [baseUrl: string, tracks: CompactEpisodeTuple[]];',
+    'export type CompactPublisherEpisodesMap = Record<string, CompactShowEpisodes>;',
+    '',
+    'const shardCache = new Map<string, CompactPublisherEpisodesMap>();',
+    '',
+    'export function loadPublisherEpisodesShard(publisherId: string): CompactPublisherEpisodesMap | null {',
+    '  const cached = shardCache.get(publisherId);',
+    '  if (cached) return cached;',
+    '  let loaded: CompactPublisherEpisodesMap | null = null;',
+    '  switch (publisherId) {',
+    ...activePubIds.map(
+      (id) =>
+        `    case ${JSON.stringify(id)}:\n      // eslint-disable-next-line @typescript-eslint/no-require-imports\n      loaded = require(${JSON.stringify(`./${id}.json`)}) as CompactPublisherEpisodesMap;\n      break;`
+    ),
+    '    default:',
+    '      return null;',
+    '  }',
+    '  shardCache.set(publisherId, loaded);',
+    '  return loaded;',
+    '}',
+    '',
+    'export async function ensurePublisherEpisodesShard(publisherId: string): Promise<CompactPublisherEpisodesMap | null> {',
+    '  return loadPublisherEpisodesShard(publisherId);',
+    '}',
+    '',
+  ];
+  fs.writeFileSync(path.join(EPISODES_DIR_PATH, 'index.ts'), indexLines.join('\n'));
+  clearFeedCheckpoint();
+
+  const showsMb = (Buffer.byteLength(showsText, 'utf8') / (1024 * 1024)).toFixed(2);
   console.log(
-    `Wrote ${OUTPUT_JSON_PATH}: ${payload.publishers.length} publishers, ${payload.shows.length} shows, ${payload.episodes.length} episodes.`
+    `Wrote ${CATALOG_SHOWS_PATH} (${showsMb} MiB) + ${activePubIds.length} episode shards: ${payload.publishers.length} publishers, ${payload.shows.length} shows, ${payload.episodes.length} episodes.`
   );
   for (const s of payload.shows) {
     console.log(`  - ${s.showId} [${s.showType}] (${s.language}/${s.subCategory}): ${s.episodeCount} eps`);

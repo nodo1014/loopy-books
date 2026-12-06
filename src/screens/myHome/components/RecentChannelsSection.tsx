@@ -38,14 +38,14 @@ export const RecentChannelsSection = React.memo(
     const handleLongPress = useCallback(
       (ch: PodcastChannel) => {
         if (!onRemoveChannel) return;
-        const message = `"${ch.title}" 채널의 최근 재생 기록을 삭제할까요?`;
+        const message = `"${ch.title}" 교재의 최근 학습 기록을 삭제할까요?`;
         if (Platform.OS === 'web') {
           if (typeof window !== 'undefined' && window.confirm(message)) {
             onRemoveChannel(ch);
           }
           return;
         }
-        Alert.alert('최근 들은 채널 삭제', message, [
+        Alert.alert('최근 학습 기록 삭제', message, [
           { text: '취소', style: 'cancel' },
           {
             text: '삭제',
@@ -94,7 +94,7 @@ export const RecentChannelsSection = React.memo(
             { color: colors.textPrimary },
           ]}
         >
-          최근 들은 채널
+          최근 학습한 교재
         </Text>
         <FlatList
           horizontal

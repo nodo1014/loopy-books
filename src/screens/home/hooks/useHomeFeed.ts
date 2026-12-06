@@ -33,6 +33,14 @@ interface UseHomeFeedParams {
   filters: VoiceFilterMatcherParams;
 }
 
+function setsEqual(a: Set<string>, b: Set<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const v of a) {
+    if (!b.has(v)) return false;
+  }
+  return true;
+}
+
 export function useHomeFeed({ filters }: UseHomeFeedParams) {
   const _savedRegion = getSettingString('browse_region', DEFAULT_STUDY_REGION);
   const _initialRegion = normalizeStudyLanguageFilter(_savedRegion);
@@ -75,14 +83,14 @@ export function useHomeFeed({ filters }: UseHomeFeedParams) {
 
   const refreshSubscribedState = useCallback(() => {
     const subs = getSubscriptions();
-    setSubscribedIds(new Set(subs.map((s) => s.id)));
-    setSubscribedFeeds(
-      new Set(
-        subs
-          .map((s) => (s.feedUrl ? normalizeFeedKey(s.feedUrl) : ''))
-          .filter(Boolean)
-      )
+    const nextIds = new Set(subs.map((s) => s.id));
+    const nextFeeds = new Set(
+      subs
+        .map((s) => (s.feedUrl ? normalizeFeedKey(s.feedUrl) : ''))
+        .filter(Boolean)
     );
+    setSubscribedIds((prev) => (setsEqual(prev, nextIds) ? prev : nextIds));
+    setSubscribedFeeds((prev) => (setsEqual(prev, nextFeeds) ? prev : nextFeeds));
   }, []);
 
   const isChannelSubscribed = useCallback(
@@ -99,10 +107,12 @@ export function useHomeFeed({ filters }: UseHomeFeedParams) {
   useFocusEffect(
     useCallback(() => {
       refreshSubscribedState();
-      setLearnedTranscriptFeeds(getTranscriptFeedUrls());
-      setDeadFeedUrls(getDeadFeedUrls());
-      setChannelTagsMap(getAllChannelTags());
-      setBooks(getBookPodcastChannels(activeRegionRef.current));
+      const nextTranscripts = getTranscriptFeedUrls();
+      setLearnedTranscriptFeeds((prev) =>
+        setsEqual(prev, nextTranscripts) ? prev : nextTranscripts
+      );
+      const nextDead = getDeadFeedUrls();
+      setDeadFeedUrls((prev) => (setsEqual(prev, nextDead) ? prev : nextDead));
     }, [refreshSubscribedState])
   );
 

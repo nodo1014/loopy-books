@@ -41,7 +41,7 @@ import { getWebStorageEstimate } from '../../../services/webDownloadStorage';
 import type { ChannelDownloadGroup } from '../../bookmarks/components/ChannelDownloadFolder';
 
 const DOWNLOAD_SORT_STORAGE_KEY = 'downloads_sort_order';
-const DEFAULT_FOLDER_LABEL = '기타 팟캐스트';
+const DEFAULT_FOLDER_LABEL = '기타 교재';
 
 export const DOWNLOAD_SORT_OPTIONS: { key: DownloadSortOrder; label: string }[] = [
   { key: 'oldest', label: '정주행순 (1강부터)' },

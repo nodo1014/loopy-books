@@ -111,7 +111,7 @@ export function TempAudioCacheSection({
           const durLabel = formatDurationBadge(ep.durationSec);
           const sizeLabel = item.sizeBytes > 0 ? formatBytes(item.sizeBytes) : '';
           const metaParts = [
-            ep.channelTitle || '기타 팟캐스트',
+            ep.channelTitle || '기타 교재',
             item.hasTranscript ? '받아쓰기' : '',
             durLabel,
             sizeLabel,
@@ -143,7 +143,7 @@ export function TempAudioCacheSection({
                   style={[TYPOGRAPHY.subhead, { color: colors.textPrimary, fontWeight: '600' }]}
                   numberOfLines={2}
                 >
-                  {ep.title || '제목 없는 에피소드'}
+                  {ep.title || '제목 없는 트랙'}
                 </Text>
                 <Text
                   style={[TYPOGRAPHY.caption, { color: colors.textSecondary, marginTop: 2 }]}

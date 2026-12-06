@@ -181,7 +181,7 @@ export function ChannelDownloadFolder({
               ]}
               numberOfLines={1}
             >
-              {group.channelTitle || '기타 팟캐스트'}
+              {group.channelTitle || '기타 교재'}
             </Text>
 
             <View style={styles.badgeRow}>

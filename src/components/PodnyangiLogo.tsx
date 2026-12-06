@@ -179,7 +179,7 @@ export function PodnyangiLogo({
         </View>
         {showSubtitle ? (
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            {isDark ? '어학 오디오북 · 정밀 루프 플레이어 (다크)' : '어학 오디오북 · 정밀 루프 플레이어'}
+            {isDark ? '대표 출판사 MP3 · 집중 학습 플레이어 (다크)' : '대표 출판사 MP3 · 집중 학습 플레이어'}
           </Text>
         ) : null}
       </View>

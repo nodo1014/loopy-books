@@ -71,7 +71,7 @@
     "sync:catalog": "node scripts/sync-source-feeds.mjs",
     "admin:feeds": "node tools/channel-admin.mjs",
     "postinstall": "node scripts/patch-expo-audio.mjs && node scripts/patch-react-navigation.mjs",
-    "test": "rm -rf /tmp/podcast-books-test-dist && npx tsc --ignoreConfig --types node --outDir /tmp/podcast-books-test-dist --target es2022 --module commonjs --esModuleInterop --resolveJsonModule --skipLibCheck --strict tests/*.test.ts && node --test /tmp/podcast-books-test-dist/tests/*.test.js"
+    "test": "rm -rf /tmp/podcast-books-test-dist && npx tsc --ignoreConfig --types node --outDir /tmp/podcast-books-test-dist --target es2022 --module commonjs --esModuleInterop --resolveJsonModule --skipLibCheck --strict tests/*.test.ts && mkdir -p /tmp/podcast-books-test-dist/src/data/episodes && cp src/data/episodes/*.json /tmp/podcast-books-test-dist/src/data/episodes/ && node --test /tmp/podcast-books-test-dist/tests/*.test.js"
   },
   "private": true
 }

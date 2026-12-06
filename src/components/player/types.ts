@@ -195,6 +195,7 @@ export interface PlayerControllerBarProps {
   onToggleEpisodeList: () => void;
   onToggleStudyMode?: () => void;
   onOpenVadSettings?: () => void;
+  onOpenFocusOptions?: () => void;
   onOpenEbook?: () => void;
   onClose?: () => void;
   canPlayPreviousEpisode?: boolean;

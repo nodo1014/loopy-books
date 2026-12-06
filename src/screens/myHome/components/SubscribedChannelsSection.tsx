@@ -73,7 +73,7 @@ export const SubscribedChannelsSection = React.memo(
             { color: colors.textPrimary },
           ]}
         >
-          구독 중
+          학습 중인 교재
         </Text>
         <FlatList
           horizontal

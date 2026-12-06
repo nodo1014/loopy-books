@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import { inflateRawSync } from 'node:zlib';
+import { constants as zlibConstants, createInflateRaw } from 'node:zlib';
 
 const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -8,6 +8,7 @@ const ZIP_LOCAL_HEADER_SIG = 0x04034b50;
 const MAX_REASONABLE_DURATION_SECONDS = 43200; // 12 hours
 const MAX_DEFLATE_ENTRY_BYTES = 12_000_000;
 const INITIAL_PROBE_BYTES = 16384;
+const INITIAL_DEFLATE_PROBE_BYTES = 32768;
 const ZIP_HEADER_PADDING_BYTES = 4096;
 const MAX_FOLLOWUP_ID3_OFFSET = 10_000_000;
 
@@ -339,7 +340,51 @@ async function fetchRangeChunk(
 }
 
 /**
+ * Feeds a compressed deflate chunk into an active InflateRaw stream and flushes available output.
+ * Safely handles truncated prefixes and completed deflate streams without throwing on EOF.
+ * @param {import('node:zlib').InflateRaw} inflate
+ * @param {Buffer} chunk
+ * @param {number} maxOutputBytes
+ * @returns {Promise<Buffer>}
+ */
+function inflatePartialRawChunk(inflate, chunk, maxOutputBytes) {
+  return new Promise((resolve) => {
+    const out = [];
+    let total = 0;
+    let settled = false;
+
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      inflate.off('data', onData);
+      inflate.off('error', finish);
+      inflate.off('end', finish);
+      resolve(Buffer.concat(out, total));
+    };
+
+    const onData = (data) => {
+      if (total >= maxOutputBytes) return;
+      const remaining = maxOutputBytes - total;
+      const take = data.length > remaining ? data.subarray(0, remaining) : data;
+      out.push(take);
+      total += take.length;
+    };
+
+    inflate.on('data', onData);
+    inflate.on('error', finish);
+    inflate.on('end', finish);
+    inflate.write(chunk);
+    try {
+      inflate.flush(zlibConstants.Z_SYNC_FLUSH, finish);
+    } catch {
+      finish();
+    }
+  });
+}
+
+/**
  * Probes MP3 duration from a `#zip=offset:...,csize:...,usize:...,method:...` remote entry.
+ * Uses partial HTTP Range + streaming inflate for DEFLATE entries to avoid downloading full MP3s.
  * @param {{ zipUrl: string, offset: number, csize: number, usize: number, method: number }} spec
  * @param {number} timeoutMs
  * @returns {Promise<number>}
@@ -354,8 +399,8 @@ async function probeZipRangeMp3Duration(spec, timeoutMs) {
     return 0;
   }
 
-  const payloadFetchBytes =
-    spec.method === 0 ? Math.min(spec.csize, INITIAL_PROBE_BYTES) : spec.csize;
+  const initialProbeCap = spec.method === 0 ? INITIAL_PROBE_BYTES : INITIAL_DEFLATE_PROBE_BYTES;
+  const payloadFetchBytes = Math.min(spec.csize, initialProbeCap);
   const end = spec.offset + ZIP_HEADER_PADDING_BYTES + payloadFetchBytes - 1;
   const res = await fetchRangeChunk(spec.zipUrl, {
     start: spec.offset,
@@ -377,15 +422,86 @@ async function probeZipRangeMp3Duration(spec, timeoutMs) {
   const dataStart = 30 + fnLen + exLen;
   if (dataStart >= res.buffer.length) return 0;
 
+  const totalUncompressedBytes = spec.usize || spec.csize;
+
   if (spec.method === 0) {
     const chunk = res.buffer.subarray(dataStart, Math.min(res.buffer.length, dataStart + spec.csize));
-    return parseMp3DurationFromChunk(chunk, spec.usize || spec.csize);
+    const directDuration = parseMp3DurationFromChunk(chunk, totalUncompressedBytes);
+    if (directDuration > 0) return directDuration;
+
+    const id3EndOffset = getId3v2TagEndOffset(chunk);
+    if (
+      id3EndOffset > chunk.length - 4 &&
+      id3EndOffset < MAX_FOLLOWUP_ID3_OFFSET &&
+      id3EndOffset < spec.csize &&
+      res.status === 206
+    ) {
+      const followStart = spec.offset + dataStart + id3EndOffset;
+      const followLen = Math.min(INITIAL_PROBE_BYTES, spec.csize - id3EndOffset);
+      const followRes = await fetchRangeChunk(spec.zipUrl, {
+        start: followStart,
+        end: followStart + followLen - 1,
+        referer,
+        timeoutMs,
+        maxBytesFor200: followLen,
+      });
+      if (followRes.ok && followRes.status === 206 && followRes.buffer && followRes.buffer.length >= 4) {
+        const remainingBytes = totalUncompressedBytes > id3EndOffset ? totalUncompressedBytes - id3EndOffset : 0;
+        return parseMp3DurationFromChunk(followRes.buffer, remainingBytes);
+      }
+    }
+    return 0;
   }
 
-  if (dataStart + spec.csize > res.buffer.length) return 0;
-  const compressed = res.buffer.subarray(dataStart, dataStart + spec.csize);
-  const inflated = inflateRawSync(compressed, { maxOutputLength: MAX_DEFLATE_ENTRY_BYTES });
-  return parseMp3DurationFromChunk(inflated, inflated.length);
+  const comp1 = res.buffer.subarray(dataStart, Math.min(res.buffer.length, dataStart + spec.csize));
+  if (comp1.length === 0) return 0;
+
+  const inflate = createInflateRaw();
+  try {
+    const inflated1 = await inflatePartialRawChunk(inflate, comp1, MAX_DEFLATE_ENTRY_BYTES);
+    const directDuration = parseMp3DurationFromChunk(inflated1, totalUncompressedBytes);
+    if (directDuration > 0) return directDuration;
+
+    const id3EndOffset = getId3v2TagEndOffset(inflated1);
+    if (
+      id3EndOffset > inflated1.length - 4 &&
+      id3EndOffset < MAX_FOLLOWUP_ID3_OFFSET &&
+      comp1.length < spec.csize &&
+      res.status === 206
+    ) {
+      const targetCompBytes = Math.min(
+        spec.csize,
+        Math.max(
+          comp1.length + INITIAL_DEFLATE_PROBE_BYTES,
+          Math.ceil((id3EndOffset + INITIAL_PROBE_BYTES) * 1.05) + ZIP_HEADER_PADDING_BYTES
+        )
+      );
+      if (targetCompBytes > comp1.length) {
+        const followStart = spec.offset + dataStart + comp1.length;
+        const followEnd = spec.offset + dataStart + targetCompBytes - 1;
+        const followRes = await fetchRangeChunk(spec.zipUrl, {
+          start: followStart,
+          end: followEnd,
+          referer,
+          timeoutMs,
+          maxBytesFor200: targetCompBytes - comp1.length,
+        });
+        if (followRes.ok && followRes.status === 206 && followRes.buffer && followRes.buffer.length > 0) {
+          const comp2 = followRes.buffer.subarray(
+            0,
+            Math.min(followRes.buffer.length, spec.csize - comp1.length)
+          );
+          const remainingBudget = Math.max(0, MAX_DEFLATE_ENTRY_BYTES - inflated1.length);
+          const inflated2 = await inflatePartialRawChunk(inflate, comp2, remainingBudget);
+          const combined = Buffer.concat([inflated1, inflated2]);
+          return parseMp3DurationFromChunk(combined, totalUncompressedBytes);
+        }
+      }
+    }
+    return 0;
+  } finally {
+    inflate.destroy();
+  }
 }
 
 /**

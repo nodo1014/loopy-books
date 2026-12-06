@@ -189,7 +189,7 @@ export const PlayerQueueOverlay = React.memo(function PlayerQueueOverlay({
               ]}
               numberOfLines={1}
             >
-              {currentEpisode.channelTitle || '팟캐스트'}
+              {currentEpisode.channelTitle || '교재 MP3'}
             </Text>
           </View>
 

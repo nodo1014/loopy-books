@@ -423,7 +423,7 @@ function collectCandidateEpisodesForTempCache(): {
           episode: {
             id: r.episodeId,
             channelId: r.channelId || '',
-            channelTitle: r.channelTitle || '기타 팟캐스트',
+            channelTitle: r.channelTitle || '기타 교재',
             title: r.title || '',
             description: r.description || '',
             audioUrl: r.audioUrl,

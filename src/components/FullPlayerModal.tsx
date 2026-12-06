@@ -11,11 +11,13 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { DESKTOP_WEB_BREAKPOINT } from '../hooks/useDesktopLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlayer } from '../context/PlayerContext';
 import { usePro } from '../context/ProContext';
 import { useTheme } from '../context/ThemeContext';
+import { FOCUS_DARK_COLORS } from '../theme/tokens';
 import {
   isFavorite,
   subscribeFavoritesChange,
@@ -26,6 +28,7 @@ import { StudyWaveformBar } from './StudyWaveformBar';
 import { VadQuickSettingsSheet } from './VadQuickSettingsSheet';
 import {
   cyclePlaybackRate,
+  FocusOptionsSheet,
   PlayerControllerBar,
   PlayerEbookModal,
   PlayerHandleBar,
@@ -34,8 +37,12 @@ import {
   PlayerQueueOverlay,
   PlayerStageArea,
   PlayerVolumeSlider,
+  resolveEffectiveSubtitleFlags,
   useChannelEpisodes,
   useEpisodeDownload,
+  useFocusBatterySaver,
+  useFocusScreenDimmingPref,
+  useFocusSubtitlePrefs,
   useHoldToBoostRate,
   usePlayerDock,
   useTranscript,
@@ -193,12 +200,28 @@ function FullPlayerModalContent({
   } = usePlayer();
 
   const hasVadSegments = studyModeActive && segments.length > 0;
+  const effectiveIsDark = studyModeActive ? true : isDark;
+  const effectiveColors = studyModeActive ? FOCUS_DARK_COLORS : colors;
   const [vadSheetOpen, setVadSheetOpen] = useState(false);
+  const [focusOptionsOpen, setFocusOptionsOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [showLargeArtwork, setShowLargeArtwork] = useState(false);
   const [isQueueOpen, setIsQueueOpen] = useState(false);
   const [bottomControlsHeight, setBottomControlsHeight] = useState(185);
   const prevVisibleRef = useRef(visible);
+
+  const {
+    prefs: focusSubtitlePrefs,
+    setSubtitlesEnabled: setFocusSubtitlesEnabled,
+    setOriginalEnabled: setFocusOriginalSubtitleEnabled,
+    setTranslationEnabled: setFocusTranslationSubtitleEnabled,
+  } = useFocusSubtitlePrefs();
+  const {
+    showOriginal: focusShowOriginalSubtitle,
+    showTranslation: focusShowTranslationSubtitle,
+  } = resolveEffectiveSubtitleFlags(focusSubtitlePrefs);
+  const [focusScreenDimmingEnabled, setFocusScreenDimmingEnabled] =
+    useFocusScreenDimmingPref();
 
   const handleBottomControlsLayout = useCallback((e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
@@ -289,11 +312,20 @@ function FullPlayerModalContent({
       setIsQueueOpen(false);
       setEbookVisible(false);
       setMoreSheetOpen(false);
+      setFocusOptionsOpen(false);
+      setVadSheetOpen(false);
     } else if (visible && !wasVisible) {
       setShowLargeArtwork(false);
       void selectStageTab('shownotes');
     }
   }, [visible, selectStageTab, setEbookVisible]);
+
+  const { notifyInteraction: notifyFocusInteraction } = useFocusBatterySaver({
+    active: visible && studyModeActive,
+    enabled: focusScreenDimmingEnabled,
+    pausedForReading: ebookVisible,
+    sheetOpen: focusOptionsOpen || vadSheetOpen,
+  });
 
   const {
     resolveTargetChannel,
@@ -426,6 +458,7 @@ function FullPlayerModalContent({
     const toggled = toggleStudyMode();
     if (toggled) {
       setIsQueueOpen(false);
+      setFocusOptionsOpen(false);
     }
     return toggled;
   }, [toggleStudyMode]);
@@ -494,6 +527,12 @@ function FullPlayerModalContent({
     extrapolate: 'clamp',
   });
 
+  const canPlayPreviousEpisode =
+    queue.length > 1 && (playbackRepeatMode === 'all' || queueIndex > 0);
+  const canPlayNextEpisode =
+    queue.length > 1 &&
+    (playbackRepeatMode === 'all' || queueIndex < queue.length - 1);
+
   return (
     <View
       style={[
@@ -503,6 +542,7 @@ function FullPlayerModalContent({
       ]}
       pointerEvents={visible ? 'auto' : 'none'}
     >
+      {visible && studyModeActive ? <StatusBar style="light" /> : null}
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
@@ -518,15 +558,16 @@ function FullPlayerModalContent({
         />
       ) : null}
       <Animated.View
+        onTouchStart={studyModeActive ? notifyFocusInteraction : undefined}
         style={[
           styles.root,
           isWideWeb && styles.rootWideWeb,
           isDesktopWeb && [
             styles.rootDesktopCard,
-            { borderColor: colors.borderSubtle },
+            { borderColor: effectiveColors.borderSubtle },
           ],
           {
-            backgroundColor: colors.bgPrimary,
+            backgroundColor: effectiveColors.bgPrimary,
             paddingTop: isDesktopWeb ? 12 : Math.max(insets.top, 8),
             paddingBottom: isDesktopWeb ? 12 : Math.max(insets.bottom, 6),
             transform: [{ translateY: modalTranslateY }],
@@ -534,7 +575,7 @@ function FullPlayerModalContent({
         ]}
       >
           <PlayerHandleBar
-            colors={colors}
+            colors={effectiveColors}
             onClose={handleDismissPlayer}
             translateY={modalTranslateY}
             channelTitle={currentEpisode.channelTitle}
@@ -586,11 +627,13 @@ function FullPlayerModalContent({
           isPro={isPro}
           studyModeEnabled={studyModeEnabled}
           studyModeActive={studyModeActive}
+          focusShowOriginalSubtitle={focusShowOriginalSubtitle}
+          focusShowTranslationSubtitle={focusShowTranslationSubtitle}
           isDownloading={isDownloading}
           isDownloaded={isDownloaded}
           isFollowingShow={isFollowingShow}
-          colors={colors}
-          isDark={isDark}
+          colors={effectiveColors}
+          isDark={effectiveIsDark}
           isTranscribing={isTranscribing}
           transcribeProgress={transcribeProgress}
           transcribeStatusText={transcribeStatusText}
@@ -636,13 +679,15 @@ function FullPlayerModalContent({
             <StudyWaveformBar
               bookmarkPositions={bookmarkPositions}
               onOpenSettings={() => setVadSheetOpen(true)}
+              colors={effectiveColors}
+              isDark={effectiveIsDark}
             />
           ) : null}
 
           <PlayerProgressBar
             durationSec={durationSec}
             abLoop={abLoop}
-            colors={colors}
+            colors={effectiveColors}
             bookmarks={bookmarkPositions}
             onSeek={(sec) => void seekTo(sec)}
           />
@@ -663,8 +708,8 @@ function FullPlayerModalContent({
             segmentsCount={segments.length}
             segmentRepeatEnabled={segmentRepeatEnabled}
             dockHint={dockHint}
-            colors={colors}
-            isDark={isDark}
+            colors={effectiveColors}
+            isDark={effectiveIsDark}
             dockRef={dockRef}
             dockPanHandlers={dockPanResponder.panHandlers}
             onLayout={handleDockLayout}
@@ -687,22 +732,25 @@ function FullPlayerModalContent({
             onToggleEpisodeList={toggleQueue}
             onToggleStudyMode={handleToggleStudyMode}
             onOpenVadSettings={() => setVadSheetOpen(true)}
+            onOpenFocusOptions={
+              studyModeActive
+                ? () => {
+                    notifyFocusInteraction();
+                    setFocusOptionsOpen(true);
+                  }
+                : undefined
+            }
             onOpenEbook={studyModeActive ? handleOpenEbook : undefined}
             onClose={handleDismissPlayer}
-            canPlayPreviousEpisode={
-              queue.length > 1 && (playbackRepeatMode === 'all' || queueIndex > 0)
-            }
-            canPlayNextEpisode={
-              queue.length > 1 &&
-              (playbackRepeatMode === 'all' || queueIndex < queue.length - 1)
-            }
+            canPlayPreviousEpisode={canPlayPreviousEpisode}
+            canPlayNextEpisode={canPlayNextEpisode}
             onPlayPreviousEpisode={() => void playPreviousEpisode()}
             onPlayNextEpisode={() => void playNextEpisode()}
             middleSlot={
               volumeSliderVisible ? (
                 <PlayerVolumeSlider
                   volume={volume}
-                  colors={colors}
+                  colors={effectiveColors}
                   onChangeVolume={setVolume}
                 />
               ) : undefined
@@ -747,8 +795,8 @@ function FullPlayerModalContent({
           printing={printing}
           learnerLang={learnerLang}
           learnerLangOption={learnerLangOption}
-          colors={colors}
-          isDark={isDark}
+          colors={effectiveColors}
+          isDark={effectiveIsDark}
           insetsTop={insets.top}
           insetsBottom={insets.bottom}
           onClose={() => setEbookVisible(false)}
@@ -769,9 +817,33 @@ function FullPlayerModalContent({
           onSeek={(sec) => void seekTo(sec)}
         />
 
+        <FocusOptionsSheet
+          visible={studyModeActive && focusOptionsOpen}
+          episodeTitle={currentEpisode.title}
+          colors={effectiveColors}
+          isDark={effectiveIsDark}
+          subtitlesEnabled={focusSubtitlePrefs.subtitlesEnabled}
+          originalSubtitleEnabled={focusSubtitlePrefs.originalEnabled}
+          translationSubtitleEnabled={focusSubtitlePrefs.translationEnabled}
+          isSameLanguage={isScriptAlreadyInTargetLang}
+          screenDimmingEnabled={focusScreenDimmingEnabled}
+          canPlayPreviousEpisode={canPlayPreviousEpisode}
+          canPlayNextEpisode={canPlayNextEpisode}
+          onClose={() => setFocusOptionsOpen(false)}
+          onToggleSubtitles={setFocusSubtitlesEnabled}
+          onToggleOriginalSubtitle={setFocusOriginalSubtitleEnabled}
+          onToggleTranslationSubtitle={setFocusTranslationSubtitleEnabled}
+          onToggleScreenDimming={setFocusScreenDimmingEnabled}
+          onPlayPreviousEpisode={() => void playPreviousEpisode()}
+          onPlayNextEpisode={() => void playNextEpisode()}
+          onSwitchToNormalMode={handleToggleStudyMode}
+        />
+
         <VadQuickSettingsSheet
           visible={vadSheetOpen}
           onClose={() => setVadSheetOpen(false)}
+          colors={effectiveColors}
+          isDark={effectiveIsDark}
         />
 
         <PlayerMoreOptionsSheet

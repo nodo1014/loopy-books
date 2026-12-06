@@ -119,7 +119,7 @@ export function DesktopPlayerBar({ onExpand }: DesktopPlayerBarProps) {
             ]}
             numberOfLines={1}
           >
-            {decodeHtmlEntities(currentEpisode.channelTitle || '팟캐스트')}
+            {decodeHtmlEntities(currentEpisode.channelTitle || '교재 MP3')}
           </Text>
         </View>
       </Pressable>
@@ -214,7 +214,7 @@ export function DesktopPlayerBar({ onExpand }: DesktopPlayerBarProps) {
             onOpenVadSettings={() =>
               openProGate(
                 'Podcast Books Pro 집중모드',
-                '집중모드에서는 파형·제스처 기반 문장 구간 이동, 0.7x 배속, 이북 정독 리더를 사용할 수 있습니다.'
+                '집중모드에서는 반복 문장 파형 분석·제스처 조작, 0.7x 배속, 이북 정독 리더를 사용할 수 있습니다.'
               )
             }
           />

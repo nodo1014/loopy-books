@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,7 +9,10 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Check, Lock, Sparkles, X } from 'lucide-react-native';
+import Check from 'lucide-react-native/icons/check';
+import Lock from 'lucide-react-native/icons/lock';
+import Sparkles from 'lucide-react-native/icons/sparkles';
+import X from 'lucide-react-native/icons/x';
 
 import { usePlayer } from '../context/PlayerContext';
 import { usePro } from '../context/ProContext';
@@ -21,17 +25,27 @@ import {
   getAutoWaveformDurationInfo,
 } from '../services/vadService';
 import { HIT_SLOP_44, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { useFocusScreenDimmingPref } from './player/focusPrefs';
+import type { ThemeColors } from './player/types';
 
 interface VadQuickSettingsSheetProps {
   visible: boolean;
   onClose: () => void;
+  colors?: ThemeColors;
+  isDark?: boolean;
 }
 
 export function VadQuickSettingsSheet({
   visible,
   onClose,
+  colors: colorsProp,
+  isDark: isDarkProp,
 }: VadQuickSettingsSheetProps) {
-  const { colors, isDark } = useTheme();
+  const theme = useTheme();
+  const colors = colorsProp ?? theme.colors;
+  const isDark = isDarkProp ?? theme.isDark;
+  const [screenDimmingEnabled, setScreenDimmingEnabled] =
+    useFocusScreenDimmingPref();
   const { width, height } = useWindowDimensions();
   const {
     isPro,
@@ -92,8 +106,8 @@ export function VadQuickSettingsSheet({
               음성 파형 · 문장 단위 이동 · 구간 반복
             </Text>
             <Text style={[TYPOGRAPHY.subhead, styles.proDesc, { color: colors.textSecondary }]}>
-              집중모드를 켜면 백그라운드에서 오디오를 저장해 실시간 음성 에너지 구간과 파형을 분석합니다.
-              일반 청취·탐색 시에는 꺼 두고 가볍게 스트리밍할 수 있습니다.
+              집중모드를 켜면 백그라운드에서 MP3 오디오를 분석해 반복 문장 파형과 제스처 학습 모드를 제공합니다.
+              일반 청취 시에는 꺼 두고 가볍게 재생할 수 있습니다.
             </Text>
             <Pressable
               onPress={() => {
@@ -123,7 +137,7 @@ export function VadQuickSettingsSheet({
                       ? vadStatus === 'ready'
                         ? `구간 ${segments.length}개 분석 완료`
                         : '자동 다운로드 및 파형 분석 활성'
-                      : '끔 (한국어 팟캐스트 등 일반 청취)'}
+                      : '끔 (일반 교재 청취 모드)'}
                   </Text>
                 </View>
                 <Switch
@@ -134,6 +148,30 @@ export function VadQuickSettingsSheet({
                   trackColor={{ false: colors.borderSubtle, true: accent }}
                 />
               </View>
+
+              {Platform.OS !== 'web' ? (
+                <View
+                  style={[
+                    styles.switchRow,
+                    styles.dividerTop,
+                    { borderTopColor: colors.borderSubtle },
+                  ]}
+                >
+                  <View style={styles.switchTextWrap}>
+                    <Text style={[TYPOGRAPHY.bodyMedium, { color: colors.textPrimary }]}>
+                      화면 밝기 절전
+                    </Text>
+                    <Text style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}>
+                      다크 화면 + 대기 시 밝기를 낮춰 배터리 절약
+                    </Text>
+                  </View>
+                  <Switch
+                    value={screenDimmingEnabled}
+                    onValueChange={setScreenDimmingEnabled}
+                    trackColor={{ false: colors.borderSubtle, true: accent }}
+                  />
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.sectionHeaderRow}>

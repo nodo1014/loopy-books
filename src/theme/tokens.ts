@@ -42,6 +42,18 @@ export const DARK_COLORS: ColorPalette = {
   accentSuccess: '#34D399',
 };
 
+/**
+ * OLED 배터리 절약을 위해 집중모드(제스처 화면)에 공통 적용하는 순수 블랙 기반 다크 팔레트.
+ */
+export const FOCUS_DARK_COLORS: ColorPalette = {
+  ...DARK_COLORS,
+  bgPrimary: '#000000',
+  bgGrouped: '#121214',
+  bgElevated: '#1C1C1E',
+  bgDock: '#0B0B0D',
+  borderSubtle: '#26262A',
+};
+
 export const FONTS = {
   regular: 'Pretendard-Regular',
   medium: 'Pretendard-Medium',

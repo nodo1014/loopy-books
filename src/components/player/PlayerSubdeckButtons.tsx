@@ -4,6 +4,7 @@ import { BookOpen, ChevronDown, ListMusic, Lock } from 'lucide-react-native';
 import AudioLines from 'lucide-react-native/icons/audio-lines';
 import Repeat from 'lucide-react-native/icons/repeat';
 import Repeat1 from 'lucide-react-native/icons/repeat-1';
+import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import type { PlaybackRepeatMode } from '../../context/player/playbackOrder';
 import { HIT_SLOP_44 } from '../../theme/tokens';
 import { RepeatLoopIcon } from '../RepeatLoopIcon';
@@ -80,13 +81,11 @@ export const SegmentRepeatBtn = React.memo(function SegmentRepeatBtn({
   return (
     <Pressable
       onPress={onToggleSegmentRepeat}
-      disabled={segmentsCount === 0}
       hitSlop={SUBDOCK_HIT_SLOP}
-      style={[
-        styles.dockItemBtn,
-        { opacity: segmentsCount > 0 ? 1 : 0.35 },
-      ]}
-      accessibilityLabel="현재 구간 자동 반복"
+      style={styles.dockItemBtn}
+      accessibilityLabel={
+        segmentsCount > 0 ? '현재 구간 자동 반복' : '최근 5초 구간 자동 반복'
+      }
     >
       <View
         style={[
@@ -468,6 +467,46 @@ export const EbookSubBtn = React.memo(function EbookSubBtn({
   );
 });
 
+export const FocusOptionsBtn = React.memo(function FocusOptionsBtn({
+  colors,
+  onPress,
+}: {
+  colors: ThemeColors;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      hitSlop={SUBDOCK_HIT_SLOP}
+      style={({ pressed }) => [
+        styles.dockItemBtn,
+        pressed && { opacity: 0.72 },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel="집중모드 옵션 열기"
+    >
+      <View
+        style={[
+          styles.focusOptionsPill,
+          {
+            backgroundColor: colors.bgGrouped,
+            borderColor: colors.borderSubtle,
+          },
+        ]}
+      >
+        <SlidersHorizontal size={15} color={colors.textPrimary} strokeWidth={2.1} />
+        <Text
+          style={[styles.focusOptionsText, { color: colors.textPrimary }]}
+          numberOfLines={1}
+        >
+          옵션
+        </Text>
+      </View>
+    </Pressable>
+  );
+});
+
 export const DismissChevronBtn = React.memo(function DismissChevronBtn({
   colors,
   onClose,
@@ -594,6 +633,23 @@ const styles = StyleSheet.create({
   orderText: {
     fontSize: 12,
     lineHeight: 15,
+    letterSpacing: -0.2,
+  },
+  focusOptionsPill: {
+    minWidth: 58,
+    height: 32,
+    paddingHorizontal: 11,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  focusOptionsText: {
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '700',
     letterSpacing: -0.2,
   },
 });

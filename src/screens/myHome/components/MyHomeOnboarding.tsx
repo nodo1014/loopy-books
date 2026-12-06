@@ -33,7 +33,7 @@ export function MyHomeOnboarding({ onStartVoiceTab }: MyHomeOnboardingProps) {
             { color: colors.textPrimary, textAlign: 'center' },
           ]}
         >
-          Podcast Books 오디오북 스튜디오
+          대표 출판사 MP3 어학 학습 스튜디오
         </Text>
         <Text
           style={[
@@ -45,7 +45,7 @@ export function MyHomeOnboarding({ onStartVoiceTab }: MyHomeOnboardingProps) {
             },
           ]}
         >
-          탐색 탭에서 교재나 오디오북을 재생하면, Podcast Books가 최근 이어듣기와 구독 채널을 자동으로 정리해 드립니다.
+          검증된 대표 출판사의 고품질 교재 MP3로 흔들림 없이 집중 학습하세요. 탐색 탭에서 교재를 재생하면 학습 진도와 목록이 자동으로 이어집니다.
         </Text>
       </View>
 
@@ -61,7 +61,7 @@ export function MyHomeOnboarding({ onStartVoiceTab }: MyHomeOnboardingProps) {
             { color: '#FFFFFF', fontWeight: '600' },
           ]}
         >
-          인기 팟캐스트 탐색 시작하기
+          대표 출판사 교재 탐색하기
         </Text>
         <ChevronRight size={18} color="#FFFFFF" />
       </Pressable>

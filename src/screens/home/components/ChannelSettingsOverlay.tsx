@@ -85,7 +85,7 @@ export function ChannelSettingsOverlay({
               style={[styles.navTitle, { color: colors.textPrimary }]}
               numberOfLines={1}
             >
-              팟캐스트 설정
+              교재 설정
             </Text>
             {channel.title ? (
               <Text
@@ -183,7 +183,7 @@ export function ChannelSettingsOverlay({
             {/* Row 1: 구독 On/Off */}
             <View style={styles.row}>
               <Text style={[styles.rowTitle, { color: colors.textPrimary }]}>
-                팟캐스트 구독
+                교재 팔로우
               </Text>
               <Switch
                 value={subscribed}

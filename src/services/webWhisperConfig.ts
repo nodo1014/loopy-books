@@ -38,7 +38,7 @@ export const WEB_WHISPER_MODELS: WebWhisperModelOption[] = [
     shortLabel: 'Small',
     sizeLabel: '~249MB',
     qualityLabel: '고정확도 · 추천',
-    description: '한국어·영어 팟캐스트 모두 실사용 가능한 추천 모델입니다.',
+    description: '한국어·영어 어학 교재 모두 실사용 가능한 추천 모델입니다.',
   },
   {
     id: 'large-v3-turbo',

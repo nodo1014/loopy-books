@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  NativeScrollEvent,
-  NativeSyntheticEvent,
+  ActivityIndicator,
+  FlatList,
+  Platform,
+  Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import BookOpen from 'lucide-react-native/icons/book-open';
@@ -25,7 +27,7 @@ import {
   ALL_BOOK_CATEGORY_ID,
   getBookCategoryOption,
 } from '../services/bookCategories';
-import { SPACING } from '../theme/tokens';
+import { SPACING, TYPOGRAPHY } from '../theme/tokens';
 import type { StackParamList } from '../types/navigation';
 import type { PodcastChannel } from '../types/podcast';
 import {
@@ -41,9 +43,10 @@ import {
   useHomeSearch,
   useInterestGenreCharts,
   useVoiceFilters,
-  VoiceChannelGrid,
+  VoiceChannelCard,
   VoiceFilterBar,
 } from './home';
+import type { UnifiedEntry } from './home/types';
 
 export function HomeScreen() {
   const { colors } = useTheme();
@@ -89,7 +92,9 @@ export function HomeScreen() {
   });
 
   // 4. Player requested channel redirection
-  const { requestedChannel, requestOpenChannel } = usePlayer();
+  const { currentEpisode, isPlaying, requestedChannel, requestOpenChannel } = usePlayer();
+  const { width: screenWidth } = useWindowDimensions();
+  const isTabletGrid = screenWidth >= 700;
   useEffect(() => {
     if (requestedChannel) {
       const target = requestedChannel;
@@ -185,18 +190,177 @@ export function HomeScreen() {
     learnTranscriptIfPresent: feed.learnTranscriptIfPresent,
   });
 
-  const { hasMoreCharts, isLoadingMore, loadMoreCharts } = feed;
-  const handleScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
-      const isNearBottom =
-        layoutMeasurement.height + contentOffset.y >= contentSize.height - 350;
-      if (isNearBottom && hasMoreCharts && !isLoadingMore) {
-        void loadMoreCharts();
-      }
+  const { quickPlayChannel, quickPlayingId } = search;
+  const handleQuickPlay = useCallback(
+    (ch: PodcastChannel) => {
+      void quickPlayChannel(ch);
     },
-    [hasMoreCharts, isLoadingMore, loadMoreCharts]
+    [quickPlayChannel]
   );
+
+  const activeEntries = useMemo(
+    () =>
+      feed.chartGenreId === ALL_BOOK_CATEGORY_ID
+        ? feed.realtimeChartEntries
+        : feed.unifiedEntries,
+    [feed.chartGenreId, feed.realtimeChartEntries, feed.unifiedEntries]
+  );
+
+  const keyExtractor = useCallback(
+    (entry: UnifiedEntry) =>
+      `${feed.chartGenreId}:${normalizeFeedKey(entry.ch.feedUrl || entry.ch.id)}`,
+    [feed.chartGenreId]
+  );
+
+  const renderChannelItem = useCallback(
+    ({ item: entry }: { item: UnifiedEntry }) => {
+      const { ch } = entry;
+      const isChannelActive =
+        currentEpisode?.channelId === ch.id ||
+        currentEpisode?.channelTitle === ch.title;
+
+      return (
+        <View style={isTabletGrid ? styles.gridItemTablet : styles.gridItemMobile}>
+          <VoiceChannelCard
+            entry={entry}
+            chartGenreId={feed.chartGenreId}
+            isTabletGrid={false}
+            showListTranslation={translation.showListTranslation}
+            getTranslatedListTitle={translation.getTranslatedListTitle}
+            isChannelActive={isChannelActive}
+            isChannelPlaying={isChannelActive && isPlaying}
+            isChannelSubscribed={feed.isChannelSubscribed(ch)}
+            hasChannelTranscript={feed.hasChannelTranscript(ch)}
+            quickPlayingId={quickPlayingId}
+            positionSec={0}
+            onOpenChannel={handleOpenChannel}
+            onQuickPlay={handleQuickPlay}
+          />
+        </View>
+      );
+    },
+    [
+      currentEpisode?.channelId,
+      currentEpisode?.channelTitle,
+      feed.chartGenreId,
+      feed.hasChannelTranscript,
+      feed.isChannelSubscribed,
+      handleOpenChannel,
+      handleQuickPlay,
+      isPlaying,
+      isTabletGrid,
+      quickPlayingId,
+      translation.getTranslatedListTitle,
+      translation.showListTranslation,
+    ]
+  );
+
+  const listHeader = useMemo(
+    () => (
+      <View style={styles.listHeaderWrap}>
+        <VoiceFilterBar
+          chartGenreId={feed.chartGenreId}
+          primaryOptions={feed.availableCategories.primaryOptions}
+          subOptions={feed.availableCategories.subOptions}
+          onSelectGenre={feed.setChartGenreId}
+          onOpenCategoryPicker={() => setCategoryPickerOpen(true)}
+        />
+
+        {feed.chartGenreId === ALL_BOOK_CATEGORY_ID ? (
+          <>
+            {interestCharts.sections.map((section) => (
+              <HomeSectionCarousel
+                key={`${feed.region}:${section.genreId}`}
+                title={`${section.emoji} ${section.label}`}
+                channels={section.channels}
+                onSeeAll={() => feed.setChartGenreId(section.genreId)}
+                onOpenChannel={handleOpenChannel}
+                onQuickPlay={handleQuickPlay}
+                quickPlayingId={quickPlayingId}
+              />
+            ))}
+
+            <View style={styles.chartSectionHeader}>
+              <View style={styles.chartTitleLine}>
+                <BookOpen size={20} color={colors.brandAccent} />
+                <Text style={[styles.chartSectionTitle, { color: colors.textPrimary }]}>
+                  전체 교재 ({feed.realtimeChartEntries.length}권)
+                </Text>
+              </View>
+            </View>
+          </>
+        ) : (
+          <View style={styles.chartSectionHeader}>
+            <Text style={[styles.chartSectionTitle, { color: colors.textPrimary }]}>
+              {`${activeCategoryMeta.emoji} ${activeCategoryMeta.label}`}
+            </Text>
+            <Text style={[styles.chartSectionSubtitle, { color: colors.textSecondary }]}>
+              교재 카테고리 ({feed.unifiedEntries.length}권)
+            </Text>
+          </View>
+        )}
+      </View>
+    ),
+    [
+      activeCategoryMeta.emoji,
+      activeCategoryMeta.label,
+      colors.brandAccent,
+      colors.textPrimary,
+      colors.textSecondary,
+      feed.availableCategories.primaryOptions,
+      feed.availableCategories.subOptions,
+      feed.chartGenreId,
+      feed.realtimeChartEntries.length,
+      feed.region,
+      feed.setChartGenreId,
+      feed.unifiedEntries.length,
+      handleOpenChannel,
+      handleQuickPlay,
+      interestCharts.sections,
+      quickPlayingId,
+    ]
+  );
+
+  const listEmpty = useMemo(() => {
+    if (feed.chartsLoading) {
+      return (
+        <ActivityIndicator
+          color={colors.brandAccent}
+          style={{ paddingVertical: 28 }}
+        />
+      );
+    }
+    return (
+      <View
+        style={[
+          styles.emptyFilterBox,
+          {
+            backgroundColor: colors.bgElevated,
+            borderColor: colors.borderSubtle,
+          },
+        ]}
+      >
+        <Text style={[TYPOGRAPHY.subhead, { color: colors.textSecondary }]}>
+          선택한 카테고리에 해당하는 교재가 없습니다.
+        </Text>
+        <Pressable
+          onPress={filters.resetAllVoiceFilters}
+          style={[styles.voiceFilterPill, { backgroundColor: colors.brandAccent }]}
+        >
+          <Text style={[TYPOGRAPHY.caption, { color: '#FFFFFF', fontWeight: '600' }]}>
+            필터 초기화
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }, [
+    colors.bgElevated,
+    colors.borderSubtle,
+    colors.brandAccent,
+    colors.textSecondary,
+    feed.chartsLoading,
+    filters.resetAllVoiceFilters,
+  ]);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bgPrimary }]}>
@@ -233,10 +397,20 @@ export function HomeScreen() {
           onToggleSubscribe={handleToggleSubscribe}
         />
       ) : (
-      <ScrollView
+        <FlatList
+          key={isTabletGrid ? 'home-grid-2' : 'home-grid-1'}
+          data={activeEntries}
+          keyExtractor={keyExtractor}
+          renderItem={renderChannelItem}
+          numColumns={isTabletGrid ? 2 : 1}
+          columnWrapperStyle={isTabletGrid ? styles.gridColumnWrapper : undefined}
+          ListHeaderComponent={listHeader}
+          ListEmptyComponent={listEmpty}
           contentContainerStyle={styles.scrollContent}
-          onScroll={handleScroll}
-          scrollEventThrottle={32}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews={Platform.OS !== 'web'}
           refreshControl={
             <RefreshControl
               refreshing={feed.chartsRefreshing}
@@ -248,83 +422,7 @@ export function HomeScreen() {
               colors={[colors.brandAccent]}
             />
           }
-        >
-          <VoiceFilterBar
-            chartGenreId={feed.chartGenreId}
-            primaryOptions={feed.availableCategories.primaryOptions}
-            subOptions={feed.availableCategories.subOptions}
-            onSelectGenre={feed.setChartGenreId}
-            onOpenCategoryPicker={() => setCategoryPickerOpen(true)}
-          />
-
-          {feed.chartGenreId === ALL_BOOK_CATEGORY_ID ? (
-            <>
-              {interestCharts.sections.map((section) => (
-                <HomeSectionCarousel
-                  key={`${feed.region}:${section.genreId}`}
-                  title={`${section.emoji} ${section.label}`}
-                  channels={section.channels}
-                  onSeeAll={() => feed.setChartGenreId(section.genreId)}
-                  onOpenChannel={handleOpenChannel}
-                  onQuickPlay={(ch) => void search.quickPlayChannel(ch)}
-                  quickPlayingId={search.quickPlayingId}
-                />
-              ))}
-
-              {/* Section Header: 전체 교재 */}
-              <View style={styles.chartSectionHeader}>
-                <View style={styles.chartTitleLine}>
-                  <BookOpen size={20} color={colors.brandAccent} />
-                  <Text style={[styles.chartSectionTitle, { color: colors.textPrimary }]}>
-                    전체 교재 ({feed.realtimeChartEntries.length}권)
-                  </Text>
-                </View>
-              </View>
-
-              <VoiceChannelGrid
-                chartGenreId={feed.chartGenreId}
-                region={feed.region}
-                entries={feed.realtimeChartEntries}
-                chartsLoading={feed.chartsLoading}
-                activeFilterCount={0}
-                showListTranslation={translation.showListTranslation}
-                getTranslatedListTitle={translation.getTranslatedListTitle}
-                quickPlayingId={search.quickPlayingId}
-                hasChannelTranscript={feed.hasChannelTranscript}
-                isChannelSubscribed={feed.isChannelSubscribed}
-                onOpenChannel={handleOpenChannel}
-                onQuickPlay={(ch) => void search.quickPlayChannel(ch)}
-                onResetFilters={filters.resetAllVoiceFilters}
-              />
-            </>
-          ) : (
-            <>
-              <View style={styles.chartSectionHeader}>
-                <Text style={[styles.chartSectionTitle, { color: colors.textPrimary }]}>
-                  {`${activeCategoryMeta.emoji} ${activeCategoryMeta.label}`}
-                </Text>
-                <Text style={[styles.chartSectionSubtitle, { color: colors.textSecondary }]}>
-                  교재 카테고리 ({feed.unifiedEntries.length}권)
-                </Text>
-              </View>
-              <VoiceChannelGrid
-                chartGenreId={feed.chartGenreId}
-                region={feed.region}
-                entries={feed.unifiedEntries}
-                chartsLoading={feed.chartsLoading}
-                activeFilterCount={0}
-                showListTranslation={translation.showListTranslation}
-                getTranslatedListTitle={translation.getTranslatedListTitle}
-                quickPlayingId={search.quickPlayingId}
-                hasChannelTranscript={feed.hasChannelTranscript}
-                isChannelSubscribed={feed.isChannelSubscribed}
-                onOpenChannel={handleOpenChannel}
-                onQuickPlay={(ch) => void search.quickPlayChannel(ch)}
-                onResetFilters={filters.resetAllVoiceFilters}
-              />
-            </>
-          )}
-        </ScrollView>
+        />
       )}
 
       {/* BottomSheets */}
@@ -369,7 +467,37 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 110,
+  },
+  listHeaderWrap: {
     gap: 20,
+    marginBottom: 12,
+  },
+  gridColumnWrapper: {
+    paddingHorizontal: SPACING.screenPadding,
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  gridItemMobile: {
+    paddingHorizontal: SPACING.screenPadding,
+    marginBottom: 10,
+  },
+  gridItemTablet: {
+    width: '49%',
+  },
+  emptyFilterBox: {
+    marginHorizontal: SPACING.screenPadding,
+    padding: 24,
+    borderRadius: SPACING.cardRadius,
+    borderWidth: 1,
+    alignItems: 'center',
+    gap: 12,
+  },
+  voiceFilterPill: {
+    paddingHorizontal: 16,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chartSectionHeader: {
     paddingHorizontal: SPACING.screenPadding,

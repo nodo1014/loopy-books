@@ -242,7 +242,7 @@ export function LibraryMainScreen() {
                 { color: colors.textSecondary },
               ]}
             >
-              좋아하는 프로그램을 팔로우하면 여기에 최신 에피소드와 최근 업데이트가 표시됩니다.
+              학습 중인 교재를 팔로우하면 여기에 다음 진도와 최근 업데이트가 표시됩니다.
             </Text>
             <Pressable
               onPress={handleExploreVoice}
@@ -250,7 +250,7 @@ export function LibraryMainScreen() {
               hitSlop={HIT_SLOP_44}
             >
               <Sparkles size={16} color="#FFFFFF" />
-              <Text style={styles.exploreBtnText}>인기 프로그램 찾아보기</Text>
+              <Text style={styles.exploreBtnText}>출판사 교재 찾아보기</Text>
             </Pressable>
           </View>
         )}

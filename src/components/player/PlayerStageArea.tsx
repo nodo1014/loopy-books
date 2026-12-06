@@ -46,6 +46,8 @@ export interface PlayerStageAreaProps {
   isPro: boolean;
   studyModeEnabled: boolean;
   studyModeActive?: boolean;
+  focusShowOriginalSubtitle?: boolean;
+  focusShowTranslationSubtitle?: boolean;
   isDownloading: boolean;
   isDownloaded: boolean;
   colors: ThemeColors;
@@ -121,6 +123,8 @@ export const PlayerStageArea = React.memo(function PlayerStageArea({
   isPro,
   studyModeEnabled,
   studyModeActive = false,
+  focusShowOriginalSubtitle = true,
+  focusShowTranslationSubtitle = true,
   isDownloading,
   isDownloaded,
   colors,
@@ -180,6 +184,8 @@ export const PlayerStageArea = React.memo(function PlayerStageArea({
         learnerLang={learnerLang}
         sourceLangHint={sourceLangHint}
         skipTranslation={isScriptAlreadyInTargetLang}
+        showOriginalSubtitle={focusShowOriginalSubtitle}
+        showTranslationSubtitle={focusShowTranslationSubtitle}
         isPro={isPro}
         isDark={isDark}
         colors={colors}

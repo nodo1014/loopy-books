@@ -1,8 +1,8 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { NextEpisodeBtn, PrevEpisodeBtn } from './PlayerControlButtons';
 import {
   AbLoopBtn,
+  FocusOptionsBtn,
   SegmentRepeatBtn,
   SpeedCapsuleBtn,
 } from './PlayerSubdeckButtons';
@@ -19,16 +19,13 @@ export interface PlayerStudyDockProps {
   onCycleRate: () => void;
   onToggleSegmentRepeat: () => void;
   onToggleAbLoop: () => void;
-  canPlayPreviousEpisode?: boolean;
-  canPlayNextEpisode?: boolean;
-  onPlayPreviousEpisode?: () => void;
-  onPlayNextEpisode?: () => void;
+  onOpenOptions?: () => void;
   middleSlot?: React.ReactNode;
 }
 
 /**
  * 집중모드 하단 슬림 바.
- * 이북 버튼은 우상단 플로팅 메뉴로 분리하고, 해당 자리에 이전/다음 곡 버튼을 배치한다.
+ * 이전/다음 곡 아이콘은 옵션 시트로 옮기고, 좌측에 옵션 버튼을 배치한다.
  */
 export const PlayerStudyDock = React.memo(function PlayerStudyDock({
   isLeftHanded,
@@ -41,12 +38,13 @@ export const PlayerStudyDock = React.memo(function PlayerStudyDock({
   onCycleRate,
   onToggleSegmentRepeat,
   onToggleAbLoop,
-  canPlayPreviousEpisode,
-  canPlayNextEpisode,
-  onPlayPreviousEpisode,
-  onPlayNextEpisode,
+  onOpenOptions,
   middleSlot,
 }: PlayerStudyDockProps) {
+  const optionsBtn = (
+    <FocusOptionsBtn colors={colors} onPress={onOpenOptions} />
+  );
+
   const speedBtn = (
     <SpeedCapsuleBtn
       rate={rate}
@@ -73,26 +71,8 @@ export const PlayerStudyDock = React.memo(function PlayerStudyDock({
     />
   );
 
-  const prevEpBtn = (
-    <PrevEpisodeBtn
-      canPlay={canPlayPreviousEpisode}
-      size={18}
-      colors={colors}
-      onPress={onPlayPreviousEpisode}
-    />
-  );
-
-  const nextEpBtn = (
-    <NextEpisodeBtn
-      canPlay={canPlayNextEpisode}
-      size={18}
-      colors={colors}
-      onPress={onPlayNextEpisode}
-    />
-  );
-
-  // 기본: [이전곡] [다음곡] [A·B] [문장반복] [배속 0.7x/1x]
-  // 좌우 반전: [배속 0.7x/1x] [문장반복] [A·B] [이전곡] [다음곡]
+  // 기본: [옵션] [배속 0.7x/1x] [A·B] [자동반복]
+  // 좌우 반전: [자동반복] [A·B] [배속 0.7x/1x] [옵션]
   return (
     <>
       {middleSlot}
@@ -100,19 +80,17 @@ export const PlayerStudyDock = React.memo(function PlayerStudyDock({
       <View style={styles.studyDockRow}>
         {isLeftHanded ? (
           <>
-            <View style={styles.dockCol}>{speedBtn}</View>
             <View style={styles.dockCol}>{repeatBtn}</View>
             <View style={styles.dockCol}>{abBtn}</View>
-            <View style={styles.trackCol}>{prevEpBtn}</View>
-            <View style={styles.trackCol}>{nextEpBtn}</View>
+            <View style={styles.dockCol}>{speedBtn}</View>
+            <View style={styles.dockCol}>{optionsBtn}</View>
           </>
         ) : (
           <>
-            <View style={styles.trackCol}>{prevEpBtn}</View>
-            <View style={styles.trackCol}>{nextEpBtn}</View>
+            <View style={styles.dockCol}>{optionsBtn}</View>
+            <View style={styles.dockCol}>{speedBtn}</View>
             <View style={styles.dockCol}>{abBtn}</View>
             <View style={styles.dockCol}>{repeatBtn}</View>
-            <View style={styles.dockCol}>{speedBtn}</View>
           </>
         )}
       </View>
@@ -130,11 +108,6 @@ const styles = StyleSheet.create({
   },
   dockCol: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  trackCol: {
-    flex: 0.9,
     alignItems: 'center',
     justifyContent: 'center',
   },

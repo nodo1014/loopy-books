@@ -61,28 +61,28 @@ const PRO_BENEFITS = [
   {
     key: 'batch-download',
     title: '일괄 다운로드 & 오프라인 폴더 이동',
-    desc: '원하는 에피소드를 한 번에 저장하고 기기 폴더로 내보내기',
+    desc: '교재 트랙을 한 번에 저장하고 기기 폴더로 내보내 오프라인 학습',
     Icon: Download,
     colorKey: 'brandAccent' as const,
   },
   {
     key: 'language-mode',
-    title: '문장 구간 분석 집중모드',
-    desc: '음성 파형 · 제스처 기반 문장 자동 분할, 구간 반복 및 쉐도잉 지원',
+    title: '집중모드 (파형 문장 분석 · 제스처)',
+    desc: '반복 문장 음성 파형 분할, 다크 절전 제스처 모드, 0.7x 배속 및 구간 반복 쉐도잉 지원',
     Icon: Languages,
     colorKey: 'accentLoop' as const,
   },
   {
     key: 'ebook-reader',
     title: '이북 정독 리더',
-    desc: '원문·번역 집중 보기, 글자 크기 조절 및 PDF 인쇄 지원',
+    desc: '원어·번역 2중 자막, 이북 정독 뷰어, 글자 크기 조절 및 PDF 인쇄 지원',
     Icon: BookOpen,
     colorKey: 'accentBookmark' as const,
   },
   {
     key: 'cloud-sync',
-    title: '클라우드 계정 & 라이브러리 동기화',
-    desc: '구독 목록과 북마크, Pro 상태를 클라우드에 안전하게 저장',
+    title: '클라우드 계정 & 학습 진도 동기화',
+    desc: '팔로우 교재와 북마크, Pro 상태를 클라우드에 안전하게 저장',
     Icon: Cloud,
     colorKey: 'accentSuccess' as const,
   },
@@ -459,7 +459,7 @@ function AuthProModalContent({
                     </Text>
                     <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary, marginTop: 4 }]}>
                       {featureDescription ||
-                        '일괄 다운로드, 오프라인 폴더 이동, 이북 모드 및 집중모드 전체 기능을 사용할 수 있습니다.'}
+                        '집중모드(반복 문장 파형 분석·제스처), 이북 정독 리더, 일괄 다운로드를 사용할 수 있습니다.'}
                     </Text>
                   </View>
                 </View>

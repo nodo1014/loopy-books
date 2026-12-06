@@ -45,6 +45,8 @@ export interface StudyFocusViewProps {
   learnerLang: string;
   sourceLangHint?: string | null;
   skipTranslation?: boolean;
+  showOriginalSubtitle?: boolean;
+  showTranslationSubtitle?: boolean;
   isPro?: boolean;
   isDark?: boolean;
   colors: ThemeColors;
@@ -65,6 +67,8 @@ export function StudyFocusView({
   learnerLang,
   sourceLangHint,
   skipTranslation = false,
+  showOriginalSubtitle = true,
+  showTranslationSubtitle = true,
   isPro = true,
   isDark = false,
   colors,
@@ -172,17 +176,20 @@ export function StudyFocusView({
     return null;
   }, [segments.length, vadStatus]);
 
+  const showAnySubtitle = showOriginalSubtitle || showTranslationSubtitle;
+
   const hasTimedCues = useMemo(
     () => cues.some((c) => c.startSec >= 0),
     [cues]
   );
 
   const emptySubtitleHint = useMemo(() => {
+    if (!showAnySubtitle) return null;
     if (cues.length > 0) return null;
     if (isTranscribing) return '음성 인식 받아쓰기 진행 중…';
     if (cuesLoading) return '자막 불러오는 중…';
     return null;
-  }, [cues.length, isTranscribing, cuesLoading]);
+  }, [showAnySubtitle, cues.length, isTranscribing, cuesLoading]);
 
   return (
     <View
@@ -237,7 +244,7 @@ export function StudyFocusView({
         </View>
 
         <View style={styles.topRightGroup} pointerEvents="box-none">
-          {hasTimedCues ? (
+          {hasTimedCues && showAnySubtitle ? (
             <View
               style={[
                 styles.syncControlPill,
@@ -341,6 +348,8 @@ export function StudyFocusView({
             learnerLang={learnerLang}
             sourceLangHint={sourceLangHint}
             skipTranslation={skipTranslation}
+            showOriginal={showOriginalSubtitle}
+            showTranslation={showTranslationSubtitle}
             offsetSec={offsetSec}
             segmentRepeatEnabled={segmentRepeatEnabled}
             isDark={isDark}

@@ -42,6 +42,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const CHANNEL_FEEDS_PATH = path.join(ROOT_DIR, 'src/data/channelFeeds.json');
+const CATALOG_SHOWS_PATH = path.join(ROOT_DIR, 'src/data/catalogShows.json');
 const CATALOG_JSON_PATH = path.join(ROOT_DIR, 'src/data/curatedCatalog.json');
 const SYNC_SCRIPT_PATH = path.join(ROOT_DIR, 'scripts/sync-source-feeds.mjs');
 const GILBUT_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/gilbut-cache.json');
@@ -148,18 +149,39 @@ const VALID_SOURCE_KINDS = new Set([
   'zip_audio',
 ]);
 
-let activeTask = null;
+const MAX_TASK_LOG_CHARS = 200_000;
+let currentTask = null;
+let activeChildProcess = null;
+
+const PUBLISHER_DISPLAY_ORDER = [
+  'pub_gilbut_books',
+  'pub_nexus_books',
+  'pub_darakwon_books',
+];
+
+function sortChannelsByDisplayOrder(channels) {
+  if (!Array.isArray(channels)) return [];
+  return [...channels].sort((a, b) => {
+    const ia = PUBLISHER_DISPLAY_ORDER.indexOf(a?.publisherId);
+    const ib = PUBLISHER_DISPLAY_ORDER.indexOf(b?.publisherId);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+  });
+}
 
 function readChannelFeedsDoc() {
   const raw = fs.readFileSync(CHANNEL_FEEDS_PATH, 'utf8');
-  return JSON.parse(raw);
+  const doc = JSON.parse(raw);
+  if (Array.isArray(doc?.channels)) {
+    doc.channels = sortChannelsByDisplayOrder(doc.channels);
+  }
+  return doc;
 }
 
 function writeChannelFeedsDoc(channels) {
   const doc = {
     version: 1,
     updatedAt: new Date().toISOString(),
-    channels,
+    channels: sortChannelsByDisplayOrder(channels),
   };
   const tmpPath = `${CHANNEL_FEEDS_PATH}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(doc, null, 2) + '\n');
@@ -168,6 +190,27 @@ function writeChannelFeedsDoc(channels) {
 }
 
 function readCatalogSummary() {
+  if (fs.existsSync(CATALOG_SHOWS_PATH)) {
+    const doc = JSON.parse(fs.readFileSync(CATALOG_SHOWS_PATH, 'utf8'));
+    const showsById = {};
+    let episodesCount = 0;
+    for (const s of doc.shows || []) {
+      const epCount = s.episodeCount || 0;
+      episodesCount += epCount;
+      showsById[s.showId] = {
+        episodeCount: epCount,
+        shortsCount: 0,
+        updatedAt: s.updatedAt,
+      };
+    }
+    return {
+      updatedAt: doc.updatedAt || null,
+      publishersCount: (doc.publishers || []).length,
+      showsCount: (doc.shows || []).length,
+      episodesCount,
+      showsById,
+    };
+  }
   if (!fs.existsSync(CATALOG_JSON_PATH)) {
     return { updatedAt: null, publishersCount: 0, showsCount: 0, episodesCount: 0, showsById: {} };
   }
@@ -1238,32 +1281,95 @@ function validateAndNormalizeChannels(channels) {
   return normalized;
 }
 
-function runSubprocess(label, cmd, args) {
-  if (activeTask) {
-    throw new Error(`이미 '${activeTask}' 작업이 실행 중입니다.`);
+function appendTaskLog(chunk) {
+  if (!currentTask) return;
+  currentTask.output += chunk;
+  if (currentTask.output.length > MAX_TASK_LOG_CHARS) {
+    currentTask.output =
+      '... (이전 로그 생략) ...\n' +
+      currentTask.output.slice(-MAX_TASK_LOG_CHARS);
   }
-  activeTask = label;
-  return new Promise((resolve) => {
-    const child = spawn(cmd, args, {
-      cwd: ROOT_DIR,
-      env: process.env,
-    });
-    let output = '';
-    child.stdout.on('data', (d) => {
-      output += d.toString();
-    });
-    child.stderr.on('data', (d) => {
-      output += d.toString();
-    });
-    child.on('close', (code) => {
-      activeTask = null;
-      resolve({ code: code ?? 1, output });
-    });
-    child.on('error', (err) => {
-      activeTask = null;
-      resolve({ code: 1, output: `${output}\n${err.message}` });
-    });
+}
+
+function getTaskSnapshot() {
+  if (!currentTask) return null;
+  return {
+    id: currentTask.id,
+    label: currentTask.label,
+    running: currentTask.running,
+    cancelled: currentTask.cancelled,
+    startedAt: currentTask.startedAt,
+    finishedAt: currentTask.finishedAt,
+    code: currentTask.code,
+    output: currentTask.output,
+  };
+}
+
+function startBackgroundTask(label, cmd, args) {
+  if (currentTask && currentTask.running) {
+    const err = new Error(`이미 '${currentTask.label}' 작업이 실행 중입니다.`);
+    err.statusCode = 409;
+    throw err;
+  }
+  currentTask = {
+    id: String(Date.now()),
+    label,
+    running: true,
+    cancelled: false,
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    code: null,
+    output: '',
+  };
+  const child = spawn(cmd, args, {
+    cwd: ROOT_DIR,
+    env: process.env,
   });
+  activeChildProcess = child;
+  child.stdout.on('data', (d) => appendTaskLog(d.toString()));
+  child.stderr.on('data', (d) => appendTaskLog(d.toString()));
+  child.on('close', (code) => {
+    if (activeChildProcess === child) {
+      activeChildProcess = null;
+    }
+    if (currentTask) {
+      currentTask.running = false;
+      currentTask.finishedAt = new Date().toISOString();
+      currentTask.code = code ?? 1;
+    }
+  });
+  child.on('error', (err) => {
+    if (activeChildProcess === child) {
+      activeChildProcess = null;
+    }
+    appendTaskLog(`\n${err.message}`);
+    if (currentTask) {
+      currentTask.running = false;
+      currentTask.finishedAt = new Date().toISOString();
+      currentTask.code = 1;
+    }
+  });
+  return getTaskSnapshot();
+}
+
+function cancelActiveTask() {
+  if (!activeChildProcess || !currentTask || !currentTask.running) {
+    return getTaskSnapshot();
+  }
+  currentTask.cancelled = true;
+  appendTaskLog('\n[사용자 요청으로 작업 중단 신호(SIGTERM)를 전송했습니다.]\n');
+  const target = activeChildProcess;
+  try {
+    target.kill('SIGTERM');
+  } catch {}
+  setTimeout(() => {
+    if (activeChildProcess === target && currentTask?.running) {
+      try {
+        target.kill('SIGKILL');
+      } catch {}
+    }
+  }, 3000);
+  return getTaskSnapshot();
 }
 
 function sendJson(res, status, data) {
@@ -1469,6 +1575,7 @@ const ADMIN_HTML = `<!doctype html>
       <div class="meta" id="headerMeta">로딩 중...</div>
     </div>
     <div class="toolbar">
+      <button id="activeTaskBadge" style="display:none;border-color:var(--amber);color:var(--amber)">작업 진행 중...</button>
       <span class="badge" id="dirtyBadge" style="display:none">저장 안 된 변경 있음</span>
       <button id="saveBtn" class="primary" disabled>저장 (channelFeeds.json)</button>
       <button id="syncBtn" class="success">카탈로그 동기화 실행</button>
@@ -1516,7 +1623,10 @@ const ADMIN_HTML = `<!doctype html>
     <div class="modal-card">
       <div class="modal-head">
         <span id="logModalTitle">작업 로그</span>
-        <button onclick="closeModal('logModal')">닫기</button>
+        <div class="row">
+          <button id="cancelTaskBtn" class="danger" style="display:none">작업 중단</button>
+          <button onclick="closeModal('logModal')">닫기</button>
+        </div>
       </div>
       <div class="modal-body">
         <pre class="log-box" id="logModalBody"></pre>
@@ -1595,6 +1705,7 @@ const ADMIN_HTML = `<!doctype html>
       state.catalogStats = data.catalogStats || { showsById: {} };
       if (state.activeIdx >= state.channels.length) state.activeIdx = 0;
       setDirty(false);
+      updateActiveTaskBadge(data.activeTask);
       render();
     }
 
@@ -1958,11 +2069,15 @@ const ADMIN_HTML = `<!doctype html>
       let listUrl = curData.listUrl;
 
       function getFilteredDarakwonBooks() {
+        const existingIds = new Set(state.channels.flatMap((channel) => (channel.playlists || []).map((item) => item.playlistId)));
         const books = curData.books || [];
         const query = searchText.trim().toLowerCase();
         return books.filter((book) => {
           if (query && !(book.title + ' ' + book.p_id).toLowerCase().includes(query)) return false;
-          if (filterMode === 'unlocked') return book.checkedAt && !book.gatedOrEmpty && book.primaryItem;
+          const already = existingIds.has('darakwon_' + book.p_id);
+          const isUnlocked = Boolean(book.checkedAt && !book.gatedOrEmpty && book.primaryItem);
+          if (filterMode === 'unlocked') return isUnlocked;
+          if (filterMode === 'unregistered') return isUnlocked && !already;
           if (filterMode === 'unchecked') return !book.checkedAt;
           if (filterMode === 'gated') return book.checkedAt && book.gatedOrEmpty;
           return true;
@@ -1994,6 +2109,7 @@ const ADMIN_HTML = `<!doctype html>
               '<option value="all"' + (filterMode === 'all' ? ' selected' : '') + '>전체 (' + books.length + ')</option>' +
               '<option value="unchecked"' + (filterMode === 'unchecked' ? ' selected' : '') + '>미확인 (' + uncheckedCount + ')</option>' +
               '<option value="unlocked"' + (filterMode === 'unlocked' ? ' selected' : '') + '>전체 MP3 확인됨 (' + unlockedCount + ')</option>' +
+              '<option value="unregistered"' + (filterMode === 'unregistered' ? ' selected' : '') + '>확인됨 · 미등록만</option>' +
               '<option value="gated"' + (filterMode === 'gated' ? ' selected' : '') + '>확인 필요/없음</option>' +
             '</select>' +
             '<input id="dwSearch" placeholder="책 제목 또는 ID 검색" value="' + esc(searchText) + '" />' +
@@ -2080,6 +2196,14 @@ const ADMIN_HTML = `<!doctype html>
             };
           }
           list.replaceChildren(frag);
+          const selAllBtn = document.getElementById('dwSelectAllBtn');
+          if (selAllBtn) {
+            const selectableCount = filtered.filter(
+              (b) => !existingIds.has('darakwon_' + b.p_id) && b.checkedAt && !b.gatedOrEmpty && b.primaryItem
+            ).length;
+            selAllBtn.textContent = '추가 가능 일괄 선택 (' + selectableCount + '권)';
+            selAllBtn.disabled = selectableCount === 0;
+          }
           updateAddButton();
         }
 
@@ -2133,10 +2257,13 @@ const ADMIN_HTML = `<!doctype html>
               button.textContent = '책별 전체 MP3 확인 중 (' + processed + '/' + targetIds.length + ')...';
               curData = await scanDarakwonBooks(listUrl, { bookIds: chunk });
               processed += chunk.length;
+              renderDarakwonRows();
             }
             renderDarakwonModal();
-          } catch (error) { alert(error.message); }
-          finally {
+          } catch (error) {
+            alert(error.message);
+            renderDarakwonRows();
+          } finally {
             if (document.getElementById('dwBatch')) {
               const remaining = getFilteredDarakwonBooks().filter((b) => !b.checkedAt).length;
               document.getElementById('dwBatch').disabled = remaining === 0;
@@ -2146,6 +2273,33 @@ const ADMIN_HTML = `<!doctype html>
         };
 
         foot.innerHTML = '';
+        const dwLeftBtns = document.createElement('div');
+        dwLeftBtns.className = 'row';
+        dwLeftBtns.style.marginRight = 'auto';
+        const dwSelectAllBtn = document.createElement('button');
+        dwSelectAllBtn.id = 'dwSelectAllBtn';
+        dwSelectAllBtn.onclick = () => {
+          const existingIdsNow = new Set(state.channels.flatMap((channel) => (channel.playlists || []).map((item) => item.playlistId)));
+          getFilteredDarakwonBooks().forEach((book) => {
+            const already = existingIdsNow.has('darakwon_' + book.p_id);
+            const isUnlocked = Boolean(book.checkedAt && !book.gatedOrEmpty && book.primaryItem);
+            if (!already && isUnlocked) {
+              selectedById.set(book.p_id, book.primaryItem);
+            }
+          });
+          renderDarakwonRows();
+        };
+        const dwClearSelBtn = document.createElement('button');
+        dwClearSelBtn.id = 'dwClearSelBtn';
+        dwClearSelBtn.textContent = '선택 해제';
+        dwClearSelBtn.onclick = () => {
+          selectedById.clear();
+          renderDarakwonRows();
+        };
+        dwLeftBtns.appendChild(dwSelectAllBtn);
+        dwLeftBtns.appendChild(dwClearSelBtn);
+        foot.appendChild(dwLeftBtns);
+
         const closeButton = document.createElement('button');
         closeButton.textContent = '닫기';
         closeButton.onclick = () => closeModal('scanModal');
@@ -2874,8 +3028,17 @@ const ADMIN_HTML = `<!doctype html>
         };
         document.getElementById('nxBatchScanBtn').onclick = async () => {
           const btn = document.getElementById('nxBatchScanBtn');
-          const filteredBooksNow = getFilteredNexusBooks();
-          const targetIds = filteredBooksNow.filter((b) => !b.mp3CheckedAt).map((b) => b.bookID);
+          const q = searchText.trim().toLowerCase();
+          const targetIds = langScoped
+            .filter((b) => {
+              if (b.mp3CheckedAt) return false;
+              if (q) {
+                const hay = (b.title + ' ' + b.bookID + ' ' + (b.author || '') + ' ' + (b.categoryPath || '')).toLowerCase();
+                if (!hay.includes(q)) return false;
+              }
+              return true;
+            })
+            .map((b) => b.bookID);
           if (!targetIds.length) return;
           btn.disabled = true;
           const CHUNK_SIZE = 12;
@@ -3188,43 +3351,141 @@ const ADMIN_HTML = `<!doctype html>
       }
     };
 
-    document.getElementById('syncBtn').onclick = async () => {
-      if (state.dirty) {
-        if (!confirm('저장되지 않은 변경사항이 있습니다. 먼저 저장 후 카탈로그 동기화를 실행할까요?')) return;
-        await saveFeeds();
+    let taskPollTimer = null;
+
+    function updateActiveTaskBadge(task) {
+      const badge = document.getElementById('activeTaskBadge');
+      if (!badge) return;
+      if (task && task.running) {
+        const sec = task.startedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(task.startedAt)) / 1000)) : 0;
+        badge.style.display = 'inline-block';
+        badge.textContent = task.label + ' 실행 중 (' + sec + '초) · 로그 보기';
+      } else {
+        badge.style.display = 'none';
       }
-      document.getElementById('logModalTitle').textContent = '카탈로그 동기화 실행 중 (10~40초 소요)...';
-      document.getElementById('logModalBody').textContent = 'sync-source-feeds.mjs 실행 중...';
+    }
+
+    function renderTaskModalState(task) {
+      const titleEl = document.getElementById('logModalTitle');
+      const bodyEl = document.getElementById('logModalBody');
+      const cancelBtn = document.getElementById('cancelTaskBtn');
+      const wasNearBottom = bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight < 60;
+      const sec = task.startedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(task.startedAt)) / 1000)) : 0;
+      if (task.running) {
+        titleEl.textContent = task.label + ' 실행 중 (' + sec + '초 경과)...';
+        cancelBtn.style.display = 'inline-block';
+        cancelBtn.disabled = Boolean(task.cancelled);
+      } else {
+        cancelBtn.style.display = 'none';
+        if (task.cancelled) {
+          titleEl.textContent = task.label + ' 중단됨';
+        } else {
+          titleEl.textContent = task.code === 0 ? task.label + ' 완료 (' + sec + '초)' : task.label + ' 오류 (코드 ' + task.code + ')';
+        }
+      }
+      bodyEl.textContent = task.output || (task.running ? '작업 시작 중...' : '(출력 없음)');
+      if (wasNearBottom) {
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+      }
+      updateActiveTaskBadge(task);
+    }
+
+    function stopTaskPolling() {
+      if (taskPollTimer) {
+        clearTimeout(taskPollTimer);
+        taskPollTimer = null;
+      }
+    }
+
+    async function pollTaskUntilDone() {
+      stopTaskPolling();
+      try {
+        const res = await fetch('/api/task');
+        const data = await res.json();
+        const task = data.task;
+        if (!task) {
+          updateActiveTaskBadge(null);
+          return;
+        }
+        renderTaskModalState(task);
+        if (task.running) {
+          taskPollTimer = setTimeout(pollTaskUntilDone, 800);
+        } else {
+          await loadState();
+        }
+      } catch (err) {
+        document.getElementById('logModalTitle').textContent = '상태 조회 일시 오류 (재시도 중...)';
+        taskPollTimer = setTimeout(pollTaskUntilDone, 2000);
+      }
+    }
+
+    async function startTaskAndStream(endpoint, label, initialMsg) {
+      document.getElementById('logModalTitle').textContent = label + ' 시작 중...';
+      document.getElementById('logModalBody').textContent = initialMsg || '실행 준비 중...';
+      document.getElementById('cancelTaskBtn').style.display = 'none';
       openModal('logModal');
-      const res = await fetch('/api/sync', { method: 'POST' });
-      const data = await res.json();
-      document.getElementById('logModalTitle').textContent = data.code === 0 ? '카탈로그 동기화 완료' : '동기화 오류';
-      document.getElementById('logModalBody').textContent = data.output || data.error || '';
-      await loadState();
+      try {
+        const res = await fetch(endpoint, { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) {
+          if (res.status === 409 && data.task) {
+            renderTaskModalState(data.task);
+            pollTaskUntilDone();
+            return;
+          }
+          throw new Error(data.error || label + ' 실행 실패');
+        }
+        if (data.task) renderTaskModalState(data.task);
+        await pollTaskUntilDone();
+      } catch (e) {
+        document.getElementById('logModalTitle').textContent = label + ' 오류';
+        document.getElementById('logModalBody').textContent = e.message || String(e);
+      }
+    }
+
+    document.getElementById('activeTaskBadge').onclick = () => {
+      openModal('logModal');
+      pollTaskUntilDone();
+    };
+
+    document.getElementById('cancelTaskBtn').onclick = async () => {
+      const btn = document.getElementById('cancelTaskBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/task/cancel', { method: 'POST' });
+        const data = await res.json();
+        if (data.task) renderTaskModalState(data.task);
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    document.getElementById('syncBtn').onclick = async () => {
+      try {
+        if (state.dirty) {
+          if (!confirm('저장되지 않은 변경사항이 있습니다. 먼저 저장 후 카탈로그 동기화를 실행할까요?')) return;
+          await saveFeeds();
+        }
+        await startTaskAndStream('/api/sync', '카탈로그 동기화', 'sync-source-feeds.mjs 실행 중...');
+      } catch (e) {
+        alert(e.message);
+      }
     };
 
     document.getElementById('gitPushBtn').onclick = async () => {
-      if (state.dirty) {
-        if (!confirm('저장되지 않은 변경사항이 있습니다. 먼저 저장 후 GitHub에 푸시할까요?')) return;
-        await saveFeeds();
+      try {
+        if (state.dirty) {
+          if (!confirm('저장되지 않은 변경사항이 있습니다. 먼저 저장 후 GitHub에 푸시할까요?')) return;
+          await saveFeeds();
+        }
+        await startTaskAndStream('/api/git-push', 'GitHub 푸시', 'src/data/channelFeeds.json 및 curatedCatalog.json 푸시 중...');
+      } catch (e) {
+        alert(e.message);
       }
-      document.getElementById('logModalTitle').textContent = 'GitHub 커밋 및 푸시 중...';
-      document.getElementById('logModalBody').textContent = 'src/data/channelFeeds.json 및 curatedCatalog.json 푸시 중...';
-      openModal('logModal');
-      const res = await fetch('/api/git-push', { method: 'POST' });
-      const data = await res.json();
-      document.getElementById('logModalTitle').textContent = data.code === 0 ? 'GitHub 푸시 완료' : 'Git 푸시 오류';
-      document.getElementById('logModalBody').textContent = data.output || data.error || '';
     };
 
     document.getElementById('buildBtn').onclick = async () => {
-      document.getElementById('logModalTitle').textContent = '웹 번들 빌드 중...';
-      document.getElementById('logModalBody').textContent = 'npm run web:build 실행 중...';
-      openModal('logModal');
-      const res = await fetch('/api/web-build', { method: 'POST' });
-      const data = await res.json();
-      document.getElementById('logModalTitle').textContent = data.code === 0 ? '웹 빌드 완료' : '빌드 오류';
-      document.getElementById('logModalBody').textContent = data.output || data.error || '';
+      await startTaskAndStream('/api/web-build', '웹 빌드', 'npm run web:build 실행 중...');
     };
 
     loadState();
@@ -3246,7 +3507,23 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         channelFeeds: readChannelFeedsDoc(),
         catalogStats: readCatalogSummary(),
+        activeTask: getTaskSnapshot(),
       });
+      return;
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/task') {
+      const task = getTaskSnapshot();
+      sendJson(res, 200, {
+        task,
+        catalogStats: task && !task.running ? readCatalogSummary() : null,
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/task/cancel') {
+      const task = cancelActiveTask();
+      sendJson(res, 200, { ok: true, task });
       return;
     }
 
@@ -3421,34 +3698,38 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && urlPath === '/api/sync') {
-      const result = await runSubprocess('카탈로그 동기화', 'node', [SYNC_SCRIPT_PATH]);
-      sendJson(res, result.code === 0 ? 200 : 500, {
-        ...result,
-        catalogStats: readCatalogSummary(),
-      });
+      const task = startBackgroundTask('카탈로그 동기화', 'node', [SYNC_SCRIPT_PATH]);
+      sendJson(res, 202, { started: true, task });
       return;
     }
 
     if (req.method === 'POST' && urlPath === '/api/git-push') {
-      const result = await runSubprocess('GitHub 푸시', 'bash', [
+      const task = startBackgroundTask('GitHub 푸시', 'bash', [
         '-lc',
-        'git add src/data/channelFeeds.json src/data/curatedCatalog.json && (git diff --cached --quiet && echo "커밋할 변경사항이 없습니다." || (git commit -m "chore(feeds): update channel directory" && git push))',
+        'git add src/data/channelFeeds.json src/data/catalogShows.json src/data/episodes && (git diff --cached --quiet && echo "커밋할 변경사항이 없습니다." || (git commit -m "chore(feeds): update channel directory" && git push))',
       ]);
-      sendJson(res, result.code === 0 ? 200 : 500, result);
+      sendJson(res, 202, { started: true, task });
       return;
     }
 
     if (req.method === 'POST' && urlPath === '/api/web-build') {
-      const result = await runSubprocess('웹 빌드', 'npm', ['run', 'web:build']);
-      sendJson(res, result.code === 0 ? 200 : 500, result);
+      const task = startBackgroundTask('웹 빌드', 'npm', ['run', 'web:build']);
+      sendJson(res, 202, { started: true, task });
       return;
     }
 
     sendJson(res, 404, { error: 'Not Found' });
   } catch (error) {
-    sendJson(res, 400, { error: error?.message || '요청 처리 중 오류가 발생했습니다.' });
+    const statusCode = Number(error?.statusCode) || 400;
+    sendJson(res, statusCode, {
+      error: error?.message || '요청 처리 중 오류가 발생했습니다.',
+      ...(statusCode === 409 ? { task: getTaskSnapshot() } : {}),
+    });
   }
 });
+
+server.requestTimeout = 0;
+server.headersTimeout = 60_000;
 
 server.listen(PORT, HOST, () => {
   const nets = os.networkInterfaces();

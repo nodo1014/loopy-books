@@ -36,9 +36,9 @@ if (fs.existsSync(JS_DIR)) {
   }
 }
 
-// Export public catalog & directory JSON files for OTA catalog sync (/curatedCatalog.json)
+// Export public catalog & directory JSON files for OTA catalog sync (/catalogShows.json, /episodes/*.json)
 const STATIC_JSON_EXPORTS = [
-  ['src/data/curatedCatalog.json', 'curatedCatalog.json'],
+  ['src/data/catalogShows.json', 'catalogShows.json'],
   ['src/data/channelFeeds.json', 'channelFeeds.json'],
 ];
 
@@ -49,6 +49,16 @@ if (fs.existsSync(DIST_DIR)) {
     if (fs.existsSync(srcPath)) {
       fs.copyFileSync(srcPath, destPath);
       console.log(`[post-web-build] Exported public JSON -> web-dist/${destName}`);
+    }
+  }
+  const srcEpisodesDir = path.join(ROOT_DIR, 'src/data/episodes');
+  const destEpisodesDir = path.join(DIST_DIR, 'episodes');
+  if (fs.existsSync(srcEpisodesDir)) {
+    fs.mkdirSync(destEpisodesDir, { recursive: true });
+    for (const file of fs.readdirSync(srcEpisodesDir)) {
+      if (!file.endsWith('.json')) continue;
+      fs.copyFileSync(path.join(srcEpisodesDir, file), path.join(destEpisodesDir, file));
+      console.log(`[post-web-build] Exported episode shard -> web-dist/episodes/${file}`);
     }
   }
 
@@ -66,6 +76,14 @@ if (fs.existsSync(DIST_DIR)) {
     '',
     '/index.html',
     '  Cache-Control: no-cache',
+    '',
+    '/catalogShows.json',
+    '  Access-Control-Allow-Origin: *',
+    '  Cache-Control: public, max-age=300',
+    '',
+    '/episodes/*',
+    '  Access-Control-Allow-Origin: *',
+    '  Cache-Control: public, max-age=3600',
     '',
     '/curatedCatalog.json',
     '  Access-Control-Allow-Origin: *',

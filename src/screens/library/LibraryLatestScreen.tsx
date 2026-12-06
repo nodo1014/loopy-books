@@ -179,7 +179,7 @@ export function LibraryLatestScreen() {
         <View style={styles.empty}>
           <Sparkles size={36} color={colors.textSecondary} />
           <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
-            새로운 에피소드가 없습니다
+            다음 학습 트랙이 없습니다
           </Text>
         </View>
       ) : (

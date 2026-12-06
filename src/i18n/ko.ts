@@ -28,7 +28,7 @@ export const ko = {
   'settings.manageSubscription': '구독 관리',
 
   'home.titleVoice': '탐색',
-  'home.titleAmbient': 'Lo-Fi · 집중',
+  'home.titleAmbient': '전체 교재',
   'home.searchPlaceholderVoice': '교재 · 출판사 검색',
   'home.searchPlaceholderAmbient': '교재 · 출판사 검색',
   'home.moreCountries': '+ 더보기',
@@ -38,9 +38,9 @@ export const ko = {
   'home.countryPickerMore': '추가 언어',
   'home.exploreRankingTitle': '{{country}} 순위',
   'home.exploreCount': '{{count}}개',
-  'home.voiceFilterSectionTitle': '목소리 스타일로 찾기',
-  'home.voiceFilterSectionSubtitle': '내 귀에 쏙 들어오는 목소리 톤을 골라보세요',
-  'home.continueListeningTitle': '내가 듣던 목소리',
+  'home.voiceFilterSectionTitle': '학습 스타일로 찾기',
+  'home.voiceFilterSectionSubtitle': '학습 목적에 맞는 교재 구성을 골라보세요',
+  'home.continueListeningTitle': '이어서 학습하기',
 
   'player.translateModeTitle': '{{lang}} 번역',
   'player.originalScriptTitle': '원문 스크립트',
@@ -48,7 +48,7 @@ export const ko = {
   'player.summaryTitle': '3줄 요약',
 
   'library.title': '보관함',
-  'library.shows': '프로그램',
+  'library.shows': '교재',
   'library.saved': '저장됨',
   'library.downloaded': '다운로드됨',
   'library.latest': '다음 진도',

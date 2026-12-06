@@ -9,7 +9,11 @@ import {
   unmarkFeedDead,
 } from '../../db/storage';
 import { PodcastEpisode } from '../../types/podcast';
-import { getBookEpisodesPage, isBookShowFeedUrl } from '../bookCatalogAdapter';
+import {
+  ensureBookShowEpisodesLoaded,
+  getBookEpisodesPage,
+  isBookShowFeedUrl,
+} from '../bookCatalogAdapter';
 import { probeAndPersistChannelDai } from '../daiDetection';
 import {
   EPISODE_CACHE_TTL_MS,
@@ -91,6 +95,7 @@ export async function fetchPodcastEpisodesPage(
   } = options;
 
   if (isBookShowFeedUrl(feedUrl)) {
+    await ensureBookShowEpisodesLoaded(feedUrl);
     return getBookEpisodesPage(feedUrl, { page, pageSize, sort, query, year });
   }
 

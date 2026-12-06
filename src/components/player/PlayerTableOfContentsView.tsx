@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -11,6 +11,7 @@ import ListOrdered from 'lucide-react-native/icons/list-ordered';
 import Play from 'lucide-react-native/icons/play';
 import { usePlayer } from '../../context/PlayerContext';
 import {
+  ensureBookShowEpisodesLoaded,
   getBookAllEpisodes,
   getBookChannelById,
   isBookShowFeedUrl,
@@ -65,12 +66,27 @@ export const PlayerTableOfContentsView = React.memo(
         });
     }, [resolvedBook?.tableOfContents]);
 
+    const [shardRev, setShardRev] = useState(0);
+    useEffect(() => {
+      const feedUrl = resolvedBook?.feedUrl;
+      if (!feedUrl || !isBookShowFeedUrl(feedUrl)) return;
+      if (getBookAllEpisodes(feedUrl, 'oldest').length > 0) return;
+      let alive = true;
+      void ensureBookShowEpisodesLoaded(feedUrl).then((loaded) => {
+        if (alive && loaded) setShardRev((n) => n + 1);
+      });
+      return () => {
+        alive = false;
+      };
+    }, [resolvedBook?.feedUrl]);
+
     const bookEpisodes = useMemo(() => {
       if (!resolvedBook?.feedUrl || !isBookShowFeedUrl(resolvedBook.feedUrl)) {
         return [];
       }
       return getBookAllEpisodes(resolvedBook.feedUrl, 'oldest');
-    }, [resolvedBook?.feedUrl]);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [resolvedBook?.feedUrl, shardRev]);
 
     const matchedIndices = useMemo(
       () => matchTocLinesToEpisodes(tocLines, bookEpisodes),

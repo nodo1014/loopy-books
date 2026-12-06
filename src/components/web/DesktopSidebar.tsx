@@ -132,7 +132,7 @@ export function DesktopSidebar({
             } else {
               openProGate(
                 'Podcast Books Pro 멤버십',
-                '집중모드, 이북 정독 리더, 일괄 다운로드를 사용할 수 있습니다.'
+                '집중모드(반복 문장 파형 분석·제스처), 이북 정독 리더, 일괄 다운로드를 사용할 수 있습니다.'
               );
             }
           }}

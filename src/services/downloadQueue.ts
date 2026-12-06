@@ -335,7 +335,7 @@ export class DownloadQueueManager {
       if (item.status !== 'failed') continue;
       if (
         channelTitle &&
-        (item.episode.channelTitle || '기타 팟캐스트') !== channelTitle
+        (item.episode.channelTitle || '기타 교재') !== channelTitle
       ) {
         continue;
       }

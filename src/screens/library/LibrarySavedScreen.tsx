@@ -253,7 +253,7 @@ export function LibrarySavedScreen() {
         <View style={styles.empty}>
           <Bookmark size={36} color={colors.textSecondary} />
           <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
-            저장된 에피소드나 북마크가 없습니다
+            저장된 트랙이나 북마크가 없습니다
           </Text>
         </View>
       ) : (

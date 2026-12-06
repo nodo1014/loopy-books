@@ -1,12 +1,14 @@
 import React from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Switch,
   Text,
   View,
 } from 'react-native';
-import { ChevronRight, Lock } from 'lucide-react-native';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Lock from 'lucide-react-native/icons/lock';
 import AudioLines from 'lucide-react-native/icons/audio-lines';
 import { showPlatformActionSheet } from '../utils/platformAlert';
 
@@ -25,6 +27,7 @@ import {
   getWaveformWindowLabel,
 } from '../services/vadService';
 import { SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { useFocusScreenDimmingPref } from './player/focusPrefs';
 
 function pickOption<T>(
   title: string,
@@ -46,6 +49,8 @@ export function ProVadSettingsGroup() {
   const { colors, isDark } = useTheme();
   const { t } = useI18n();
   const { waveformVisible, setWaveformVisible } = usePlayer();
+  const [screenDimmingEnabled, setScreenDimmingEnabled] =
+    useFocusScreenDimmingPref();
   const {
     isPro,
     openProGate,
@@ -193,7 +198,7 @@ export function ProVadSettingsGroup() {
             style={[TYPOGRAPHY.caption, styles.bannerText, { color: accent }]}
             numberOfLines={2}
           >
-            집중모드 활성화 시 웨이브폼 · 제스처 모드 · 문장 구간 분석 · 0.7x/1x 배속이 적용됩니다
+            집중모드 활성화 시 다크 절전 화면 · 제스처 모드 · 문장 구간 분석 · 0.7x/1x 배속이 적용됩니다
           </Text>
         </View>
 
@@ -218,6 +223,30 @@ export function ProVadSettingsGroup() {
             trackColor={{ false: colors.borderSubtle, true: accent }}
           />
         </View>
+
+        {Platform.OS !== 'web' ? (
+          <View
+            style={[
+              styles.row,
+              styles.rowBorder,
+              { borderBottomColor: colors.borderSubtle },
+            ]}
+          >
+            <View style={styles.rowTextWrap}>
+              <Text style={[TYPOGRAPHY.body, { color: colors.textPrimary }]}>
+                화면 밝기 절전
+              </Text>
+              <Text style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}>
+                제스처 위주 집중모드에서 화면 밝기를 낮춰 배터리 절약
+              </Text>
+            </View>
+            <Switch
+              value={screenDimmingEnabled}
+              onValueChange={setScreenDimmingEnabled}
+              trackColor={{ false: colors.borderSubtle, true: accent }}
+            />
+          </View>
+        ) : null}
 
         {optionRows.map((item, idx) => {
           const isLast = idx === optionRows.length - 1;

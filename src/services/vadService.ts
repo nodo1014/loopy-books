@@ -20,7 +20,7 @@ export const SENSITIVITY_OPTIONS: Array<{
   description: string;
 }> = [
   { value: 'noisy', label: '시끄러움 (-32dB)', description: '음악·효과음·배경 소음이 섞인 방송' },
-  { value: 'normal', label: '표준 (-38dB)', description: '일반 어학·대담 팟캐스트 (권장)' },
+  { value: 'normal', label: '표준 (-38dB)', description: '일반 어학 교재 · 회화 MP3 (권장)' },
   { value: 'quiet', label: '조용함 (-44dB)', description: '작은 숨소리까지 세밀히 포착' },
 ];
 

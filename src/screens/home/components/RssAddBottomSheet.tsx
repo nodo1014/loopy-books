@@ -31,7 +31,7 @@ export function RssAddBottomSheet({
         <TextInput
           value={rssUrl}
           onChangeText={onChangeRssUrl}
-          placeholder="RSS 주소 또는 애플 팟캐스트 링크 (podcasts.apple.com/...)"
+          placeholder="RSS 주소 또는 오디오 피드 링크"
           placeholderTextColor={colors.textSecondary}
           autoCapitalize="none"
           autoCorrect={false}
