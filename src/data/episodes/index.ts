@@ -29,8 +29,6 @@ export function loadPublisherEpisodesShard(publisherId: string): CompactPublishe
   return loaded;
 }
 
-export async function ensurePublisherEpisodesShard(
-  publisherId: string
-): Promise<CompactPublisherEpisodesMap | null> {
+export async function ensurePublisherEpisodesShard(publisherId: string): Promise<CompactPublisherEpisodesMap | null> {
   return loadPublisherEpisodesShard(publisherId);
 }
