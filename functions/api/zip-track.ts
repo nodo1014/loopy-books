@@ -56,6 +56,7 @@ const DEFAULT_ALLOWED_ZIP_HOSTS = new Set([
   'nexusbook.com',
   'www.gilbut.co.kr',
   'gfile.gilbut.co.kr',
+  'pds.pagodatalkool.com',
 ]);
 
 function extractCatalogZipHosts(): string[] {
@@ -73,6 +74,8 @@ function extractCatalogZipHosts(): string[] {
           } catch {}
         }
       }
+      // Pagoda Books MP3 bundles derive their ZIP URL from `pagodaBookId`, so the
+      // shared CDN host is allowed via DEFAULT_ALLOWED_ZIP_HOSTS above.
     }
   }
   return hosts;

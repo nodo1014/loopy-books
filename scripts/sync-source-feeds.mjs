@@ -6,6 +6,7 @@
  * 지원 소스:
  * - gilbut_book (길벗출판사 공개 MP3 + 도서 메타데이터·목차)
  * - darakwon_playlist (다락원 공개 MP3)
+ * - pagoda_book (파고다북스 공개 MP3 + ZIP Range + 도서 메타데이터·목차)
  * - nexus_zip (넥서스북 공개 ZIP Range + 도서 메타데이터·목차)
  * - zip_audio (일반 공개 .zip MP3 Range)
  * - rss_audio (공개 오디오 RSS 피드)
@@ -19,6 +20,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { fetchDarakwonBookPublicAudio } from './darakwon-mp3.mjs';
 import { probeRemoteMp3DurationSeconds } from './mp3-duration.mjs';
+import { fetchPagodaBookPublicAudio } from './pagoda-mp3.mjs';
 import {
   fetchGilbutBookPublicAudio,
   fetchNexusbookBookPublicZipAudio,
@@ -43,6 +45,7 @@ const DURATION_CACHE_FLUSH_INTERVAL = 500;
 const DURATION_PROBE_SOURCE_KINDS = new Set([
   'gilbut_book',
   'darakwon_playlist',
+  'pagoda_book',
   'nexus_zip',
   'zip_audio',
   'rss_audio',
@@ -323,24 +326,28 @@ function loadFeedsFromRegistry() {
           seed.sourceKind ||
           (seed.gilbutBookCode
             ? 'gilbut_book'
-            : seed.darakwonBookId
-              ? 'darakwon_playlist'
-              : seed.nexusBookId || seed.nexusZipUrl
-                ? 'nexus_zip'
-                : seed.zipUrl
-                  ? 'zip_audio'
-                  : seed.rssUrl
-                    ? 'rss_audio'
-                    : null);
+            : seed.pagodaBookId
+              ? 'pagoda_book'
+              : seed.darakwonBookId
+                ? 'darakwon_playlist'
+                : seed.nexusBookId || seed.nexusZipUrl
+                  ? 'nexus_zip'
+                  : seed.zipUrl
+                    ? 'zip_audio'
+                    : seed.rssUrl
+                      ? 'rss_audio'
+                      : null);
         if (!sourceKind || sourceKind === 'youtube') {
           return null;
         }
         const playlistUrl =
           sourceKind === 'gilbut_book' && seed.gilbutBookCode
             ? `https://www.gilbut.co.kr/book/view?bookcode=${encodeURIComponent(seed.gilbutBookCode)}#MP3`
-            : sourceKind === 'darakwon_playlist' && seed.darakwonBookId
-              ? `https://pds.darakwon.co.kr/5/${encodeURIComponent(seed.darakwonBookId)}`
-              : sourceKind === 'nexus_zip' && seed.nexusBookId
+            : sourceKind === 'pagoda_book' && seed.pagodaBookId
+              ? `https://www.pagodabook.com/pc/book/view?book_seq=${encodeURIComponent(seed.pagodaBookId)}`
+              : sourceKind === 'darakwon_playlist' && seed.darakwonBookId
+                ? `https://pds.darakwon.co.kr/5/${encodeURIComponent(seed.darakwonBookId)}`
+                : sourceKind === 'nexus_zip' && seed.nexusBookId
                 ? `https://www.nexusbook.com/innerFile/book/book_details.asp?bookID=${encodeURIComponent(seed.nexusBookId)}`
                 : sourceKind === 'nexus_zip' && seed.nexusZipUrl
                   ? seed.nexusZipUrl
@@ -358,6 +365,7 @@ function loadFeedsFromRegistry() {
           gilbutBookCode: seed.gilbutBookCode,
           gilbutTypeName: seed.gilbutTypeName,
           darakwonBookId: seed.darakwonBookId,
+          pagodaBookId: seed.pagodaBookId,
           nexusBookId: seed.nexusBookId,
           nexusZipUrl: seed.nexusZipUrl,
           zipUrl: seed.zipUrl,
@@ -628,6 +636,29 @@ async function main() {
           bookMeta: parsed.bookMeta,
           tracks: filtered,
           sourceLabel: '다락원',
+        });
+      } else if (feed.sourceKind === 'pagoda_book' && feed.pagodaBookId) {
+        const parsed = await fetchPagodaBookPublicAudio(
+          { bookSeq: feed.pagodaBookId, title: feed.title, author: '' },
+          { coverImageUrl: feed.coverImageUrl || '', title: feed.title }
+        );
+        if (parsed.gatedOrEmpty) {
+          console.warn(
+            `  ! Skipping ${feed.showId} (Pagoda ${feed.pagodaBookId}): ${parsed.gateReason}`
+          );
+          return;
+        }
+        const filtered = filterTracksByFeed(parsed.tracks, feed);
+        console.log(
+          `  -> [Pagoda] ${feed.showId} (${feed.pagodaBookId}): ${filtered.length} tracks`
+        );
+        audioTracksByFeed.set(feed.showId, {
+          coverImageUrl: feed.coverImageUrl || parsed.coverImageUrl || '',
+          publishedDate: feed.publishedAt || parsed.publishedDate || '',
+          bookPurchaseUrl: parsed.productUrl || parsed.bookUrl,
+          bookMeta: parsed.bookMeta,
+          tracks: filtered,
+          sourceLabel: '파고다북스',
         });
       } else if (feed.sourceKind === 'nexus_zip' && (feed.nexusBookId || feed.nexusZipUrl)) {
         if (feed.nexusBookId) {

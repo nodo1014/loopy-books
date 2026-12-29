@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T15:45:35.414Z",
+  "updatedAt": "2026-12-23T20:56:01.257Z",
   "channels": [
     {
       "publisherId": "pub_gilbut_books",
@@ -34400,6 +34400,74 @@
             "LISTENING"
           ],
           "level": "LV2_BASIC",
+          "defaultWpm": 115,
+          "showType": "course"
+        }
+      ]
+    },
+    {
+      "publisherId": "pub_pagoda_books",
+      "publisherName": "파고다북스 · 무료 MP3",
+      "youtubeChannelId": "pagoda_books",
+      "countryCode": "kr",
+      "playlists": [
+        {
+          "showId": "show_pagoda_6869",
+          "sourceKind": "pagoda_book",
+          "playlistId": "pagoda_6869",
+          "pagodaBookId": "6869",
+          "coverImageUrl": "https://www.pagodabook.com/resources/pupload/book/6869/CxPAGODATOEIC900LC.png",
+          "publishedAt": "2023-12-11",
+          "title": "파고다 토익 고득점 완성 LC 4th Edition",
+          "description": "파고다 토익 고득점 완성 LC 4th Edition 파고다북스 무료 MP3 전체 음원",
+          "language": "en",
+          "primaryCategory": "TEST_PREP",
+          "subCategory": "TOEIC",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
+          "defaultWpm": 120,
+          "showType": "course"
+        },
+        {
+          "showId": "show_pagoda_7129",
+          "sourceKind": "pagoda_book",
+          "playlistId": "pagoda_7129",
+          "pagodaBookId": "7129",
+          "coverImageUrl": "https://www.pagodabook.com/resources/pupload/book/7129/Cxgana.png",
+          "publishedAt": "2025-04-01",
+          "title": "히라가나 가타카나 쓰기노트",
+          "description": "히라가나 가타카나 쓰기노트 파고다북스 무료 MP3 전체 음원",
+          "language": "ja",
+          "primaryCategory": "FOUNDATIONS",
+          "subCategory": "STARTER_PHONICS",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV1_STARTER",
+          "defaultWpm": 115,
+          "showType": "course"
+        },
+        {
+          "showId": "show_pagoda_6829",
+          "sourceKind": "pagoda_book",
+          "playlistId": "pagoda_6829",
+          "pagodaBookId": "6829",
+          "coverImageUrl": "https://www.pagodabook.com/resources/pupload/book/6829/CxNEW_N3_book.png",
+          "publishedAt": "2023-10-27",
+          "title": "파고다 JLPT 일본어능력시험 N3 최신 개정판",
+          "description": "파고다 JLPT 일본어능력시험 N3 최신 개정판 파고다북스 무료 MP3 전체 음원",
+          "language": "ja",
+          "primaryCategory": "TEST_PREP",
+          "subCategory": "JLPT",
+          "skills": [
+            "SPEAKING",
+            "LISTENING"
+          ],
+          "level": "LV3_INTERMEDIATE",
           "defaultWpm": 115,
           "showType": "course"
         }

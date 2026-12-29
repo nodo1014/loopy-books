@@ -22,6 +22,10 @@ export function loadPublisherEpisodesShard(publisherId: string): CompactPublishe
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       loaded = require("./pub_nexus_books.json") as CompactPublisherEpisodesMap;
       break;
+    case "pub_pagoda_books":
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      loaded = require("./pub_pagoda_books.json") as CompactPublisherEpisodesMap;
+      break;
     default:
       return null;
   }

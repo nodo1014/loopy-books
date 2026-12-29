@@ -21,6 +21,7 @@ import channelFeedsJson from './channelFeeds.json';
 export type SourceFeedKind =
   | 'gilbut_book'
   | 'darakwon_playlist'
+  | 'pagoda_book'
   | 'rss_audio'
   | 'nexus_zip'
   | 'zip_audio';
@@ -37,6 +38,7 @@ export interface PlaylistSourceFeed {
   gilbutBookCode?: string;
   gilbutTypeName?: string;
   darakwonBookId?: string;
+  pagodaBookId?: string;
   nexusBookId?: string;
   nexusZipUrl?: string;
   zipUrl?: string;
@@ -65,6 +67,7 @@ interface ChannelFeedPlaylistEntry {
   gilbutBookCode?: string;
   gilbutTypeName?: string;
   darakwonBookId?: string;
+  pagodaBookId?: string;
   nexusBookId?: string;
   nexusZipUrl?: string;
   zipUrl?: string;
@@ -108,25 +111,29 @@ export const SOURCE_PLAYLIST_FEEDS: PlaylistSourceFeed[] = parsedChannelsDoc.cha
         seed.sourceKind ??
         (seed.gilbutBookCode
           ? 'gilbut_book'
-          : seed.darakwonBookId
-            ? 'darakwon_playlist'
-            : seed.nexusBookId || seed.nexusZipUrl
-              ? 'nexus_zip'
-              : seed.zipUrl
-                ? 'zip_audio'
-                : 'rss_audio');
+          : seed.pagodaBookId
+            ? 'pagoda_book'
+            : seed.darakwonBookId
+              ? 'darakwon_playlist'
+              : seed.nexusBookId || seed.nexusZipUrl
+                ? 'nexus_zip'
+                : seed.zipUrl
+                  ? 'zip_audio'
+                  : 'rss_audio');
       const playlistUrl =
         sourceKind === 'gilbut_book' && seed.gilbutBookCode
           ? `https://www.gilbut.co.kr/book/view?bookcode=${encodeURIComponent(seed.gilbutBookCode)}#MP3`
-          : sourceKind === 'darakwon_playlist' && seed.darakwonBookId
-            ? `https://pds.darakwon.co.kr/5/${encodeURIComponent(seed.darakwonBookId)}`
-            : sourceKind === 'nexus_zip' && seed.nexusBookId
-              ? `https://www.nexusbook.com/innerFile/book/book_details.asp?bookID=${encodeURIComponent(seed.nexusBookId)}`
-              : sourceKind === 'nexus_zip' && seed.nexusZipUrl
-                ? seed.nexusZipUrl
-                : sourceKind === 'zip_audio' && (seed.zipUrl || seed.nexusZipUrl)
-                  ? (seed.zipUrl || seed.nexusZipUrl)!
-                  : seed.rssUrl || '';
+          : sourceKind === 'pagoda_book' && seed.pagodaBookId
+            ? `https://www.pagodabook.com/pc/book/view?book_seq=${encodeURIComponent(seed.pagodaBookId)}`
+            : sourceKind === 'darakwon_playlist' && seed.darakwonBookId
+              ? `https://pds.darakwon.co.kr/5/${encodeURIComponent(seed.darakwonBookId)}`
+              : sourceKind === 'nexus_zip' && seed.nexusBookId
+                ? `https://www.nexusbook.com/innerFile/book/book_details.asp?bookID=${encodeURIComponent(seed.nexusBookId)}`
+                : sourceKind === 'nexus_zip' && seed.nexusZipUrl
+                  ? seed.nexusZipUrl
+                  : sourceKind === 'zip_audio' && (seed.zipUrl || seed.nexusZipUrl)
+                    ? (seed.zipUrl || seed.nexusZipUrl)!
+                    : seed.rssUrl || '';
 
       return {
         showId: seed.showId,
@@ -139,6 +146,7 @@ export const SOURCE_PLAYLIST_FEEDS: PlaylistSourceFeed[] = parsedChannelsDoc.cha
         gilbutBookCode: seed.gilbutBookCode,
         gilbutTypeName: seed.gilbutTypeName,
         darakwonBookId: seed.darakwonBookId,
+        pagodaBookId: seed.pagodaBookId,
         nexusBookId: seed.nexusBookId,
         nexusZipUrl: seed.nexusZipUrl,
         zipUrl: seed.zipUrl,

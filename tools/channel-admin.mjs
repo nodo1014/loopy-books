@@ -8,7 +8,7 @@
  *
  * 기능:
  * - `src/data/channelFeeds.json` 직접 조회·추가·수정·삭제·순서 변경
- * - 길벗 MP3 · 다락원 MP3 · 넥서스 ZIP · 공개 ZIP · RSS 조회 및 추가
+ * - 길벗 MP3 · 다락원 MP3 · 파고다북스 MP3 · 넥서스 ZIP · 공개 ZIP · RSS 조회 및 추가
  * - `npm run sync:catalog` (`scripts/sync-source-feeds.mjs`) 원클릭 실행 및 결과 확인
  * - `npm run web:build` 원클릭 실행
  */
@@ -26,6 +26,11 @@ import {
   fetchDarakwonListAllPages,
   parseDarakwonInput,
 } from '../scripts/darakwon-mp3.mjs';
+import {
+  fetchPagodaBookPublicAudio,
+  fetchPagodaListAllPages,
+  parsePagodaInput,
+} from '../scripts/pagoda-mp3.mjs';
 import {
   fetchGilbutBookPublicAudio,
   fetchGilbutSearchListAllPages,
@@ -48,18 +53,36 @@ const SYNC_SCRIPT_PATH = path.join(ROOT_DIR, 'scripts/sync-source-feeds.mjs');
 const GILBUT_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/gilbut-cache.json');
 const NEXUS_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/nexus-cache.json');
 const DARAKWON_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/darakwon-cache.json');
+const PAGODA_CACHE_PATH = path.join(ROOT_DIR, 'tools/.cache/pagoda-cache.json');
 const DEFAULT_DARAKWON_LIST_URL =
   'https://www.darakwon.co.kr/mp3/default.asp?pc_id_2=19&pc_id_3=136&ptype=2&p_sfield=1&p_stype=1';
+const DEFAULT_PAGODA_KIND_CODE = '001000';
+const PAGODA_KIND_LABELS = {
+  '001000': '영어',
+  '002000': '일본어',
+  '003000': '중국어',
+  '006000': '제2외국어',
+  '004000': '초중고',
+  '008000': '단행본',
+  '009000': '대학교재',
+  '007000': '교과서',
+};
 const DARAKWON_CHANNEL_INFO = {
   youtubeChannelId: 'darakwon_books',
   publisherName: '다락원 · 무료 MP3',
   suggestedPublisherId: 'pub_darakwon_books',
+};
+const PAGODA_CHANNEL_INFO = {
+  youtubeChannelId: 'pagoda_books',
+  publisherName: '파고다북스 · 무료 MP3',
+  suggestedPublisherId: 'pub_pagoda_books',
 };
 const ALLOWED_ZIP_HOSTS = new Set([
   'www.nexusbook.com',
   'nexusbook.com',
   'www.gilbut.co.kr',
   'gfile.gilbut.co.kr',
+  'pds.pagodatalkool.com',
 ]);
 
 function isPrivateOrLocalZipHost(hostname) {
@@ -144,6 +167,7 @@ const VALID_SHOW_TYPES = new Set(['course', 'snack', 'podcast']);
 const VALID_SOURCE_KINDS = new Set([
   'gilbut_book',
   'darakwon_playlist',
+  'pagoda_book',
   'rss_audio',
   'nexus_zip',
   'zip_audio',
@@ -157,6 +181,7 @@ const PUBLISHER_DISPLAY_ORDER = [
   'pub_gilbut_books',
   'pub_nexus_books',
   'pub_darakwon_books',
+  'pub_pagoda_books',
 ];
 
 function sortChannelsByDisplayOrder(channels) {
@@ -359,6 +384,22 @@ function writeGilbutCache(cache) {
   return writeDiskJsonCache(GILBUT_CACHE_PATH, {
     categories: cache.categories || {},
     booksByCode: cache.booksByCode || {},
+  });
+}
+
+function readPagodaCache() {
+  return readDiskJsonCache(PAGODA_CACHE_PATH, {
+    version: 1,
+    updatedAt: null,
+    lists: {},
+    booksById: {},
+  });
+}
+
+function writePagodaCache(cache) {
+  return writeDiskJsonCache(PAGODA_CACHE_PATH, {
+    lists: cache.lists || {},
+    booksById: cache.booksById || {},
   });
 }
 
@@ -575,6 +616,255 @@ async function batchScanDarakwonList(input, { force = false, bookIds = null } = 
   const saved = writeDarakwonCache(cache);
   return {
     ...buildDarakwonListResponse(cacheKey, parsedInput, saved, true),
+    scannedCount,
+  };
+}
+
+function buildPagodaInspectPayload(parsed, fallbackCoverUrl = '') {
+  const sampleTitles = parsed.tracks.slice(0, 6).map((track) => track.title);
+  const suggestion = inferPlaylistSuggestion(parsed.title, sampleTitles);
+  if ((parsed.categoryPath || '').startsWith('일본어')) {
+    suggestion.language = 'ja';
+  }
+  const playlistId = `pagoda_${parsed.bookSeq}`;
+  const coverImageUrl = parsed.coverImageUrl || fallbackCoverUrl || '';
+  const playlist = {
+    playlistId,
+    sourceKind: 'pagoda_book',
+    pagodaBookId: parsed.bookSeq,
+    coverImageUrl,
+    ...(parsed.publishedDate ? { publishedAt: parsed.publishedDate } : {}),
+    description: `${parsed.title} 파고다북스 무료 MP3 전체 음원`,
+    title: parsed.title,
+    videoCount: parsed.trackCount,
+    sampleTitles,
+    groupSummary: `전체 MP3 ${parsed.trackCount}트랙${parsed.zipUrls?.length ? ` (ZIP ${parsed.zipUrls.length}개)` : ''}`,
+    suggestedShowId: makeSlugId('show_pagoda', parsed.bookSeq),
+    ...suggestion,
+    showType: suggestion.showType === 'snack' ? 'course' : suggestion.showType,
+  };
+
+  return {
+    kind: 'pagoda_book',
+    gatedOrEmpty: parsed.gatedOrEmpty,
+    gateReason: parsed.gateReason,
+    book: {
+      bookSeq: parsed.bookSeq,
+      bookId: parsed.bookSeq,
+      bookUrl: parsed.bookUrl,
+      title: parsed.title,
+      author: parsed.author,
+      publishedDate: parsed.publishedDate || '',
+      categoryPath: parsed.categoryPath || '',
+      coverImageUrl,
+      zipUrl: parsed.zipUrl,
+      zipUrls: parsed.zipUrls || [],
+      totalZipBytes: parsed.totalZipBytes || 0,
+      trackCount: parsed.trackCount,
+      reportedTrackCount: parsed.reportedTrackCount || parsed.trackCount,
+      zipTrackCount: parsed.zipTrackCount || 0,
+      bookMeta: parsed.bookMeta,
+    },
+    channel: PAGODA_CHANNEL_INFO,
+    playlists: parsed.gatedOrEmpty ? [] : [playlist],
+  };
+}
+
+function findCachedPagodaBook(cache, bookId) {
+  const id = String(bookId || '').trim();
+  for (const listDoc of Object.values(cache?.lists || {})) {
+    const entries = listDoc?.entries || listDoc?.payload?.books || [];
+    const hit = entries.find((entry) => String(entry?.bookSeq || '') === id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function makePagodaListCacheKey(params) {
+  return `${params.kindCode || DEFAULT_PAGODA_KIND_CODE}:${params.searchKeyword || ''}`;
+}
+
+function buildPagodaListResponse(cacheKey, params, cache, fromCache = true) {
+  const cached = cache.lists?.[cacheKey];
+  const entries = cached?.entries || cached?.payload?.books || [];
+  const books = entries.map((book) => {
+    const bookCache = cache.booksById?.[book.bookSeq];
+    const rawPrimary = bookCache?.payload?.playlists?.[0] || null;
+    const coverImageUrl = book.coverImageUrl || bookCache?.payload?.book?.coverImageUrl || '';
+    const mergedDate = bookCache?.payload?.book?.publishedDate || rawPrimary?.publishedAt || '';
+    const primaryItem = rawPrimary
+      ? {
+          ...rawPrimary,
+          ...(coverImageUrl && !rawPrimary.coverImageUrl ? { coverImageUrl } : {}),
+          ...(mergedDate ? { publishedAt: mergedDate } : {}),
+        }
+      : null;
+    const bookUrl = book.bookUrl || `https://www.pagodabook.com/pc/book/view?book_seq=${book.bookSeq}`;
+    return {
+      ...book,
+      bookSeq: book.bookSeq,
+      bookUrl,
+      coverImageUrl,
+      publishedDate: mergedDate,
+      checkedAt: bookCache?.checkedAt || null,
+      trackCount: bookCache?.trackCount || 0,
+      gatedOrEmpty: bookCache ? Boolean(bookCache.gatedOrEmpty) : null,
+      gateReason: bookCache?.gateReason || '',
+      primaryItem,
+    };
+  });
+
+  return {
+    kind: 'pagoda_list',
+    category: params.kindLabel || cached?.category || PAGODA_KIND_LABELS[params.kindCode] || '',
+    kindCode: params.kindCode || DEFAULT_PAGODA_KIND_CODE,
+    searchKeyword: params.searchKeyword || '',
+    fetchedAt: cached?.fetchedAt || null,
+    fromCache: Boolean(fromCache && cached),
+    maxPage: cached?.maxPage || 1,
+    listUrl: cached?.listUrl || '',
+    channel: PAGODA_CHANNEL_INFO,
+    books,
+  };
+}
+
+async function inspectPagodaList(rawInput, { forceRefresh = false } = {}) {
+  let params;
+  if (rawInput && typeof rawInput === 'object') {
+    params = {
+      kindCode: String(rawInput.kindCode || DEFAULT_PAGODA_KIND_CODE),
+      searchKeyword: String(rawInput.searchKeyword || ''),
+      kindLabel: rawInput.categoryLabel || PAGODA_KIND_LABELS[rawInput.kindCode] || '',
+    };
+  } else {
+    const parsedInput = parsePagodaInput(rawInput || DEFAULT_PAGODA_KIND_CODE);
+    if (!parsedInput || parsedInput.mode !== 'pagoda_list') {
+      throw new Error('파고다북스 목록 URL이 필요합니다.');
+    }
+    params = {
+      kindCode: parsedInput.kindCode || DEFAULT_PAGODA_KIND_CODE,
+      searchKeyword: parsedInput.searchKeyword || '',
+      kindLabel: parsedInput.categoryLabel || PAGODA_KIND_LABELS[parsedInput.kindCode] || '',
+    };
+  }
+
+  const cache = readPagodaCache();
+  const cacheKey = makePagodaListCacheKey(params);
+  const cached = cache.lists[cacheKey];
+  const cachedEntries = cached?.entries || cached?.payload?.books || [];
+  if (!forceRefresh && cached?.allPagesFetched && cachedEntries.length > 0) {
+    return buildPagodaListResponse(cacheKey, params, cache, true);
+  }
+
+  const allPages = await fetchPagodaListAllPages({
+    kindCode: params.kindCode,
+    searchKeyword: params.searchKeyword,
+  });
+  cache.lists[cacheKey] = {
+    fetchedAt: new Date().toISOString(),
+    listUrl: allPages.listUrl,
+    category: params.kindLabel || allPages.kindLabel || '',
+    kindCode: params.kindCode,
+    searchKeyword: params.searchKeyword,
+    maxPage: allPages.maxPage,
+    allPagesFetched: true,
+    entries: allPages.items,
+  };
+  const saved = writePagodaCache(cache);
+  return buildPagodaListResponse(cacheKey, { ...params, kindLabel: params.kindLabel || allPages.kindLabel }, saved, false);
+}
+
+async function inspectPagodaBook(bookSeq, { forceRefresh = false, forceCoverRefresh = false, kindCode = '' } = {}) {
+  const id = String(bookSeq || '').replace(/^PG/i, '').trim();
+  if (!/^\d{2,}$/.test(id)) {
+    throw new Error(`유효하지 않은 파고다북스 도서 번호입니다: ${bookSeq || '(빈 값)'}`);
+  }
+  const cache = readPagodaCache();
+  const cached = cache.booksById[id];
+  if (!forceRefresh && !forceCoverRefresh && cached?.payload) {
+    return { ...cached.payload, fromCache: true, checkedAt: cached.checkedAt };
+  }
+
+  const cachedListBook = findCachedPagodaBook(cache, id);
+  const fallbackCover = cachedListBook?.coverImageUrl || '';
+  const resolvedKindCode = kindCode || cachedListBook?.kindCode || '';
+  const parsed = await fetchPagodaBookPublicAudio(
+    { bookSeq: id },
+    {
+      coverImageUrl: fallbackCover,
+      title: cachedListBook?.title || '',
+      author: cachedListBook?.author || '',
+      publishedAt: cachedListBook?.publishedDate || '',
+      kindCode: resolvedKindCode,
+      kindLabel: cachedListBook?.kindLabel || '',
+    }
+  );
+  const payload = buildPagodaInspectPayload(parsed, fallbackCover);
+  const checkedAt = new Date().toISOString();
+  cache.booksById[id] = {
+    checkedAt,
+    gatedOrEmpty: payload.gatedOrEmpty,
+    gateReason: payload.gateReason,
+    title: payload.book.title,
+    trackCount: payload.book.trackCount,
+    totalZipBytes: payload.book.totalZipBytes,
+    payload,
+  };
+  writePagodaCache(cache);
+  return { ...payload, fromCache: false, checkedAt };
+}
+
+async function batchScanPagodaList(params, { force = false, bookIds = null, resultOverride = null } = {}) {
+  const list = resultOverride || (await inspectPagodaList(params, { forceRefresh: false }));
+  const cache = readPagodaCache();
+  const allowed = Array.isArray(bookIds) && bookIds.length ? new Set(bookIds.map(String)) : null;
+  const targets = list.books.filter((book) =>
+    (!allowed || allowed.has(String(book.bookSeq))) &&
+    (force || !cache.booksById[book.bookSeq]?.checkedAt)
+  );
+  let cursor = 0;
+  let scannedCount = 0;
+  const workers = Array.from({ length: Math.min(4, targets.length) }, async () => {
+    while (cursor < targets.length) {
+      const book = targets[cursor++];
+      try {
+        const parsed = await fetchPagodaBookPublicAudio(
+          { bookSeq: book.bookSeq },
+          {
+            coverImageUrl: book.coverImageUrl || '',
+            title: book.title || '',
+            author: book.author || '',
+            publishedAt: book.publishedDate || '',
+            kindCode: book.kindCode || '',
+            kindLabel: book.kindLabel || '',
+          }
+        );
+        const payload = buildPagodaInspectPayload(parsed, book.coverImageUrl || '');
+        cache.booksById[book.bookSeq] = {
+          checkedAt: new Date().toISOString(),
+          gatedOrEmpty: payload.gatedOrEmpty,
+          gateReason: payload.gateReason,
+          title: payload.book.title,
+          trackCount: payload.book.trackCount,
+          totalZipBytes: payload.book.totalZipBytes,
+          payload,
+        };
+        scannedCount += 1;
+      } catch (error) {
+        console.warn(`  ! Pagoda ${book.bookSeq}: ${error.message}`);
+      }
+    }
+  });
+  await Promise.all(workers);
+  const saved = writePagodaCache(cache);
+  const cacheKey = makePagodaListCacheKey(params);
+  const normalizedParams = {
+    kindCode: params.kindCode || list.kindCode || DEFAULT_PAGODA_KIND_CODE,
+    searchKeyword: params.searchKeyword || list.searchKeyword || '',
+    kindLabel: params.kindLabel || list.category || '',
+  };
+  return {
+    ...buildPagodaListResponse(cacheKey, normalizedParams, saved, true),
     scannedCount,
   };
 }
@@ -1134,6 +1424,14 @@ async function inspectSourceInput(rawInput, opts = {}) {
     });
   }
 
+  const pagoda = parsePagodaInput(input);
+  if (pagoda?.mode === 'pagoda_list') {
+    return inspectPagodaList(pagoda, { forceRefresh: Boolean(opts.forceRefresh) });
+  }
+  if (pagoda?.mode === 'pagoda_book') {
+    return inspectPagodaBook(pagoda.bookSeq, { forceRefresh: Boolean(opts.forceRefresh) });
+  }
+
   const nexus = parseNexusbookInput(input);
   if (nexus?.mode === 'nexus_book') {
     return inspectNexusbookBook(nexus.bookID, { forceRefresh: Boolean(opts.forceRefresh) });
@@ -1148,12 +1446,12 @@ async function inspectSourceInput(rawInput, opts = {}) {
 
   if (
     /^https?:\/\//i.test(input) &&
-    !/gilbut\.co\.kr|nexusbook\.com|darakwon\.co\.kr/i.test(input)
+    !/gilbut\.co\.kr|nexusbook\.com|darakwon\.co\.kr|pagodabook\.com/i.test(input)
   ) {
     return inspectRssAudio(input);
   }
 
-  throw new Error('지원하지 않는 입력입니다. 길벗(BN), 다락원 URL/ID, 넥서스북(NX), 공개 .zip URL, 또는 오디오 RSS URL을 입력해 주세요.');
+  throw new Error('지원하지 않는 입력입니다. 길벗(BN), 다락원 URL/ID, 파고다북스(PG/URL), 넥서스북(NX), 공개 .zip URL, 또는 오디오 RSS URL을 입력해 주세요.');
 }
 
 function validateAndNormalizeChannels(channels) {
@@ -1199,15 +1497,17 @@ function validateAndNormalizeChannels(channels) {
         ? pl.sourceKind
         : pl.gilbutBookCode
           ? 'gilbut_book'
-          : pl.darakwonBookId
-            ? 'darakwon_playlist'
-            : pl.nexusBookId || pl.nexusZipUrl
-              ? 'nexus_zip'
-              : pl.zipUrl
-                ? 'zip_audio'
-                : pl.rssUrl
-                  ? 'rss_audio'
-                  : '';
+          : pl.pagodaBookId
+            ? 'pagoda_book'
+            : pl.darakwonBookId
+              ? 'darakwon_playlist'
+              : pl.nexusBookId || pl.nexusZipUrl
+                ? 'nexus_zip'
+                : pl.zipUrl
+                  ? 'zip_audio'
+                  : pl.rssUrl
+                    ? 'rss_audio'
+                    : '';
       if (!VALID_SOURCE_KINDS.has(sourceKind)) {
         throw new Error(`지원하지 않는 sourceKind입니다 (${showId}): ${sourceKind || 'none'}`);
       }
@@ -1219,6 +1519,7 @@ function validateAndNormalizeChannels(channels) {
         ...(pl.gilbutBookCode ? { gilbutBookCode: String(pl.gilbutBookCode).trim().toUpperCase() } : {}),
         ...(pl.gilbutTypeName ? { gilbutTypeName: String(pl.gilbutTypeName).trim() } : {}),
         ...(pl.darakwonBookId ? { darakwonBookId: String(pl.darakwonBookId).trim() } : {}),
+        ...(pl.pagodaBookId ? { pagodaBookId: String(pl.pagodaBookId).replace(/^PG/i, '').trim() } : {}),
         ...(pl.nexusBookId ? { nexusBookId: String(pl.nexusBookId).trim() } : {}),
         ...(pl.nexusZipUrl ? { nexusZipUrl: String(pl.nexusZipUrl).trim() } : {}),
         ...(pl.zipUrl ? { zipUrl: String(pl.zipUrl).trim() } : {}),
@@ -1246,6 +1547,9 @@ function validateAndNormalizeChannels(channels) {
       }
       if (sourceKind === 'darakwon_playlist' && !entry.darakwonBookId) {
         throw new Error(`다락원 MP3 항목(${showId})에는 darakwonBookId가 필요합니다.`);
+      }
+      if (sourceKind === 'pagoda_book' && !entry.pagodaBookId) {
+        throw new Error(`파고다북스 MP3 항목(${showId})에는 pagodaBookId가 필요합니다.`);
       }
       if (sourceKind === 'nexus_zip' && !entry.nexusBookId && !entry.nexusZipUrl) {
         throw new Error(`넥서스 ZIP 항목(${showId})에는 nexusBookId 또는 nexusZipUrl이 필요합니다.`);
@@ -1591,14 +1895,15 @@ const ADMIN_HTML = `<!doctype html>
         <span class="badge" id="channelCountBadge">0개</span>
       </div>
       <div class="panel" style="padding:10px">
-        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">길벗 MP3 · 다락원 MP3 · 넥서스 ZIP · 공개 ZIP · RSS 조회</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">길벗 MP3 · 다락원 MP3 · 파고다북스 MP3 · 넥서스 ZIP · 공개 ZIP · RSS 조회</div>
         <div class="row">
-          <input id="inspectInput" class="grow" placeholder="길벗(BN)/다락원/넥서스(NX), .zip, 또는 오디오 RSS URL" />
+          <input id="inspectInput" class="grow" placeholder="길벗(BN)/다락원/파고다북스(PG)/넥서스(NX), .zip, 또는 오디오 RSS URL" />
           <button id="inspectBtn" class="primary">조회</button>
         </div>
         <button id="gilbutQuickBtn" style="width:100%;margin-top:8px;font-size:12px">길벗 어학 도서 MP3 탐색 (전체)</button>
         <button id="nexusQuickBtn" style="width:100%;margin-top:6px;font-size:12px">넥서스북 무료 MP3 ZIP 탐색</button>
         <button id="darakwonQuickBtn" style="width:100%;margin-top:6px;font-size:12px">다락원 무료 MP3 캐시 탐색</button>
+        <button id="pagodaQuickBtn" style="width:100%;margin-top:6px;font-size:12px">파고다북스 무료 MP3 캐시 탐색</button>
       </div>
       <div id="channelList" style="display:flex;flex-direction:column;gap:8px"></div>
     </aside>
@@ -1736,7 +2041,7 @@ const ADMIN_HTML = `<!doctype html>
       const mainEl = document.getElementById('mainPane');
       const ch = state.channels[state.activeIdx];
       if (!ch) {
-        mainEl.innerHTML = '<div class="panel">등록된 출판사/도서가 없습니다. 왼쪽에서 길벗·다락원·넥서스·ZIP·RSS를 조회해 추가해 주세요.</div>';
+        mainEl.innerHTML = '<div class="panel">등록된 출판사/도서가 없습니다. 왼쪽에서 길벗·다락원·파고다북스·넥서스·ZIP·RSS를 조회해 추가해 주세요.</div>';
         return;
       }
 
@@ -1756,13 +2061,15 @@ const ADMIN_HTML = `<!doctype html>
 
         const rowsHtml = filteredPlaylists.map(({ pl, pIdx }) => {
           const cat = stats.showsById?.[pl.showId];
-          const sourceKind = pl.sourceKind || (pl.gilbutBookCode ? 'gilbut_book' : (pl.darakwonBookId ? 'darakwon_playlist' : (pl.nexusBookId || pl.nexusZipUrl) ? 'nexus_zip' : pl.zipUrl ? 'zip_audio' : 'rss_audio'));
+          const sourceKind = pl.sourceKind || (pl.gilbutBookCode ? 'gilbut_book' : (pl.pagodaBookId ? 'pagoda_book' : (pl.darakwonBookId ? 'darakwon_playlist' : (pl.nexusBookId || pl.nexusZipUrl) ? 'nexus_zip' : pl.zipUrl ? 'zip_audio' : 'rss_audio')));
           const sourceBadge =
             sourceKind === 'gilbut_book'
               ? '<span class="badge" style="border-color:var(--green);color:var(--green)">길벗 MP3</span>'
               : sourceKind === 'darakwon_playlist'
                 ? '<span class="badge" style="border-color:var(--accent);color:var(--accent)">다락원 MP3</span>'
-                : sourceKind === 'nexus_zip'
+                : sourceKind === 'pagoda_book'
+                  ? '<span class="badge" style="border-color:var(--green);color:var(--green)">파고다 MP3</span>'
+                  : sourceKind === 'nexus_zip'
                 ? '<span class="badge" style="border-color:var(--accent);color:var(--accent)">넥서스 ZIP</span>'
                 : sourceKind === 'zip_audio'
                   ? '<span class="badge" style="border-color:var(--accent);color:var(--accent)">ZIP MP3</span>'
@@ -1771,7 +2078,9 @@ const ADMIN_HTML = `<!doctype html>
             ? '<span class="badge">' + cat.episodeCount + '트랙</span>'
             : '<span class="badge">미동기화</span>';
           const sourceHref =
-            sourceKind === 'darakwon_playlist' && pl.darakwonBookId
+            sourceKind === 'pagoda_book' && pl.pagodaBookId
+              ? 'https://www.pagodabook.com/pc/book/view?book_seq=' + encodeURIComponent(pl.pagodaBookId)
+              : sourceKind === 'darakwon_playlist' && pl.darakwonBookId
               ? 'https://pds.darakwon.co.kr/5/' + encodeURIComponent(pl.darakwonBookId)
               : sourceKind === 'gilbut_book' && pl.gilbutBookCode
                 ? 'https://www.gilbut.co.kr/book/view?bookcode=' + encodeURIComponent(pl.gilbutBookCode) + '#MP3'
@@ -1781,7 +2090,9 @@ const ADMIN_HTML = `<!doctype html>
                     ? (pl.zipUrl || pl.nexusZipUrl)
                     : (pl.rssUrl || '#');
           const sourceLinkLabel =
-            sourceKind === 'darakwon_playlist' && pl.darakwonBookId
+            sourceKind === 'pagoda_book' && pl.pagodaBookId
+              ? 'PG' + pl.pagodaBookId
+              : sourceKind === 'darakwon_playlist' && pl.darakwonBookId
               ? 'D' + pl.darakwonBookId
               : sourceKind === 'gilbut_book' && pl.gilbutBookCode
               ? pl.gilbutBookCode + (pl.gilbutTypeName ? ':' + pl.gilbutTypeName : '')
@@ -1835,14 +2146,16 @@ const ADMIN_HTML = `<!doctype html>
                 ? '<button id="scanChBtn" class="primary">길벗 도서 목록 열기</button>'
                 : ch.youtubeChannelId === 'darakwon_books'
                   ? '<button id="scanChBtn" class="primary">다락원 도서 목록 열기</button>'
-                  : ch.youtubeChannelId === 'nexus_books'
+                  : ch.youtubeChannelId === 'pagoda_books'
+                    ? '<button id="scanChBtn" class="primary">파고다북스 도서 목록 열기</button>'
+                    : ch.youtubeChannelId === 'nexus_books'
                     ? '<button id="scanChBtn" class="primary">넥서스북 도서 목록 열기</button>'
                     : '') +
               '<button id="delChBtn" class="danger">그룹 삭제</button>' +
             '</div>' +
           '</div>' +
           '<div class="row" style="margin-bottom:8px">' +
-            '<input id="quickPlInput" class="grow" placeholder="길벗(BN)/다락원/넥서스(NX), 공개 .zip URL, 또는 RSS URL 바로 추가" />' +
+            '<input id="quickPlInput" class="grow" placeholder="길벗(BN)/다락원/파고다북스(PG)/넥서스(NX), 공개 .zip URL, 또는 RSS URL 바로 추가" />' +
             '<button id="quickPlBtn">조회·추가</button>' +
           '</div>' +
           '<div class="row">' +
@@ -1963,6 +2276,10 @@ const ADMIN_HTML = `<!doctype html>
           );
           return;
         }
+        if (ch.youtubeChannelId === 'pagoda_books') {
+          await openPagodaCachedBrowser('001000', '');
+          return;
+        }
         if (ch.youtubeChannelId === 'nexus_books') {
           await openNexusCachedBrowser('2');
           return;
@@ -2027,6 +2344,7 @@ const ADMIN_HTML = `<!doctype html>
           ...(item.gilbutBookCode ? { gilbutBookCode: item.gilbutBookCode } : {}),
           ...(item.gilbutTypeName ? { gilbutTypeName: item.gilbutTypeName } : {}),
           ...(item.darakwonBookId ? { darakwonBookId: item.darakwonBookId } : {}),
+          ...(item.pagodaBookId ? { pagodaBookId: String(item.pagodaBookId) } : {}),
           ...(item.nexusBookId ? { nexusBookId: item.nexusBookId } : {}),
           ...(item.nexusZipUrl ? { nexusZipUrl: item.nexusZipUrl } : {}),
           ...(item.zipUrl ? { zipUrl: item.zipUrl } : {}),
@@ -2325,6 +2643,289 @@ const ADMIN_HTML = `<!doctype html>
         button.disabled = selectedById.size === 0;
       }
       renderDarakwonModal();
+      openModal('scanModal');
+    }
+
+    function showPagodaListModal(initialResult) {
+      let curData = initialResult;
+      const selectedById = new Map();
+      let filterMode = 'all';
+      let searchText = '';
+      let kindCode = curData.kindCode || '001000';
+      let searchKeyword = curData.searchKeyword || '';
+      const PG_KIND_OPTIONS = [
+        ['001000', '영어'],
+        ['002000', '일본어'],
+        ['003000', '중국어'],
+        ['006000', '제2외국어'],
+        ['004000', '초중고'],
+        ['008000', '단행본'],
+        ['009000', '대학교재'],
+        ['007000', '교과서'],
+      ];
+      const body = document.getElementById('scanModalBody');
+      const foot = document.getElementById('scanModalFoot');
+
+      function getExistingPagodaIds() {
+        return new Set(state.channels.flatMap((channel) => (channel.playlists || []).map((item) => item.playlistId)));
+      }
+
+      function getFilteredPagodaBooks() {
+        const existingIds = getExistingPagodaIds();
+        const books = curData.books || [];
+        const query = searchText.trim().toLowerCase();
+        return books.filter((book) => {
+          if (query && !(book.title + ' ' + book.bookSeq + ' ' + (book.author || '') + ' ' + (book.kindLabel || '')).toLowerCase().includes(query)) return false;
+          const already = existingIds.has('pagoda_' + book.bookSeq);
+          const isUnlocked = Boolean(book.checkedAt && !book.gatedOrEmpty && book.primaryItem);
+          if (filterMode === 'unlocked') return isUnlocked;
+          if (filterMode === 'unregistered') return isUnlocked && !already;
+          if (filterMode === 'unchecked') return !book.checkedAt;
+          if (filterMode === 'gated') return book.checkedAt && book.gatedOrEmpty;
+          return true;
+        });
+      }
+
+      function updatePagodaAddButton() {
+        const button = foot.querySelector('.primary');
+        if (!button) return;
+        button.textContent = selectedById.size ? '선택한 ' + selectedById.size + '권 추가' : '확인된 전체 MP3 책 추가';
+        button.disabled = selectedById.size === 0;
+      }
+
+      function renderPagodaRows() {
+        const existingIds = getExistingPagodaIds();
+        const filtered = getFilteredPagodaBooks();
+        const filteredUncheckedCount = filtered.filter((b) => !b.checkedAt).length;
+        const batchBtn = document.getElementById('pgBatch');
+        if (batchBtn) {
+          batchBtn.disabled = filteredUncheckedCount === 0;
+          batchBtn.textContent = '표시된 미확인 확인 (' + filteredUncheckedCount + '권)';
+        }
+        const list = document.getElementById('pgListWrap');
+        if (!list) return;
+        const frag = document.createDocumentFragment();
+        for (const book of filtered) {
+          const already = existingIds.has('pagoda_' + book.bookSeq);
+          const isUnlocked = Boolean(book.checkedAt && !book.gatedOrEmpty && book.primaryItem);
+          const canSelect = !already && isUnlocked;
+          if (!canSelect) selectedById.delete(book.bookSeq);
+          const row = document.createElement('div');
+          row.className = 'scan-row';
+          const sampleNote = isUnlocked && book.primaryItem?.sampleTitles?.length
+            ? ' · 예: ' + book.primaryItem.sampleTitles.slice(0, 2).join(', ')
+            : '';
+          const status = already
+            ? '이미 추가된 도서입니다.'
+            : book.checkedAt
+              ? book.gatedOrEmpty
+                ? (book.gateReason || '전곡 MP3 없음')
+                : '전곡 MP3 ' + book.trackCount + '트랙' + sampleNote
+              : '미확인 (전체 MP3 확인 필요)';
+          const statusColor = isUnlocked ? 'var(--green)' : (book.checkedAt && book.gatedOrEmpty ? 'var(--amber)' : 'var(--muted)');
+          row.innerHTML =
+            '<input type="checkbox" ' + (canSelect ? '' : 'disabled') + ' />' +
+            (book.coverImageUrl ? '<img src="' + esc(book.coverImageUrl) + '" alt="" style="width:42px;height:58px;object-fit:cover;border-radius:4px;border:1px solid var(--border)" />' : '') +
+            '<div style="flex:1;min-width:0">' +
+              '<div style="font-weight:600">' + esc(book.title) + (already ? ' <span class="badge">이미 추가됨</span>' : '') + '</div>' +
+              '<div style="font-size:12px;color:var(--muted)">PG' + esc(book.bookSeq) + (book.publishedDate ? ' · 출간 ' + esc(book.publishedDate) : '') + (book.author ? ' · ' + esc(book.author) : '') + ' · ' + esc(book.kindLabel || '') + '</div>' +
+              '<div class="pg-status" style="font-size:12px;margin-top:2px;color:' + statusColor + '">' + esc(status) + '</div>' +
+            '</div>' +
+            '<button class="pg-check">' + (book.checkedAt ? (isUnlocked ? book.trackCount + '트랙 재확인' : '재확인') : '전체 MP3 확인') + '</button>';
+          frag.appendChild(row);
+          const checkButton = row.querySelector('.pg-check');
+          const checkbox = row.querySelector('input');
+          checkbox.checked = canSelect && selectedById.has(book.bookSeq);
+          checkbox.onchange = () => {
+            if (checkbox.checked && book.primaryItem) selectedById.set(book.bookSeq, book.primaryItem);
+            else selectedById.delete(book.bookSeq);
+            updatePagodaAddButton();
+          };
+          checkButton.onclick = async () => {
+            checkButton.disabled = true;
+            checkButton.textContent = '전곡 확인 중...';
+            try {
+              const res = await fetch('/api/pagoda/book', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ bookSeq: book.bookSeq, forceRefresh: true, kindCode: kindCode }),
+              });
+              const detail = await res.json();
+              if (!res.ok) throw new Error(detail.error || '파고다북스 MP3 확인 실패');
+              if (!already && !detail.gatedOrEmpty && detail.playlists?.[0]) {
+                selectedById.set(book.bookSeq, detail.playlists[0]);
+              }
+              curData = await refreshPagodaList(kindCode, searchKeyword, false);
+              renderPagodaModal();
+            } catch (error) {
+              alert(error.message);
+              checkButton.disabled = false;
+              checkButton.textContent = '재시도';
+            }
+          };
+        }
+        list.replaceChildren(frag);
+        const selAllBtn = document.getElementById('pgSelectAllBtn');
+        if (selAllBtn) {
+          const selectableCount = filtered.filter(
+            (b) => !existingIds.has('pagoda_' + b.bookSeq) && b.checkedAt && !b.gatedOrEmpty && b.primaryItem
+          ).length;
+          selAllBtn.textContent = '추가 가능 일괄 선택 (' + selectableCount + '권)';
+          selAllBtn.disabled = selectableCount === 0;
+        }
+        updatePagodaAddButton();
+      }
+
+      function renderPagodaModal() {
+        const books = curData.books || [];
+        const checkedCount = books.filter((book) => book.checkedAt).length;
+        const unlockedCount = books.filter((book) => book.checkedAt && !book.gatedOrEmpty && book.primaryItem).length;
+        const uncheckedCount = books.length - checkedCount;
+        const fetchedLabel = curData.fetchedAt ? new Date(curData.fetchedAt).toLocaleString('ko-KR') : '미수집';
+
+        document.getElementById('scanModalTitle').textContent =
+          '파고다북스 무료 MP3 캐시 (' + books.length + '권 · ' + (curData.maxPage || 1) + '페이지 · ' + (curData.category || kindCode) + ')';
+        body.innerHTML = '';
+
+        const top = document.createElement('div');
+        top.className = 'row';
+        top.style.justifyContent = 'space-between';
+        top.innerHTML =
+          '<div class="row">' +
+            '<select id="pgKindSelect">' +
+              PG_KIND_OPTIONS.map(([val, lbl]) => '<option value="' + val + '"' + (val === kindCode ? ' selected' : '') + '>' + esc(lbl) + '</option>').join('') +
+            '</select>' +
+            '<select id="pgFilter">' +
+              '<option value="all"' + (filterMode === 'all' ? ' selected' : '') + '>전체 (' + books.length + ')</option>' +
+              '<option value="unchecked"' + (filterMode === 'unchecked' ? ' selected' : '') + '>미확인 (' + uncheckedCount + ')</option>' +
+              '<option value="unlocked"' + (filterMode === 'unlocked' ? ' selected' : '') + '>전체 MP3 확인됨 (' + unlockedCount + ')</option>' +
+              '<option value="unregistered"' + (filterMode === 'unregistered' ? ' selected' : '') + '>확인됨 · 미등록만</option>' +
+              '<option value="gated"' + (filterMode === 'gated' ? ' selected' : '') + '>확인 필요/없음</option>' +
+            '</select>' +
+            '<input id="pgSearch" placeholder="책 제목 또는 PG번호 검색" value="' + esc(searchText) + '" />' +
+            '<button id="pgRefresh">목록 새로고침</button>' +
+            '<button id="pgBatch" class="primary"></button>' +
+          '</div>' +
+          '<span class="badge">' + (curData.fromCache ? '로컬 캐시' : '방금 수집') + ' · ' + esc(fetchedLabel) + '</span>';
+        body.appendChild(top);
+
+        const list = document.createElement('div');
+        list.id = 'pgListWrap';
+        list.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin-top:10px';
+        body.appendChild(list);
+
+        document.getElementById('pgKindSelect').onchange = async (event) => {
+          const sel = event.target;
+          sel.disabled = true;
+          try {
+            kindCode = sel.value;
+            searchKeyword = '';
+            curData = await refreshPagodaList(kindCode, searchKeyword, false);
+            renderPagodaModal();
+          } catch (error) {
+            alert(error.message);
+            sel.disabled = false;
+          }
+        };
+        document.getElementById('pgFilter').onchange = (event) => {
+          filterMode = event.target.value;
+          renderPagodaRows();
+        };
+        bindImeFilterInput(document.getElementById('pgSearch'), (val) => {
+          searchText = val;
+          renderPagodaRows();
+        });
+        document.getElementById('pgRefresh').onclick = async (event) => {
+          const button = event.currentTarget;
+          button.disabled = true;
+          button.textContent = '목록 새로고침 중...';
+          try {
+            curData = await refreshPagodaList(kindCode, searchKeyword, true);
+            renderPagodaModal();
+          } catch (error) {
+            alert(error.message);
+            if (document.getElementById('pgRefresh')) {
+              document.getElementById('pgRefresh').disabled = false;
+              document.getElementById('pgRefresh').textContent = '목록 새로고침';
+            }
+          }
+        };
+        document.getElementById('pgBatch').onclick = async (event) => {
+          const button = event.currentTarget;
+          const targetIds = getFilteredPagodaBooks().filter((b) => !b.checkedAt).map((b) => b.bookSeq);
+          if (!targetIds.length) return;
+          button.disabled = true;
+          const CHUNK_SIZE = 8;
+          let processed = 0;
+          try {
+            for (let i = 0; i < targetIds.length; i += CHUNK_SIZE) {
+              if (!document.getElementById('scanModal').classList.contains('open')) break;
+              const chunk = targetIds.slice(i, i + CHUNK_SIZE);
+              button.textContent = '책별 전체 MP3 확인 중 (' + processed + '/' + targetIds.length + ')...';
+              curData = await scanPagodaBooks(kindCode, searchKeyword, { bookIds: chunk, categoryLabel: curData.category || '' });
+              processed += chunk.length;
+              renderPagodaRows();
+            }
+            renderPagodaModal();
+          } catch (error) {
+            alert(error.message);
+            renderPagodaRows();
+          } finally {
+            if (document.getElementById('pgBatch')) {
+              const remaining = getFilteredPagodaBooks().filter((b) => !b.checkedAt).length;
+              document.getElementById('pgBatch').disabled = remaining === 0;
+              document.getElementById('pgBatch').textContent = '표시된 미확인 확인 (' + remaining + '권)';
+            }
+          }
+        };
+
+        foot.innerHTML = '';
+        const pgLeftBtns = document.createElement('div');
+        pgLeftBtns.className = 'row';
+        pgLeftBtns.style.marginRight = 'auto';
+        const pgSelectAllBtn = document.createElement('button');
+        pgSelectAllBtn.id = 'pgSelectAllBtn';
+        pgSelectAllBtn.onclick = () => {
+          const existingIdsNow = getExistingPagodaIds();
+          getFilteredPagodaBooks().forEach((book) => {
+            const already = existingIdsNow.has('pagoda_' + book.bookSeq);
+            const isUnlocked = Boolean(book.checkedAt && !book.gatedOrEmpty && book.primaryItem);
+            if (!already && isUnlocked) {
+              selectedById.set(book.bookSeq, book.primaryItem);
+            }
+          });
+          renderPagodaRows();
+        };
+        const pgClearSelBtn = document.createElement('button');
+        pgClearSelBtn.id = 'pgClearSelBtn';
+        pgClearSelBtn.textContent = '선택 해제';
+        pgClearSelBtn.onclick = () => {
+          selectedById.clear();
+          renderPagodaRows();
+        };
+        pgLeftBtns.appendChild(pgSelectAllBtn);
+        pgLeftBtns.appendChild(pgClearSelBtn);
+        foot.appendChild(pgLeftBtns);
+
+        const closeButton = document.createElement('button');
+        closeButton.textContent = '닫기';
+        closeButton.onclick = () => closeModal('scanModal');
+        foot.appendChild(closeButton);
+        const addButton = document.createElement('button');
+        addButton.className = 'primary';
+        addButton.textContent = '확인된 전체 MP3 책 추가';
+        addButton.disabled = true;
+        addButton.onclick = () => {
+          const selected = Array.from(selectedById.values());
+          if (!selected.length) return;
+          appendPlaylistItemsToState(curData.channel, selected);
+          closeModal('scanModal');
+        };
+        foot.appendChild(addButton);
+        renderPagodaRows();
+      }
+
+      renderPagodaModal();
       openModal('scanModal');
     }
 
@@ -3150,6 +3751,10 @@ const ADMIN_HTML = `<!doctype html>
         showDarakwonListModal(result);
         return;
       }
+      if (result.kind === 'pagoda_list') {
+        showPagodaListModal(result);
+        return;
+      }
       if (result.kind === 'nexus_list') {
         showNexusListModal(result);
         return;
@@ -3160,7 +3765,9 @@ const ADMIN_HTML = `<!doctype html>
         ? '길벗 도서 MP3'
         : result.kind === 'darakwon_book'
           ? '다락원 도서 MP3'
-          : (result.playlists.length + '개 항목');
+          : result.kind === 'pagoda_book'
+            ? '파고다북스 도서 MP3'
+            : (result.playlists.length + '개 항목');
       document.getElementById('scanModalTitle').textContent =
         result.channel.publisherName + ' (' + countLabel + ')';
 
@@ -3285,6 +3892,49 @@ const ADMIN_HTML = `<!doctype html>
         btn.textContent = '다락원 무료 MP3 캐시 탐색';
       }
     };
+
+    document.getElementById('pagodaQuickBtn').onclick = async () => {
+      const btn = document.getElementById('pagodaQuickBtn');
+      btn.disabled = true;
+      btn.textContent = '파고다북스 무료 MP3 캐시 불러오는 중...';
+      try {
+        await openPagodaCachedBrowser('001000', '');
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '파고다북스 무료 MP3 캐시 탐색';
+      }
+    };
+
+    async function openPagodaCachedBrowser(kindCode, searchKeyword) {
+      const res = await fetch('/api/pagoda/cache?kindCode=' + encodeURIComponent(kindCode || '001000') + '&searchKeyword=' + encodeURIComponent(searchKeyword || ''));
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '파고다북스 MP3 캐시 조회 실패');
+      showPagodaListModal(data);
+    }
+
+    async function refreshPagodaList(kindCode, searchKeyword, force = false) {
+      const res = await fetch('/api/pagoda/cache', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kindCode, searchKeyword, force }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '파고다북스 MP3 캐시 갱신 실패');
+      return data;
+    }
+
+    async function scanPagodaBooks(kindCode, searchKeyword, options = {}) {
+      const res = await fetch('/api/pagoda/scan-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kindCode, searchKeyword, ...options }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '파고다북스 책 MP3 스캔 실패');
+      return data;
+    }
 
     async function openDarakwonCachedBrowser(listUrl) {
       const res = await fetch('/api/darakwon/cache?url=' + encodeURIComponent(listUrl));
@@ -3642,6 +4292,67 @@ const server = http.createServer(async (req, res) => {
       const result = await batchScanDarakwonList(listUrl, {
         force: Boolean(body.force),
         bookIds: body.bookIds,
+      });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/pagoda/cache') {
+      const fullUrl = new URL(req.url || '/', 'http://localhost');
+      const kindCode = fullUrl.searchParams.get('kindCode') || DEFAULT_PAGODA_KIND_CODE;
+      const searchKeyword = fullUrl.searchParams.get('searchKeyword') || '';
+      const result = await inspectPagodaList({ kindCode, searchKeyword }, { forceRefresh: false });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/pagoda/cache') {
+      const body = await readRequestJson(req);
+      const params = {
+        kindCode: body.kindCode || DEFAULT_PAGODA_KIND_CODE,
+        searchKeyword: body.searchKeyword || '',
+        kindLabel: body.categoryLabel || '',
+      };
+      if (body.url) {
+        const parsedInput = parsePagodaInput(body.url);
+        if (parsedInput?.mode === 'pagoda_list') {
+          params.kindCode = parsedInput.kindCode || DEFAULT_PAGODA_KIND_CODE;
+          params.searchKeyword = parsedInput.searchKeyword || '';
+          params.kindLabel = parsedInput.categoryLabel || '';
+        }
+      }
+      const result = await inspectPagodaList(params, { forceRefresh: Boolean(body.force) });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/pagoda/book') {
+      const body = await readRequestJson(req);
+      const bookSeq = String(body.bookSeq || body.book_id || body.bookId || body.pagodaBookId || '').trim();
+      if (!bookSeq) {
+        sendJson(res, 400, { error: '파고다북스 도서 번호(bookSeq)가 필요합니다.' });
+        return;
+      }
+      const result = await inspectPagodaBook(bookSeq, {
+        forceRefresh: body.forceRefresh !== false,
+        kindCode: body.kindCode || '',
+      });
+      sendJson(res, 200, result);
+      return;
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/pagoda/scan-all') {
+      const body = await readRequestJson(req);
+      const params = {
+        kindCode: body.kindCode || DEFAULT_PAGODA_KIND_CODE,
+        searchKeyword: body.searchKeyword || '',
+        kindLabel: body.categoryLabel || '',
+      };
+      const list = await inspectPagodaList(params, { forceRefresh: false });
+      const result = await batchScanPagodaList(params, {
+        force: Boolean(body.force),
+        bookIds: body.bookIds,
+        resultOverride: list,
       });
       sendJson(res, 200, result);
       return;

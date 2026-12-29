@@ -856,10 +856,16 @@ function decodeZipEntryName(nameBytes, isUtf8Flag) {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(nameBytes);
   } catch {
+    // Legacy Korean ZIPs store names as CP949/EUC-KR. WHATWG `euc-kr` decodes CP949,
+    // and `windows-949` is tried as an explicit alias fallback.
     try {
       return new TextDecoder('euc-kr').decode(nameBytes);
     } catch {
-      return new TextDecoder('utf-8').decode(nameBytes);
+      try {
+        return new TextDecoder('windows-949').decode(nameBytes);
+      } catch {
+        return new TextDecoder('utf-8').decode(nameBytes);
+      }
     }
   }
 }

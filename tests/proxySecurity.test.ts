@@ -45,6 +45,14 @@ test('isPrivateOrLocalZipHost and isZipHostAllowed enforce HTTPS and block SSRF 
 
   assert.equal(isZipHostAllowed(new URL('https://www.nexusbook.com/fileData/a.zip')), true);
   assert.equal(isZipHostAllowed(new URL('https://gfile.gilbut.co.kr/a.zip')), true);
+  assert.equal(
+    isZipHostAllowed(new URL('https://pds.pagodatalkool.com/pagodabook/book_mp3/7129/a.zip')),
+    true
+  );
+  assert.equal(
+    isZipHostAllowed(new URL('http://pds.pagodatalkool.com/pagodabook/book_mp3/7129/a.zip')),
+    false
+  );
   assert.equal(isZipHostAllowed(new URL('http://www.nexusbook.com/fileData/a.zip')), false);
   assert.equal(isZipHostAllowed(new URL('https://127.0.0.1/a.zip'), '127.0.0.1'), false);
   assert.equal(isZipHostAllowed(new URL('https://localhost/a.zip'), 'localhost'), false);
